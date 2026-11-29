@@ -944,13 +944,13 @@ def validate_community_publish_fee_intent_references(
     if attempt.currency != payment.currency:
         return "Publish attempt currency does not match internal payment currency."
 
+    # The stored event keeps only identifying metadata (see
+    # normalize_stripe_event_envelope), so these are the keys to check. The
+    # amount and host were checked above against the payment and attempt.
     metadata = get_payment_intent_metadata(payment_intent)
     expected_metadata = {
-        "source": "community_publish_fee",
-        "host_user_id": str(payment.payer_user_id),
         "community_publish_attempt_id": str(attempt.id),
         "payment_id": str(payment.id),
-        "amount_cents": str(payment.amount_cents),
     }
 
     for key, expected_value in expected_metadata.items():

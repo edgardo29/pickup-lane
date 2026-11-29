@@ -64,6 +64,7 @@ def creation_payloads(clock):
             **schedule,
             "total_spots": 14,
             "price_per_player_cents": 0,
+            "expected_fee_cents": 0,
             "venue": {
                 "name": "Verification Test Park",
                 "address_line_1": "100 Test Street",

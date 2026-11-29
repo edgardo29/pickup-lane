@@ -1,15 +1,15 @@
 import { normalizeUsStateCode } from '../../data/usStates.js'
 import { normalizePaymentMethods } from './createGamePayment.js'
-import { toDateInputValue, toTimeInputValue } from './createGameSchedule.js'
+import { toGameDateTimeInputs } from './createGameSchedule.js'
 
 export function mapGameToForm(game, venue, communityDetails = null) {
-  const startsAt = new Date(game.starts_at)
-  const endsAt = new Date(game.ends_at)
+  const startsAt = toGameDateTimeInputs(game.starts_at)
+  const endsAt = toGameDateTimeInputs(game.ends_at)
 
   return {
-    date: toDateInputValue(startsAt),
-    startTime: toTimeInputValue(startsAt),
-    endTime: toTimeInputValue(endsAt),
+    date: startsAt.date,
+    startTime: startsAt.time,
+    endTime: endsAt.time,
     format: game.format_label || '7v7',
     gamePlayerGroup: game.game_player_group || 'coed',
     skillLevel: game.skill_level || 'any',

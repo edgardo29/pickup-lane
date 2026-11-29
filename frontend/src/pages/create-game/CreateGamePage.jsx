@@ -45,13 +45,17 @@ function CreateGamePage() {
   const {
     createdGameId,
     currentUser,
-    firstPublishIsFree,
     form,
     formBaseline,
     isContextLoading,
     loadError,
     paymentMethod,
     preserveForVerification,
+    publishFee,
+    recheckSavedCards,
+    reloadContext,
+    reloadPublishFee,
+    savedCardsCheck,
     setCreatedGameId,
     setForm,
   } = useCreateGameContext({
@@ -79,7 +83,9 @@ function CreateGamePage() {
   const shouldBlockForEmailVerification = visibleUser && !isHostEmailVerified
     && !(isEditMode && loadError)
   const {
+    checkPendingPublish,
     clearPublishFeedback,
+    pendingAttemptId,
     publishError,
     setStepError,
     status,
@@ -93,7 +99,9 @@ function CreateGamePage() {
     isEditMode,
     isHostEmailVerified,
     navigate,
+    onPublishFeeChanged: reloadPublishFee,
     paymentMethod,
+    publishFee,
     savedPrice: formBaseline.price,
     setActiveStep,
     setCreatedGameId,
@@ -154,7 +162,6 @@ function CreateGamePage() {
     <CreateGameLayout
       activeStep={activeStep}
       currentUser={currentUser}
-      firstPublishIsFree={firstPublishIsFree}
       form={form}
       isEditMode={isEditMode}
       isWaitingForUser={isWaitingForUser}
@@ -164,11 +171,19 @@ function CreateGamePage() {
       onCloseDiscard={() => setShowDiscardModal(false)}
       onDiscard={discardGame}
       onNext={goNext}
+      onCheckPendingPublish={checkPendingPublish}
       onPublish={submitGame}
+      onRecheckSavedCards={recheckSavedCards}
+      onReloadContext={reloadContext}
+      onRetryPublishFee={reloadPublishFee}
       onSendVerification={() => { preserveForVerification(); return sendEmailVerificationLink() }}
       onUpdateField={updateField}
+      paymentMethod={paymentMethod}
+      pendingAttemptId={pendingAttemptId}
       publishError={publishError}
+      publishFee={publishFee}
       review={review}
+      savedCardsCheck={savedCardsCheck}
       shouldBlockForEmailVerification={shouldBlockForEmailVerification}
       showDiscardModal={showDiscardModal}
       status={status}

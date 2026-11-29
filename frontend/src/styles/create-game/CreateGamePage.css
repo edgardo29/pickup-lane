@@ -1204,6 +1204,64 @@
   white-space: nowrap;
 }
 
+/* Shown instead of the form when staff restricted the account's hosting. */
+.create-game-restriction {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.create-game-restriction h2 {
+  margin: 0;
+  color: var(--text-value);
+  font-size: 1.05rem;
+}
+
+.create-game-restriction p {
+  margin: 0;
+  color: var(--text-helper);
+  line-height: 1.4;
+}
+
+.create-game-restriction__link {
+  justify-self: start;
+  color: var(--lime);
+  font-weight: 600;
+}
+
+/* The saved card a fee-bearing publication charges, or how to add one. */
+.create-game-fee-note {
+  margin: 10px 2px 0;
+  color: var(--text-helper);
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.create-game-fee-note--missing {
+  display: grid;
+  gap: 8px;
+}
+
+.create-game-fee-note--missing p {
+  margin: 0;
+  color: var(--text-value);
+}
+
+.create-game-fee-note__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.create-game-fee-note__link {
+  color: var(--lime);
+  font-weight: 600;
+}
+
 .create-game-actions {
   margin-top: clamp(26px, 2.4vw, 36px);
   padding-top: 0;

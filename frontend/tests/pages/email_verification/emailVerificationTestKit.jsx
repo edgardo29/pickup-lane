@@ -68,7 +68,8 @@ export function gamePage(date) {
 export function fakeApi(path, options = {}) {
   const url = new URL(path, window.location.origin)
   if (url.pathname === '/auth/me' || url.pathname === '/auth/sync-user') { server.everVerified ||= server.verified; return Promise.resolve(account()) }
-  if (url.pathname === '/user-payment-methods' || url.pathname === '/host-publish-fees/me') return Promise.resolve([])
+  if (url.pathname === '/user-payment-methods') return Promise.resolve([])
+  if (url.pathname === '/community-games/publish-fee') return Promise.resolve({ amount_cents: 0, currency: 'USD', waiver_reason: 'first_game_free' })
   if (url.pathname === '/need-a-sub/posts/cards') return Promise.resolve(subPage())
   if (url.pathname === '/games/browse') return Promise.resolve(gamePage(url.searchParams.get('starts_on') || '2026-06-15'))
   return Promise.reject(Object.assign(new Error(`Unexpected ${options.method || 'GET'} ${path}`), { status: 500 }))

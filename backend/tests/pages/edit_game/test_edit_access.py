@@ -275,6 +275,7 @@ def publish_request(starts_at):
         "environment_type": "outdoor",
         "total_spots": 14,
         "price_per_player_cents": 0,
+        "expected_fee_cents": 0,
         "venue": {
             "name": "Union Park",
             "address_line_1": "1501 W Randolph St",

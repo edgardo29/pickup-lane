@@ -737,3 +737,23 @@ def test_a_refused_game_update_after_the_payment_methods_save_leaves_the_game_fr
     db.refresh(game)
     assert (game.price_per_player_cents, game.payment_collection_type) == (0, "none")
     assert saved_payment_methods(db, game) == [{"type": "venmo", "value": "@host"}]
+
+
+@pytest.mark.page("F18", 21)
+def test_a_venue_change_then_a_format_change_each_rebuild_the_title(
+    clock, db, client, firebase
+):
+    """Create Game, Section 4.3: the title is the venue name and format."""
+    game, host = hosted_game(clock, db)
+
+    venue_change = edit(client, firebase, host, game, **location("Harrison Park"))
+    assert venue_change.status_code == 200, venue_change.text
+    db.refresh(game)
+    assert game.title == "Harrison Park 7v7"
+
+    format_change = edit(
+        client, firebase, host, game, format_label="9v9", total_spots=18
+    )
+    assert format_change.status_code == 200, format_change.text
+    db.refresh(game)
+    assert game.title == "Harrison Park 9v9"

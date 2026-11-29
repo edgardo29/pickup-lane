@@ -180,6 +180,7 @@ def community_game_request(starts_at):
         "environment_type": "outdoor",
         "total_spots": 14,
         "price_per_player_cents": 0,
+        "expected_fee_cents": 0,
         "venue": {
             "name": "Union Park",
             "address_line_1": "100 Shared Street",
@@ -216,6 +217,7 @@ def test_a_removed_card_cannot_pay_a_publish_fee(
         json={
             **community_game_request(first_day + timedelta(days=1)),
             "payment_method_id": str(removed),
+            "expected_fee_cents": 499,
         },
     )
 

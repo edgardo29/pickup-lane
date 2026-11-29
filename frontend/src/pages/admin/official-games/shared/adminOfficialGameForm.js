@@ -1,11 +1,11 @@
 import {
   toDateInputValue,
   toTimeInputValue,
-} from '../../../create-game/createGameSchedule.js'
+} from './adminOfficialGameSchedule.js'
 import {
-  buildOfficialGameIsoDateTime,
-  getOfficialGameDateTimeInputs,
-} from './adminOfficialGameDateTime.js'
+  buildGameIsoDateTime,
+  getGameDateTimeInputs,
+} from '../../../../features/game-schedule/gameDateTime.js'
 import { formatAdminMoney } from '../../shared/adminMoneyFormatters.js'
 
 const MAX_OFFICIAL_GUESTS = 2
@@ -68,10 +68,10 @@ function getGameDateParts(game) {
 
   try {
     const startsAt = game?.starts_at
-      ? getOfficialGameDateTimeInputs(game.starts_at, timeZone)
+      ? getGameDateTimeInputs(game.starts_at, timeZone)
       : null
     const endsAt = game?.ends_at
-      ? getOfficialGameDateTimeInputs(game.ends_at, timeZone)
+      ? getGameDateTimeInputs(game.ends_at, timeZone)
       : null
 
     return {
@@ -151,8 +151,8 @@ export function buildAdminOfficialGamePayload(form, venues = []) {
 
   const payload = {
     title: buildGeneratedTitle(generatedForm),
-    starts_at: buildOfficialGameIsoDateTime(form.date, form.startTime, timeZone),
-    ends_at: buildOfficialGameIsoDateTime(form.date, form.endTime, timeZone),
+    starts_at: buildGameIsoDateTime(form.date, form.startTime, timeZone),
+    ends_at: buildGameIsoDateTime(form.date, form.endTime, timeZone),
     timezone: timeZone,
     format_label: form.formatLabel,
     environment_type: form.environmentType,

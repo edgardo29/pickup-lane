@@ -3,13 +3,13 @@ import {
   getPriceCents,
   serializePaymentMethods,
 } from './createGamePayment.js'
-import { buildDateTime } from './createGameSchedule.js'
+import { buildDateTime, GAME_TIME_ZONE } from './createGameSchedule.js'
 
-export function buildCommunityPublishPayload(form, paymentMethod) {
+export function buildCommunityPublishPayload(form, paymentMethod, expectedFeeCents) {
   return {
     starts_at: buildDateTime(form.date, form.startTime),
     ends_at: buildDateTime(form.date, form.endTime),
-    timezone: 'America/Chicago',
+    timezone: GAME_TIME_ZONE,
     format_label: form.format,
     game_player_group: form.gamePlayerGroup,
     skill_level: form.skillLevel,
@@ -31,6 +31,7 @@ export function buildCommunityPublishPayload(form, paymentMethod) {
     game_notes: form.gameNotes.trim() || null,
     parking_notes: form.parkingNote.trim() || null,
     payment_method_id: paymentMethod?.id || null,
+    expected_fee_cents: expectedFeeCents,
   }
 }
 

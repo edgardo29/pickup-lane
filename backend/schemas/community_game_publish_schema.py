@@ -1,10 +1,17 @@
 from datetime import datetime
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from backend.schemas.community_payment_schema import CommunityPaymentMethodSnapshot
-from backend.schemas.game_schema import GameRead
+from backend.schemas.game_schema import (
+    CommunityGameFormat,
+    GameEnvironmentType,
+    GamePlayerGroup,
+    GameRead,
+    GameSkillLevel,
+)
 
 REQUEST_MODEL_CONFIG = ConfigDict(extra="forbid")
 MAX_TOTAL_SPOTS = 99
@@ -12,16 +19,37 @@ MIN_TOTAL_SPOTS = 6
 MAX_PRICE_PER_PLAYER_CENTS = 99_900
 
 
+def _location_text(max_length: int, *, required: bool = True):
+    """Location text, trimmed and within the length of the column storing it."""
+    return Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=1 if required else 0,
+            max_length=max_length,
+        ),
+    ]
+
+
+# Required location fields refuse blank text; lengths match the venue columns.
+VenueName = _location_text(150)
+VenueStreet = _location_text(200)
+VenueCity = _location_text(100)
+VenueState = _location_text(100)
+VenuePostalCode = _location_text(20)
+VenueNeighborhood = _location_text(120, required=False)
+
+
 class CommunityGameVenuePayload(BaseModel):
     model_config = REQUEST_MODEL_CONFIG
 
-    name: str
-    address_line_1: str
-    city: str
-    state: str
-    postal_code: str
-    country_code: str = "US"
-    neighborhood: str | None = None
+    name: VenueName
+    address_line_1: VenueStreet
+    city: VenueCity
+    state: VenueState
+    postal_code: VenuePostalCode
+    country_code: Literal["US"] = "US"
+    neighborhood: VenueNeighborhood | None = None
 
 
 class CommunityGamePublishCreate(BaseModel):
@@ -30,10 +58,10 @@ class CommunityGamePublishCreate(BaseModel):
     starts_at: datetime
     ends_at: datetime
     timezone: str = "America/Chicago"
-    format_label: str
-    game_player_group: str = "coed"
-    skill_level: str = "any"
-    environment_type: str
+    format_label: CommunityGameFormat
+    game_player_group: GamePlayerGroup = "coed"
+    skill_level: GameSkillLevel = "any"
+    environment_type: GameEnvironmentType
     total_spots: int = Field(ge=MIN_TOTAL_SPOTS, le=MAX_TOTAL_SPOTS)
     price_per_player_cents: int = Field(ge=0, le=MAX_PRICE_PER_PLAYER_CENTS)
     venue: CommunityGameVenuePayload
@@ -46,6 +74,8 @@ class CommunityGamePublishCreate(BaseModel):
     game_notes: str | None = None
     parking_notes: str | None = None
     payment_method_id: UUID | None = None
+    # The publish fee review showed the host; publishing refuses another amount.
+    expected_fee_cents: int = Field(ge=0)
 
     @model_validator(mode="after")
     def reject_duplicate_payment_methods(self) -> "CommunityGamePublishCreate":
@@ -55,6 +85,13 @@ class CommunityGamePublishCreate(BaseModel):
                 "payment_methods_snapshot must not contain duplicate types."
             )
         return self
+
+
+# The publish fee due for the host's next community game (Create Game, 4.2).
+class CommunityPublishFeeRead(BaseModel):
+    amount_cents: int
+    currency: Literal["USD"] = "USD"
+    waiver_reason: Literal["none", "first_game_free", "admin_comp"]
 
 
 class CommunityGamePublishRead(BaseModel):

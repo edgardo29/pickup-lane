@@ -21,6 +21,8 @@
 | R12 | 4.3 | A location change reuses the existing venue record for the same facility or creates one only if none exists; the previous venue record stays intact; an address alone does not identify a facility | Yes | — |
 | R13 | 4.3 | Editing charges no new publication fee; host payment methods save as community details | Yes | — |
 | R14 | 4.3 | The general update and the community-detail update are separate; the page never reports complete success after only one; a retry does not replay the successful one; when a free game becomes paid, the payment methods save first, and the backend refuses to make a game paid without a host payment method | Yes | — |
+| R15 | 4.3 | Changing the venue or format rebuilds the title from the new venue name and format (Create Game, Section 4.3) | Yes | — |
+| R16 | 4.1 | The form loads, shows, and saves the date and times in the game's time zone (Create Game, Section 4.1) | Yes | — |
 
 ## 2. Test scenarios
 
@@ -76,6 +78,7 @@ One row per specified case from Sections 3–5 of the page specification.
 | 38 | F18-2, Section 4.3 | Edited game notes appear on Game Details | R8, R13 | `test_edited_game_notes_appear_on_game_details` | Edited notes did not reach the description | `community_game_edit_service.py` |
 | 39 | F18-10, Create Game 4.1 | A format outside 3v3–11v11 is not saved | R8 | `test_a_format_outside_3v3_to_11v11_is_not_saved` | The edit request accepted any format | `game_schema.py` |
 | 40 | F18-18, Section 4.3 | When the payment methods save and the game update is then refused, the game stays free and keeps the payment methods | R14 | `test_a_refused_game_update_after_the_payment_methods_save_leaves_the_game_free` | A refused game update kept its price change | `community_game_edit_service.py` |
+| 41 | F18-21, Section 4.3 | The title becomes the new venue name and format after each save | R15 | `test_a_venue_change_then_a_format_change_each_rebuild_the_title` | A venue change did not rebuild the title | `community_game_edit_service.py` |
 
 ### 2.2 Frontend tests
 
@@ -99,7 +102,7 @@ One row per specified case from Sections 3–5 of the page specification.
 | 16 | F18-10 | A paid game without a host payment method is identified on the Notes step and not saved | R8, R13 | `F18-10: a paid game without host payment details is reported on the Notes step and not saved` | Missing payment details moved on to Review | `createGameValidation.js` |
 | 17 | F18-11 | A failed game load shows an error instead of the form | R1 | `F18-11: a failed load shows the error without the form` | A failed load showed no error | `useCreateGameContext.js` |
 | 18 | F18-11 | A failed venue load shows an error instead of a form missing its address | R1 | `F18-11: a failed venue load shows the error instead of a form missing its address` | A failed venue load opened the form without its address | `createGameApi.js` |
-| 19 | F18-13 | A suspended host can still edit a game they host | R7 | `F18-13: a suspended host can still edit a game they host` | Editing loaded the publish fee history a suspended account is refused | `useCreateGameContext.js` |
+| 19 | F18-13 | A suspended host can still edit a game they host | R7 | `F18-13: a suspended host can still edit a game they host` | Editing loaded the publish fee a suspended account is refused | `useCreateGameContext.js` |
 | 20 | F18-14 | When only the community-detail update fails, the page names what saved and what did not | R3, R14 | `F18-14: the page names what saved and what did not` | The notice did not say which part saved | `useCreateGamePublish.js` |
 | 21 | F18-14 | The entered community details are kept | R3 | `F18-14: the entered payment details are kept` | A failed save reset the entered payment details | `CreateGamePage.jsx` |
 | 22 | F18-14 | A retry sends only the failed community-detail update | R3, R14 | `F18-14: a retry sends only the payment details` | A retry sent the game update again | `useCreateGamePublish.js` |
@@ -114,6 +117,7 @@ One row per specified case from Sections 3–5 of the page specification.
 | 31 | F18-18, Section 4.3 | When the game update then fails, the page names the saved and unsaved parts and shows no complete success | R3, R14 | `F18-18: when the game update then fails, the page names the saved and unsaved parts` | The notice did not say the payment details saved | `useCreateGamePublish.js` |
 | 32 | F18-18, Section 4.3 | A retry then sends only the game update | R3, R14 | `F18-18: a retry then sends only the game update` | A retry sent the payment details again | `useCreateGamePublish.js` |
 | 33 | F18-1, F18-2 | A free game opens with no player payment needed, so it saves without payment details | R1, R8 | `F18-1, F18-2: a free game opens with no player payment needed, so it saves without payment details` | A free game opened with Venmo | `createGameMappers.js` |
+| 34 | F18-22, Section 4.1 | On a device in another time zone, the form shows the game's local date and times, and an unchanged save keeps the same start and end | R16 | `F18-22: on a device in another time zone, the form shows the game local times and an unchanged save keeps them` | The form showed times in the device's time zone | `createGameMappers.js` |
 
 ## 3. Work to do
 

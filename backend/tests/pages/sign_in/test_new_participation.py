@@ -89,6 +89,7 @@ def test_suspended_sign_in_grants_no_new_participation(
                 **schedule,
                 "total_spots": 14,
                 "price_per_player_cents": 0,
+                "expected_fee_cents": 0,
                 "venue": venue,
             },
         ),
