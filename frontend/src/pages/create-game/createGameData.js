@@ -2,7 +2,6 @@ import { formatTime, getDefaultDate } from './createGameSchedule.js'
 
 export { US_STATE_OPTIONS } from '../../data/usStates.js'
 
-export const COMMUNITY_PUBLISH_FEE_CENTS = 499
 export const MAX_HOST_PAYMENT_METHODS = 2
 export const MAX_TOTAL_SPOTS = 99
 export const MINIMUM_TOTAL_SPOTS = 6

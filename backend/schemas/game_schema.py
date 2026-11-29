@@ -15,6 +15,12 @@ MAX_AUTO_CHARGE_CONSENT_VERSION_LENGTH = 50
 CommunityGameFormat = Literal[
     "3v3", "4v4", "5v5", "6v6", "7v7", "8v8", "9v9", "10v10", "11v11"
 ]
+# The game setup choices a community host picks from (Create Game, Section 3.1).
+GamePlayerGroup = Literal["men", "women", "coed"]
+GameSkillLevel = Literal[
+    "any", "beginner", "recreational", "intermediate", "advanced", "competitive"
+]
+GameEnvironmentType = Literal["indoor", "outdoor"]
 
 
 # GameCreate defines the fields an admin caller is allowed to send when using

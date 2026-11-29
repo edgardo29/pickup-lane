@@ -1,3 +1,7 @@
+// Game dates and times are read and shown in the game's own time zone, never
+// the device's (Create Game, Section 4.1). Shared by the community and
+// official game forms.
+
 function parseDateValue(dateValue) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateValue || ''))
   if (!match) {
@@ -83,7 +87,7 @@ function pad(value) {
   return String(value).padStart(2, '0')
 }
 
-export function getOfficialGameDateTimeInputs(value, timeZone) {
+export function getGameDateTimeInputs(value, timeZone) {
   const parts = getDateTimePartsInZone(value, timeZone)
 
   return {
@@ -92,7 +96,7 @@ export function getOfficialGameDateTimeInputs(value, timeZone) {
   }
 }
 
-export function buildOfficialGameIsoDateTime(dateValue, timeValue, timeZone) {
+export function buildGameIsoDateTime(dateValue, timeValue, timeZone) {
   const dateParts = parseDateValue(dateValue)
   const timeParts = parseTimeValue(timeValue)
   const expectedUtcMs = Date.UTC(
@@ -135,3 +139,14 @@ export function buildOfficialGameIsoDateTime(dateValue, timeValue, timeZone) {
   return new Date(candidateUtcMs).toISOString()
 }
 
+// The game time zone's calendar date today, as a date input value.
+export function getGameTodayDate(timeZone, now = new Date()) {
+  return getGameDateTimeInputs(now, timeZone).date
+}
+
+// A date input value moved by whole calendar days.
+export function addDaysToDateValue(dateValue, days) {
+  const parts = parseDateValue(dateValue)
+  const date = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + days))
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`
+}

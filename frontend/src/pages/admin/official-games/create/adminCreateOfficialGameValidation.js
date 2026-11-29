@@ -6,7 +6,7 @@ import {
   adminOfficialSkillLevelOptions,
   getTodayDate,
 } from './adminCreateOfficialGameData.js'
-import { buildOfficialGameIsoDateTime } from '../shared/adminOfficialGameDateTime.js'
+import { buildGameIsoDateTime } from '../../../../features/game-schedule/gameDateTime.js'
 
 export function getMinimumAdminOfficialSpots(format) {
   const [homeSide, awaySide] = String(format || '').toLowerCase().split('v')
@@ -72,9 +72,9 @@ export function validateAdminOfficialCreateStep(step, form) {
 
     try {
       const startsAt = new Date(
-        buildOfficialGameIsoDateTime(form.date, form.startTime, form.timezone),
+        buildGameIsoDateTime(form.date, form.startTime, form.timezone),
       )
-      buildOfficialGameIsoDateTime(form.date, form.endTime, form.timezone)
+      buildGameIsoDateTime(form.date, form.endTime, form.timezone)
       if (startsAt <= new Date()) {
         return 'Start time must be in the future.'
       }

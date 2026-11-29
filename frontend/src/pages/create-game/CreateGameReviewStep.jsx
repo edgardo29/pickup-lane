@@ -9,7 +9,6 @@ import { FormErrorMessage } from '../../components/FormErrorMessage.jsx'
 import {
   StepHeading,
 } from './CreateGameControls.jsx'
-import { COMMUNITY_PUBLISH_FEE_CENTS } from './createGameData.js'
 import {
   buildAddress,
   capitalize,
@@ -19,7 +18,17 @@ import {
   formatSkillLevel,
 } from './createGameFormatters.js'
 
-export function ReviewStep({ form, firstPublishIsFree, isEditMode, publishError, review }) {
+export function ReviewStep({
+  form,
+  isEditMode,
+  onCheckCardsAgain,
+  onRetryPublishFee,
+  paymentMethod,
+  publishError,
+  publishFee,
+  review,
+  savedCardsCheck,
+}) {
   return (
     <>
       <StepHeading
@@ -31,7 +40,7 @@ export function ReviewStep({ form, firstPublishIsFree, isEditMode, publishError,
         }
       />
 
-      <div className="create-game-review-card">
+      <section className="create-game-review-card" aria-label="Game review">
         <ReviewSection icon={<GameTraitIcon />} title="Game Setup" variant="setup">
           <div className="create-game-review-setup">
             <ReviewFact label="Player group" value={formatGamePlayerGroup(form.gamePlayerGroup)} />
@@ -63,24 +72,94 @@ export function ReviewStep({ form, firstPublishIsFree, isEditMode, publishError,
           <ReviewItem label="Game notes" value={form.gameNotes || 'No game notes added.'} valueVariant="body" />
           <ReviewItem label="Host rules" value={form.hostRules || 'No host rules added.'} valueVariant="body" />
         </ReviewSection>
-      </div>
+      </section>
 
-      {!isEditMode && (
-        <>
-          <div className="create-game-fee-card">
-            <div className="create-game-fee-card__copy">
-              <span>Publish fee</span>
-              {firstPublishIsFree && (
-                <small>First community game fee waived ({formatMoney(COMMUNITY_PUBLISH_FEE_CENTS)})</small>
-              )}
-            </div>
-            <strong>{firstPublishIsFree ? 'Free' : formatMoney(COMMUNITY_PUBLISH_FEE_CENTS)}</strong>
-          </div>
-        </>
+      {!isEditMode && <PublishFeeCard fee={publishFee} onRetry={onRetryPublishFee} />}
+      {!isEditMode && publishFee.status === 'ready' && publishFee.amountCents > 0 && (
+        <PublishCardNotice
+          check={savedCardsCheck}
+          onCheckAgain={onCheckCardsAgain}
+          paymentMethod={paymentMethod}
+        />
       )}
 
       <FormErrorMessage>{publishError}</FormErrorMessage>
     </>
+  )
+}
+
+// The fee comes from the server's check; review never assumes a free publish.
+function PublishFeeCard({ fee, onRetry }) {
+  if (fee.status === 'error') {
+    return (
+      <section className="create-game-fee-card" aria-label="Publish fee">
+        <FormErrorMessage>{fee.error}</FormErrorMessage>
+        <button className="create-game-secondary" type="button" onClick={onRetry}>
+          Retry
+        </button>
+      </section>
+    )
+  }
+
+  if (fee.status !== 'ready') {
+    return (
+      <section className="create-game-fee-card" aria-label="Publish fee">
+        <div className="create-game-fee-card__copy" role="status">
+          <span>Publish fee</span>
+          <small>Checking your publish fee...</small>
+        </div>
+      </section>
+    )
+  }
+
+  return (
+    <section className="create-game-fee-card" aria-label="Publish fee">
+      <div className="create-game-fee-card__copy">
+        <span>Publish fee</span>
+        {fee.waiverReason === 'first_game_free' && (
+          <small>First community game fee waived</small>
+        )}
+        {fee.waiverReason === 'admin_comp' && <small>Publish fee waived</small>}
+      </div>
+      <strong>{fee.amountCents === 0 ? 'Free' : formatMoney(fee.amountCents)}</strong>
+    </section>
+  )
+}
+
+// A fee-bearing publication charges the host's preferred saved card.
+function PublishCardNotice({ check, onCheckAgain, paymentMethod }) {
+  if (paymentMethod) {
+    return (
+      <p className="create-game-fee-note">
+        Charged to {capitalize(paymentMethod.card_brand || 'card')} ending {paymentMethod.card_last4}
+      </p>
+    )
+  }
+
+  return (
+    <div className="create-game-fee-note create-game-fee-note--missing">
+      <p>Add a card in Payment Methods to pay the publish fee.</p>
+      <div className="create-game-fee-note__actions">
+        {/* A new tab keeps the details entered here. */}
+        <a
+          className="create-game-fee-note__link"
+          href="/profile/payment-methods"
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          Open Payment Methods
+        </a>
+        <button
+          className="create-game-secondary"
+          disabled={check === 'checking'}
+          type="button"
+          onClick={onCheckAgain}
+        >
+          {check === 'checking' ? 'Checking...' : 'Check again'}
+        </button>
+      </div>
+      {check === 'error' && <FormErrorMessage>Your saved cards could not be checked.</FormErrorMessage>}
+    </div>
   )
 }
 

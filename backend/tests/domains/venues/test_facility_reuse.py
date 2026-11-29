@@ -33,6 +33,7 @@ def test_publishing_at_a_reused_facility_keeps_the_hosts_neighborhood(
             "environment_type": "outdoor",
             "total_spots": 14,
             "price_per_player_cents": 0,
+            "expected_fee_cents": 0,
             "venue": {
                 "name": "Union Park",
                 "address_line_1": "100 Shared Street",

@@ -14,6 +14,7 @@ import { getPriceCents } from './createGamePayment.js'
 import { validateCreateGame } from './createGameValidation.js'
 import { stripePromise } from '../../lib/stripe.js'
 
+const PUBLISH_FEE_CHANGED_CODE = 'PUBLISH.FEE_CHANGED'
 const PUBLISH_ATTEMPT_POLL_COUNT = 12
 const PUBLISH_ATTEMPT_POLL_DELAY_MS = 1200
 
@@ -29,7 +30,9 @@ export function useCreateGamePublish({
   isEditMode,
   isHostEmailVerified,
   navigate,
+  onPublishFeeChanged,
   paymentMethod,
+  publishFee,
   savedPrice,
   setActiveStep,
   setCreatedGameId,
@@ -37,6 +40,9 @@ export function useCreateGamePublish({
   const [status, setStatus] = useState('idle')
   const [publishError, setPublishError] = useState('')
   const [stepError, setStepError] = useState('')
+  // A fee payment still confirming when the page stopped waiting. Check again
+  // asks about this attempt; publishing again would start a second payment.
+  const [pendingAttemptId, setPendingAttemptId] = useState('')
   // The last game and community-detail changes the server accepted while
   // editing, so a retry repeats only the part that has not been saved.
   const savedEditPayloadsRef = useRef({ game: '', details: '' })
@@ -51,12 +57,14 @@ export function useCreateGamePublish({
       const latestStatus = await getCommunityPublishAttempt(firebaseUser, attemptId)
 
       if (latestStatus.status === 'published' && latestStatus.created_game_id) {
+        setPendingAttemptId('')
         setCreatedGameId(latestStatus.created_game_id)
         setStatus('published')
         return latestStatus
       }
 
       if (latestStatus.status === 'failed') {
+        setPendingAttemptId('')
         throw new Error(
           latestStatus.error_message || 'Publish fee payment could not be confirmed.',
         )
@@ -65,7 +73,23 @@ export function useCreateGamePublish({
       await wait(PUBLISH_ATTEMPT_POLL_DELAY_MS)
     }
 
-    throw new Error('Your publish fee is still confirming. Please check again shortly.')
+    setPendingAttemptId(attemptId)
+    throw new Error('Your publish fee is still confirming. Check again in a moment.')
+  }
+
+  async function checkPendingPublish() {
+    if (!pendingAttemptId || status === 'publishing') {
+      return
+    }
+
+    setStatus('publishing')
+    setPublishError('')
+    try {
+      await pollPublishAttempt(pendingAttemptId)
+    } catch (error) {
+      setStatus('idle')
+      setPublishError(error instanceof Error ? error.message : 'Unable to check the publish fee.')
+    }
   }
 
   async function handlePublishResult(result) {
@@ -157,7 +181,6 @@ export function useCreateGamePublish({
 
   async function submitGame() {
     if (!currentUser) {
-      setPublishError('Demo user is not loaded yet.')
       return
     }
 
@@ -185,17 +208,23 @@ export function useCreateGamePublish({
 
       const publishResult = await publishCommunityGame(
         firebaseUser,
-        buildCommunityPublishPayload(form, paymentMethod),
+        buildCommunityPublishPayload(form, paymentMethod, publishFee.amountCents),
       )
       await handlePublishResult(publishResult)
     } catch (error) {
       setStatus('idle')
       setPublishError(error instanceof Error ? error.message : 'Unable to publish game.')
+      // The fee changed since review: show the corrected fee before any retry.
+      if (error?.code === PUBLISH_FEE_CHANGED_CODE) {
+        onPublishFeeChanged()
+      }
     }
   }
 
   return {
+    checkPendingPublish,
     clearPublishFeedback,
+    pendingAttemptId,
     publishError,
     setStepError,
     status,

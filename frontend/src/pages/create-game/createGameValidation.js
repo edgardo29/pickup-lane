@@ -70,7 +70,16 @@ export function validateStep(step, form) {
       return 'End time must be after the start time.'
     }
 
-    if (new Date(buildDateTime(form.date, form.startTime)) <= new Date()) {
+    let startsAt
+    try {
+      startsAt = new Date(buildDateTime(form.date, form.startTime))
+      buildDateTime(form.date, form.endTime)
+    } catch {
+      // A clock change skips this time on that date in the game's time zone.
+      return 'That time does not exist on this date. Choose another time.'
+    }
+
+    if (startsAt <= new Date()) {
       return 'Start time must be in the future.'
     }
 

@@ -13,8 +13,8 @@ import {
   getDefaultDate,
   getTodayDate,
   toDateInputValue,
-} from '../../../create-game/createGameSchedule.js'
-import { getOfficialGameDateTimeInputs } from '../shared/adminOfficialGameDateTime.js'
+} from '../shared/adminOfficialGameSchedule.js'
+import { getGameDateTimeInputs } from '../../../../features/game-schedule/gameDateTime.js'
 
 export { US_STATE_OPTIONS } from '../../../../data/usStates.js'
 export { clampDate, getTodayDate, toDateInputValue }
@@ -78,10 +78,10 @@ function getGameDateParts(game) {
 
   try {
     const startsAt = game?.starts_at
-      ? getOfficialGameDateTimeInputs(game.starts_at, timeZone)
+      ? getGameDateTimeInputs(game.starts_at, timeZone)
       : null
     const endsAt = game?.ends_at
-      ? getOfficialGameDateTimeInputs(game.ends_at, timeZone)
+      ? getGameDateTimeInputs(game.ends_at, timeZone)
       : null
 
     return {

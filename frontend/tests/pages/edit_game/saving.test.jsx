@@ -107,12 +107,12 @@ describe('Edit Game review and save', () => {
   it('F18-13: a suspended host can still edit a game they host', async () => {
     const user = userEvent.setup()
     signIn({ account_status: 'suspended' })
-    // As the server does, refuse a suspended account its saved cards and fee
-    // history, which only publishing a new game needs.
+    // As the server does, refuse a suspended account its saved cards and
+    // publish fee, which only publishing a new game needs.
     const activeAccountRequired = new ApiRequestError('Active account required.', { status: 403 })
     fakePageApi(game(), {
       'GET /user-payment-methods': activeAccountRequired,
-      'GET /host-publish-fees/me': activeAccountRequired,
+      'GET /community-games/publish-fee': activeAccountRequired,
     })
     renderEditGame()
 
@@ -123,7 +123,7 @@ describe('Edit Game review and save', () => {
     expect(saveCounts()).toEqual([1, 1])
     expect([
       requestCount('GET /user-payment-methods'),
-      requestCount('GET /host-publish-fees/me'),
+      requestCount('GET /community-games/publish-fee'),
     ]).toEqual([0, 0])
   })
 })

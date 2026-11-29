@@ -1,5 +1,20 @@
+import {
+  addDaysToDateValue,
+  buildGameIsoDateTime,
+  getGameDateTimeInputs,
+  getGameTodayDate,
+} from '../../features/game-schedule/gameDateTime.js'
+
+// Community games are scheduled in the market time zone. The form reads and
+// shows dates and times there, whatever the device's time zone (Section 4.1).
+export const GAME_TIME_ZONE = 'America/Chicago'
+
+// A community game can start no more than this many days ahead; the backend
+// enforces the same limit in the game's own time zone.
+export const COMMUNITY_SCHEDULE_DAYS_AHEAD = 21
+
 export function buildDateTime(date, time) {
-  return new Date(`${date}T${time}:00`).toISOString()
+  return buildGameIsoDateTime(date, time, GAME_TIME_ZONE)
 }
 
 export function clampDate(value) {
@@ -18,34 +33,18 @@ export function formatTime(value) {
 }
 
 export function getDefaultDate() {
-  const date = new Date()
-  date.setDate(date.getDate() + 10)
-  return toDateInputValue(date)
+  return addDaysToDateValue(getTodayDate(), 10)
 }
 
 export function getTodayDate() {
-  return toDateInputValue(new Date())
+  return getGameTodayDate(GAME_TIME_ZONE)
 }
-
-// A community game can start no more than this many days ahead; the backend
-// enforces the same limit in the game's own time zone.
-export const COMMUNITY_SCHEDULE_DAYS_AHEAD = 21
 
 export function getLatestScheduleDate() {
-  const latest = new Date()
-  latest.setDate(latest.getDate() + COMMUNITY_SCHEDULE_DAYS_AHEAD)
-  return toDateInputValue(latest)
+  return addDaysToDateValue(getTodayDate(), COMMUNITY_SCHEDULE_DAYS_AHEAD)
 }
 
-export function toDateInputValue(date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-export function toTimeInputValue(date) {
-  const hours = String(date.getHours()).padStart(2, '0')
-  const minutes = String(date.getMinutes()).padStart(2, '0')
-  return `${hours}:${minutes}`
+// A saved start or end as the form's date and time inputs, in the game's zone.
+export function toGameDateTimeInputs(value) {
+  return getGameDateTimeInputs(value, GAME_TIME_ZONE)
 }

@@ -38,7 +38,7 @@ PAGE_ENDPOINTS = {
         "GET /auth/me",
         "POST /auth/sync-user",
         "GET /user-payment-methods",
-        "GET /host-publish-fees/me",
+        "GET /community-games/publish-fee",
         "GET /games/browse",
         "GET /need-a-sub/posts/cards",
     ],
@@ -86,6 +86,12 @@ PAGE_ENDPOINTS = {
         "GET /checkout/bookings/{booking_id}/status",
         "POST /games/{game_id}/join",
         "POST /games/{game_id}/booking-guests/add",
+    ],
+    "create_game": [
+        "GET /user-payment-methods",
+        "GET /community-games/publish-fee",
+        "POST /community-games/publish",
+        "GET /community-games/publish-attempts/{attempt_id}",
     ],
     "edit_game": [
         "GET /games/{game_id}",

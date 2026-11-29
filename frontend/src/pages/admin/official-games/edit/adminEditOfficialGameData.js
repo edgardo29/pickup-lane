@@ -1,4 +1,4 @@
-import { buildOfficialGameIsoDateTime, getOfficialGameDateTimeInputs } from '../shared/adminOfficialGameDateTime.js'
+import { buildGameIsoDateTime, getGameDateTimeInputs } from '../../../../features/game-schedule/gameDateTime.js'
 import {
   adminOfficialCreateFieldLimits,
   initialAdminOfficialGameForm,
@@ -38,10 +38,10 @@ function getGameDateParts(game) {
 
   try {
     const startsAt = game?.starts_at
-      ? getOfficialGameDateTimeInputs(game.starts_at, timeZone)
+      ? getGameDateTimeInputs(game.starts_at, timeZone)
       : null
     const endsAt = game?.ends_at
-      ? getOfficialGameDateTimeInputs(game.ends_at, timeZone)
+      ? getGameDateTimeInputs(game.ends_at, timeZone)
       : null
 
     return {
@@ -104,8 +104,8 @@ export function buildAdminOfficialEditPayload(form) {
   const timeZone = cleanText(form.timezone) || 'America/Chicago'
   const payload = {
     title: `${cleanText(form.venueName) || 'Official'} ${form.formatLabel}`.trim(),
-    starts_at: buildOfficialGameIsoDateTime(form.date, form.startTime, timeZone),
-    ends_at: buildOfficialGameIsoDateTime(form.date, form.endTime, timeZone),
+    starts_at: buildGameIsoDateTime(form.date, form.startTime, timeZone),
+    ends_at: buildGameIsoDateTime(form.date, form.endTime, timeZone),
     timezone: timeZone,
     format_label: form.formatLabel,
     game_player_group: form.gamePlayerGroup,

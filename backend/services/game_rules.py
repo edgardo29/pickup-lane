@@ -130,11 +130,15 @@ GAME_UPDATED_STRUCTURAL_FIELDS = (
 )
 
 
+# A host may have one active published community game per local date.
+COMMUNITY_GAME_DATE_CONFLICT_DETAIL = "You already have a community game on this date."
+
+
 def build_game_conflict_detail(exc: IntegrityError) -> str:
     error_text = str(exc.orig)
 
     if "ux_games_one_active_community_game_per_host_date" in error_text:
-        return "You already have a community game on this date."
+        return COMMUNITY_GAME_DATE_CONFLICT_DETAIL
 
     if "ck_games_official_host_guest_max_zero" in error_text:
         return "Official games require host_guest_max to be 0."

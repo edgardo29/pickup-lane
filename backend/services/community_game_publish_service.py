@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import case, select
+from sqlalchemy import case, exists, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -21,12 +21,14 @@ from backend.observability.timeouts import PublicTimeoutError
 from backend.schemas.community_game_publish_schema import (
     CommunityGamePublishCreate,
     CommunityGamePublishRead,
+    CommunityPublishFeeRead,
 )
 from backend.schemas.community_publish_attempt_schema import (
     CommunityPublishAttemptStatusRead,
 )
 from backend.services.auth_service import user_is_active_admin
 from backend.services.game_rules import (
+    COMMUNITY_GAME_DATE_CONFLICT_DETAIL,
     build_game_conflict_detail,
     get_default_host_guest_max,
     normalize_game_lifecycle_fields,
@@ -56,6 +58,7 @@ COMMUNITY_PUBLISH_FEE_CENTS = 499
 FIRST_FREE_WAIVER_REASON = "first_game_free"
 ADMIN_COMP_WAIVER_REASON = "admin_comp"
 COMMUNITY_PUBLISH_ATTEMPT_EXPIRATION_MINUTES = 30
+PUBLISH_FEE_CHANGED_CODE = "PUBLISH.FEE_CHANGED"
 PUBLISH_FEE_PROVIDER_RESULT_RECORDING_FAILED_DETAIL = (
     "Stripe created this publish fee payment intent, but publish fee state could "
     "not be recorded. Check publish attempt status before retrying."
@@ -173,13 +176,9 @@ def get_or_create_first_free_entitlement(
     return entitlement
 
 
-def get_available_publish_entitlement(
-    db: Session,
-    *,
-    host_user_id: uuid.UUID,
-) -> HostPublishEntitlement | None:
-    get_or_create_first_free_entitlement(db, host_user_id=host_user_id)
-    return db.scalars(
+def select_available_publish_entitlement(host_user_id: uuid.UUID):
+    """The host's next unused free publication, the first-game waiver first."""
+    return (
         select(HostPublishEntitlement)
         .where(
             HostPublishEntitlement.host_user_id == host_user_id,
@@ -193,9 +192,58 @@ def get_available_publish_entitlement(
             HostPublishEntitlement.created_at.asc(),
             HostPublishEntitlement.id.asc(),
         )
-        .with_for_update()
         .limit(1)
+    )
+
+
+def get_available_publish_entitlement(
+    db: Session,
+    *,
+    host_user_id: uuid.UUID,
+) -> HostPublishEntitlement | None:
+    get_or_create_first_free_entitlement(db, host_user_id=host_user_id)
+    return db.scalars(
+        select_available_publish_entitlement(host_user_id).with_for_update()
     ).first()
+
+
+def get_community_publish_fee_workflow(
+    db: Session,
+    current_user: User,
+) -> CommunityPublishFeeRead:
+    """The fee publishing would charge now, read without changing anything.
+
+    It follows the publish workflow's rule: an unused free publication waives
+    the fee, and an account that has never had its first-game waiver still has
+    it (the publish workflow creates that waiver when it is first needed).
+    """
+    entitlement = db.scalars(
+        select_available_publish_entitlement(current_user.id)
+    ).first()
+    if entitlement is not None:
+        return CommunityPublishFeeRead(
+            amount_cents=0,
+            waiver_reason=get_entitlement_waiver_reason(entitlement),
+        )
+
+    has_first_free_waiver = db.scalar(
+        select(
+            exists().where(
+                HostPublishEntitlement.host_user_id == current_user.id,
+                HostPublishEntitlement.entitlement_type == "first_free",
+            )
+        )
+    )
+    if not has_first_free_waiver:
+        return CommunityPublishFeeRead(
+            amount_cents=0,
+            waiver_reason=FIRST_FREE_WAIVER_REASON,
+        )
+
+    return CommunityPublishFeeRead(
+        amount_cents=COMMUNITY_PUBLISH_FEE_CENTS,
+        waiver_reason="none",
+    )
 
 
 def get_entitlement_waiver_reason(entitlement: HostPublishEntitlement) -> str:
@@ -1044,6 +1092,57 @@ def mark_community_publish_attempt_failed_or_canceled(
         db.add(payment)
 
 
+def require_no_community_game_on_date(
+    db: Session, *, host_user_id: uuid.UUID, starts_on_local
+) -> None:
+    """Refuse a second active game on the host's local date before any fee.
+
+    The database index refuses it too, but a paid publication would reach it
+    only after charging the fee, so the check runs first.
+    """
+    has_game_on_date = db.scalar(
+        select(
+            exists().where(
+                Game.host_user_id == host_user_id,
+                Game.game_type == "community",
+                Game.publish_status == "published",
+                Game.game_status == "active",
+                Game.deleted_at.is_(None),
+                Game.starts_on_local == starts_on_local,
+            )
+        )
+    )
+    if has_game_on_date:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=COMMUNITY_GAME_DATE_CONFLICT_DETAIL,
+        )
+
+
+def require_publish_fee_as_shown(
+    expected_fee_cents: int, *, fee_due_cents: int
+) -> None:
+    """Refuse to publish for a fee other than the one review showed the host.
+
+    Create Game, Section 4.2: the amount charged matches the verified amount
+    shown, even when eligibility changes before submission.
+    """
+    if expected_fee_cents == fee_due_cents:
+        return
+
+    fee_text = "free" if fee_due_cents == 0 else f"${fee_due_cents / 100:.2f}"
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={
+            "code": PUBLISH_FEE_CHANGED_CODE,
+            "message": (
+                f"Your publish fee is now {fee_text}. Review it before publishing."
+            ),
+            "amount_cents": fee_due_cents,
+        },
+    )
+
+
 def publish_community_game_workflow(
     db: Session,
     publish_request: CommunityGamePublishCreate,
@@ -1053,12 +1152,19 @@ def publish_community_game_workflow(
     host = get_verified_community_host_or_404(db, current_user.id)
     validated_game_data = validate_community_publish_payload(publish_request, host)
     starts_on_local = validated_game_data["starts_on_local"]
+    require_no_community_game_on_date(
+        db, host_user_id=host.id, starts_on_local=starts_on_local
+    )
     expire_abandoned_community_publish_attempts(
         db,
         host_user_id=host.id,
         now=now,
     )
     entitlement = get_available_publish_entitlement(db, host_user_id=host.id)
+    require_publish_fee_as_shown(
+        publish_request.expected_fee_cents,
+        fee_due_cents=0 if entitlement is not None else COMMUNITY_PUBLISH_FEE_CENTS,
+    )
 
     if entitlement is None:
         return create_paid_publish_attempt(

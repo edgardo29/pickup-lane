@@ -86,22 +86,24 @@ export async function loadEditableGame(firebaseUser, gameId, appUserId) {
   return { communityDetails, game, venue }
 }
 
-export async function loadHostPublishFees(firebaseUser) {
+// The fee the host's next publication costs, checked by the server.
+export async function loadCommunityPublishFee(firebaseUser) {
   if (!firebaseUser) {
-    return []
+    throw new Error('Sign in to publish a game.')
   }
 
-  return apiRequest('/host-publish-fees/me', {
+  return apiRequest('/community-games/publish-fee', {
     headers: {
       Authorization: `Bearer ${await firebaseUser.getIdToken()}`,
     },
-  }).catch(() => [])
+  })
 }
 
+// A failure is reported, not treated as an account without saved cards.
 export async function loadUserPaymentMethods(firebaseUser) {
   if (!firebaseUser) {
-    return []
+    throw new Error('Sign in to publish a game.')
   }
 
-  return listUserPaymentMethods(firebaseUser).catch(() => [])
+  return listUserPaymentMethods(firebaseUser)
 }

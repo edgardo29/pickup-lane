@@ -254,6 +254,7 @@ from backend.schemas.community_game_publish_schema import (
     CommunityGamePublishCreate,
     CommunityGamePublishRead,
     CommunityGameVenuePayload,
+    CommunityPublishFeeRead,
 )
 from backend.schemas.community_publish_attempt_schema import (
     CommunityPublishAttemptRead,
@@ -628,6 +629,7 @@ __all__ = [
     "CommunityGameVenuePayload",
     "CommunityPublishAttemptRead",
     "CommunityPublishAttemptStatusRead",
+    "CommunityPublishFeeRead",
     "CurrentUserWaitlistEntryRead",
     "GameAvailabilityRead",
     "GameBookingGuestAddCreate",

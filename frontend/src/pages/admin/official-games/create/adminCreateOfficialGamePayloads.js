@@ -1,4 +1,4 @@
-import { buildOfficialGameIsoDateTime } from '../shared/adminOfficialGameDateTime.js'
+import { buildGameIsoDateTime } from '../../../../features/game-schedule/gameDateTime.js'
 
 function cleanText(value) {
   return String(value ?? '').trim()
@@ -20,8 +20,8 @@ export function buildAdminCreateOfficialGamePayload(
   const timeZone = cleanText(form.timezone) || 'America/Chicago'
   const payload = {
     title: buildGeneratedTitle(form),
-    starts_at: buildOfficialGameIsoDateTime(form.date, form.startTime, timeZone),
-    ends_at: buildOfficialGameIsoDateTime(form.date, form.endTime, timeZone),
+    starts_at: buildGameIsoDateTime(form.date, form.startTime, timeZone),
+    ends_at: buildGameIsoDateTime(form.date, form.endTime, timeZone),
     timezone: timeZone,
     format_label: form.formatLabel,
     game_player_group: form.gamePlayerGroup,
