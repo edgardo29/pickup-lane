@@ -1,3 +1,5 @@
+import { addDaysToDateValue, getGameTodayDate } from '../../features/game-schedule/gameDateTime.js'
+
 export { US_STATE_OPTIONS } from '../../data/usStates.js'
 
 export const FORMAT_OPTIONS = ['3v3', '4v4', '5v5', '6v6', '7v7', '8v8', '9v9', '10v10', '11v11']
@@ -41,8 +43,13 @@ export const needASubFieldLimits = {
 }
 
 // Need a Sub posts are created in, and filed under the dates of, the Chicago
-// market's time zone.
+// market's time zone. The form reads and shows dates and times there, whatever
+// the device's time zone (Create Sub Post, Section 4.1).
 export const NEED_A_SUB_TIME_ZONE = 'America/Chicago'
+
+// A post can start no later than this many calendar days ahead; the backend
+// enforces the same limit in the post's time zone.
+export const MAX_SCHEDULE_DAYS_AHEAD = 14
 
 export const POST_TABS = [
   { key: 'all', label: 'All Posts' },
@@ -71,19 +78,17 @@ export function buildInitialNeedASubForm() {
 }
 
 export const TIME_OPTIONS = buildTimeOptions()
-export const MIN_DATE_VALUE = toDateInputValue(new Date())
 
-export function getDefaultDate() {
-  const date = new Date()
-  date.setDate(date.getDate() + 3)
-  return toDateInputValue(date)
+export function getTodayDate() {
+  return getGameTodayDate(NEED_A_SUB_TIME_ZONE)
 }
 
-export function toDateInputValue(date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+export function getLatestScheduleDate() {
+  return addDaysToDateValue(getTodayDate(), MAX_SCHEDULE_DAYS_AHEAD)
+}
+
+export function getDefaultDate() {
+  return addDaysToDateValue(getTodayDate(), 3)
 }
 
 function buildTimeOptions() {

@@ -220,7 +220,15 @@ function NeedASubPage() {
       {activePanel === 'create' ? (
         isSignedIn ? (
           <section className="need-sub-panel need-sub-create-panel">
-            {!appUser?.email_verified_at ? (
+            {appUser?.account_status === 'suspended' ? (
+              // Suspension blocks new posts but leaves existing ones in place
+              // (User Detail, Section 4.10).
+              <NeedASubState
+                title="You can't create new posts"
+                message="Your account is suspended, so you can't create a new Need a Sub post. Your existing posts stay as they are."
+                action={<Link to="/account-suspended">View account status</Link>}
+              />
+            ) : !appUser?.email_verified_at ? (
               <EmailVerificationBlocker
                 cooldownSeconds={verification.verificationCooldownSeconds}
                 error={verification.verificationError}
@@ -250,7 +258,7 @@ function NeedASubPage() {
           <NeedASubState
             title="Sign in to create a post"
             message="You can browse open sub needs now. Create an account when your team needs players."
-            action={<Link to="/sign-in" state={{ from: '/need-a-sub' }}>Sign In</Link>}
+            action={<Link to="/sign-in" state={{ from: '/need-a-sub?panel=create' }}>Sign In</Link>}
           />
         )
       ) : (

@@ -15,7 +15,7 @@ Create Sub Post lets a signed-in player ask for substitute players for an outsid
 ### 3.1. Describe the Outside Game
 
 - A five-step form collects Game, Subs, Location, Notes, and Review information while showing a preview.
-- Game details include a future date no more than 14 days ahead, start/end time, format, skill level, player group, and indoor or outdoor setting. The date control and form validation explain and enforce this limit before publication.
+- Game details include a future date no more than 14 days ahead in the post's local calendar, start/end time, format, skill level, player group, and indoor or outdoor setting. The date control and form validation explain and enforce this limit before publication.
 - The host defines one or more field-player or goalkeeper needs, with compatible player groups and a spot count for each need. The form shows the total subs needed.
 - Location requires venue name, street, city, state, and ZIP. Neighborhood, price due at the venue, and notes are optional.
 
@@ -28,7 +28,9 @@ Create Sub Post lets a signed-in player ask for substitute players for an outsid
 
 ### 4.1. Eligibility and Posting Limits
 
-Creating a post requires a signed-in active user with verified account email. An unverified owner sees a clear requirement and **Verify Email** action before publishing. Verification through Create Game or this entry point unlocks both; entered form information is preserved through verification where applicable. [Email Verification](F11-email-verification-spec.md) owns the shared flow. Suspension blocks new posts but does not cancel the owner's existing posts; see [User Detail](../admin/F40-user-detail-spec.md#410-suspended-player-experience). Posts are published directly; the flow does not save drafts. An owner can have only one active Need a Sub post per local game date. The start must be in the future, no more than 14 days ahead, and the end later than the start. Formats are 3v3 through 11v11.
+Creating a post requires a signed-in active user with verified account email. An unverified owner sees a clear requirement and **Verify Email** action before publishing. Verification through Create Game or this entry point unlocks both; entered form information is preserved through verification where applicable. [Email Verification](F11-email-verification-spec.md) owns the shared flow. Suspension blocks new posts but does not cancel the owner's existing posts; see [User Detail](../admin/F40-user-detail-spec.md#410-suspended-player-experience). A suspended owner who opens the create panel sees why they cannot post instead of the form. Posts are published directly; the flow does not save drafts. An owner can have only one active Need a Sub post per local game date. The start must be in the future, no more than 14 days ahead in the post's local calendar (any start time on the 14th day ahead is allowed), and the end later than the start. Formats are 3v3 through 11v11.
+
+The form reads, shows, and sends the date and times in the post's time zone, the Pickup Lane market time zone (America/Chicago at launch), whatever the device's time zone. Today and the 14-day limit follow that calendar. A request with an unknown time zone is refused.
 
 ### 4.2. Sub Requirements
 
@@ -63,6 +65,8 @@ These scenarios are for future verification; none are marked complete.
 | 10 | ☐ | Have the date precheck or publication request fail. | The form retains entered values and shows the failure; it does not claim the post was published. |
 | 11 | ☐ | Try to create a new post while suspended, with an existing post still active. | Creation is blocked without changing the existing post or its requests. |
 | 12 | ☐ | Enter post details while unverified, verify the account, and return. | Entered information remains available where applicable; the verified account can publish without a second feature-specific verification. |
+| 13 | ☐ | Create a post on a device set to a different time zone than the market. | The typed date and times are published as the market's local date and times, and the date control's today and 14-day limit follow the market calendar. |
+| 14 | ☐ | Publish a post starting late in the evening on the 14th day ahead in the market calendar, then one early on the 15th day. | The 14th-day start is accepted when all other rules hold; the 15th-day start is rejected. |
 
 ## 6. Open Items to Resolve
 

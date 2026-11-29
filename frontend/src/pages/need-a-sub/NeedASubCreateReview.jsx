@@ -13,7 +13,7 @@ import {
 
 export function NeedASubCreateReview({ form, totalSpotsNeeded }) {
   return (
-    <div className="need-sub-create-review">
+    <section aria-label="Sub post review" className="need-sub-create-review">
       <ReviewSection icon={<GameTraitIcon />} title="Game Setup" variant="setup">
         <div className="need-sub-create-review-setup">
           <ReviewFact label="Player group" value={formatStatus(form.gamePlayerGroup) || 'Not selected'} />
@@ -47,7 +47,7 @@ export function NeedASubCreateReview({ form, totalSpotsNeeded }) {
       <ReviewSection icon={<GameNotesIcon />} title="Notes" variant="notes">
         <ReviewItem label="Notes" value={form.notes?.trim() || 'No notes added.'} valueVariant="body" />
       </ReviewSection>
-    </div>
+    </section>
   )
 }
 

@@ -1,4 +1,8 @@
-import { NEED_A_SUB_TIME_ZONE, toDateInputValue } from './needASubData.js'
+import {
+  buildGameIsoDateTime,
+  getGameDateTimeInputs,
+} from '../../features/game-schedule/gameDateTime.js'
+import { NEED_A_SUB_TIME_ZONE } from './needASubData.js'
 
 export function buildNeedASubPayload(form, totalSpotsNeeded) {
   return {
@@ -8,8 +12,8 @@ export function buildNeedASubPayload(form, totalSpotsNeeded) {
     skill_level: form.skillLevel,
     game_player_group: form.gamePlayerGroup,
     team_name: null,
-    starts_at: new Date(`${form.date}T${form.startTime}:00`).toISOString(),
-    ends_at: new Date(`${form.date}T${form.endTime}:00`).toISOString(),
+    starts_at: buildGameIsoDateTime(form.date, form.startTime, NEED_A_SUB_TIME_ZONE),
+    ends_at: buildGameIsoDateTime(form.date, form.endTime, NEED_A_SUB_TIME_ZONE),
     timezone: NEED_A_SUB_TIME_ZONE,
     location_name: form.locationName.trim(),
     address_line_1: form.addressLine1.trim(),
@@ -33,10 +37,13 @@ export function buildNeedASubPayload(form, totalSpotsNeeded) {
 }
 
 export function hydrateNeedASubForm(post) {
+  // Saved times load in the post's time zone, so an unchanged save keeps them.
+  const startsAt = getGameDateTimeInputs(post.starts_at, NEED_A_SUB_TIME_ZONE)
+
   return {
-    date: toDateInputValue(new Date(post.starts_at)),
-    startTime: toTimeInputValue(new Date(post.starts_at)),
-    endTime: toTimeInputValue(new Date(post.ends_at)),
+    date: startsAt.date,
+    startTime: startsAt.time,
+    endTime: getGameDateTimeInputs(post.ends_at, NEED_A_SUB_TIME_ZONE).time,
     formatLabel: post.format_label,
     environment: post.environment_type || '',
     skillLevel: post.skill_level,
@@ -78,8 +85,4 @@ function formatHydratedPrice(cents) {
   }
 
   return Number.isInteger(amount) ? String(amount) : String(amount.toFixed(2))
-}
-
-function toTimeInputValue(date) {
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }

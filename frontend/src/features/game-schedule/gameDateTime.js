@@ -1,6 +1,6 @@
 // Game dates and times are read and shown in the game's own time zone, never
-// the device's (Create Game, Section 4.1). Shared by the community and
-// official game forms.
+// the device's (Create Game, Section 4.1; Create Sub Post, Section 4.1).
+// Shared by the community game, official game, and Need a Sub post forms.
 
 function parseDateValue(dateValue) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateValue || ''))

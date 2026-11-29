@@ -57,6 +57,8 @@ from backend.services.need_a_sub_rules import (
     ACTIVE_REQUEST_STATUSES,
     ACTIVE_VISIBLE_POST_STATUSES,
     MAX_SUB_POST_SCHEDULE_DAYS_AHEAD,
+    SUB_POST_DATE_CONFLICT_DETAIL,
+    SUB_POST_OWNER_DATE_INDEX,
     TERMINAL_REQUEST_STATUSES,
     VALID_ENVIRONMENT_TYPES,
     VALID_FORMAT_LABELS,
@@ -169,7 +171,12 @@ def validate_post_creation(post_create: SubPostCreate) -> None:
             detail="starts_at must be in the future.",
         )
 
-    if starts_at > current_time + timedelta(days=MAX_SUB_POST_SCHEDULE_DAYS_AHEAD):
+    # The limit counts calendar days in the post's time zone, so any start on
+    # the last allowed day is accepted (Create Sub Post, Section 4.1).
+    latest_start_date = get_local_date(current_time, post_create.timezone) + timedelta(
+        days=MAX_SUB_POST_SCHEDULE_DAYS_AHEAD
+    )
+    if get_local_date(starts_at, post_create.timezone) > latest_start_date:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=("Need a Sub posts can be scheduled up to 14 days in advance."),
@@ -330,7 +337,7 @@ def validate_owner_live_post_date_limit(
     if existing_post is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=("You already have an active Need a Sub post for this date."),
+            detail=SUB_POST_DATE_CONFLICT_DETAIL,
         )
 
 
@@ -357,36 +364,38 @@ def create_sub_post(db: Session, owner: User, post_create: SubPostCreate) -> Sub
         **post_data,
     )
 
-    db.add(new_post)
-    db.flush()
-
-    for position_create in post_create.positions:
-        db.add(
-            SubPostPosition(
-                id=uuid.uuid4(),
-                sub_post_id=new_post.id,
-                **position_create.model_dump(),
-            )
-        )
-
-    add_post_status_history(
-        db,
-        new_post,
-        old_status=None,
-        new_status="active",
-        changed_by_user_id=owner.id,
-        change_source="owner",
-    )
-
     try:
+        db.add(new_post)
+        db.flush()
+
+        for position_create in post_create.positions:
+            db.add(
+                SubPostPosition(
+                    id=uuid.uuid4(),
+                    sub_post_id=new_post.id,
+                    **position_create.model_dump(),
+                )
+            )
+
+        add_post_status_history(
+            db,
+            new_post,
+            old_status=None,
+            new_status="active",
+            changed_by_user_id=owner.id,
+            change_source="owner",
+        )
         db.commit()
-        db.refresh(new_post)
     except IntegrityError as exc:
         db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc.orig),
-        ) from exc
+        # Another request saved a post for this date after the check above.
+        if integrity_error_matches_constraint(exc, SUB_POST_OWNER_DATE_INDEX):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=SUB_POST_DATE_CONFLICT_DETAIL,
+            ) from exc
+        raise
+    db.refresh(new_post)
 
     surface_need_a_sub_post_text(db, sub_post_id=new_post.id)
     return new_post

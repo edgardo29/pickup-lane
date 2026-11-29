@@ -1,8 +1,10 @@
 import {
   ENVIRONMENT_OPTIONS,
   FORMAT_OPTIONS,
+  getLatestScheduleDate,
+  getTodayDate,
   GROUP_OPTIONS,
-  MIN_DATE_VALUE,
+  MAX_SCHEDULE_DAYS_AHEAD,
   SKILL_OPTIONS,
   TIME_OPTIONS,
 } from './needASubData.js'
@@ -26,10 +28,18 @@ export function NeedASubGameDetailsSection({
       )}
 
       <div className="need-sub-game-layout">
-        <NeedASubFormField label="Date" className="need-sub-field--date">
+        <NeedASubFormField
+          className="need-sub-field--date"
+          hint={`Up to ${MAX_SCHEDULE_DAYS_AHEAD} days ahead`}
+          inputId="need-sub-date"
+          label="Date"
+        >
           <input
+            aria-describedby="need-sub-date-hint"
             disabled={isDateLocked}
-            min={MIN_DATE_VALUE}
+            id="need-sub-date"
+            max={getLatestScheduleDate()}
+            min={getTodayDate()}
             type="date"
             value={form.date}
             onChange={(event) => onUpdateField('date', event.target.value)}

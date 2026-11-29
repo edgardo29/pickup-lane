@@ -1,12 +1,16 @@
+import { buildGameIsoDateTime } from '../../features/game-schedule/gameDateTime.js'
 import {
   ENVIRONMENT_OPTIONS,
   FORMAT_OPTIONS,
   GROUP_OPTIONS,
+  MAX_SCHEDULE_DAYS_AHEAD,
   MAX_SUB_ROWS,
   MAX_TOTAL_SUBS,
+  NEED_A_SUB_TIME_ZONE,
   needASubFieldLimits,
   SKILL_OPTIONS,
   getAnyExclusivePositionConflict,
+  getLatestScheduleDate,
   positionsAreCompatibleWithPostGroup,
 } from './needASubData.js'
 import { formatPositionLabel } from './needASubFormatters.js'
@@ -91,11 +95,14 @@ function validateGameStep(form) {
     return missingMessage
   }
 
-  const startsAt = new Date(`${form.date}T${form.startTime}:00`)
-  const endsAt = new Date(`${form.date}T${form.endTime}:00`)
+  const startsAt = new Date(buildGameIsoDateTime(form.date, form.startTime, NEED_A_SUB_TIME_ZONE))
+  const endsAt = new Date(buildGameIsoDateTime(form.date, form.endTime, NEED_A_SUB_TIME_ZONE))
 
   if (startsAt <= new Date()) {
     return 'Choose a future date and time.'
+  }
+  if (form.date > getLatestScheduleDate()) {
+    return `Choose a date no more than ${MAX_SCHEDULE_DAYS_AHEAD} days ahead.`
   }
   if (endsAt <= startsAt) {
     return 'End time must be after start time.'

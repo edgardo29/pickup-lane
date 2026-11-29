@@ -109,12 +109,20 @@ PAGE_ENDPOINTS = {
         "POST /community-games/publish",
         "GET /community-games/publish-attempts/{attempt_id}",
     ],
+    "create_sub_post": [
+        "GET /need-a-sub/posts/cards",
+        "POST /need-a-sub/posts",
+    ],
     "edit_game": [
         "GET /games/{game_id}",
         "GET /venues/{venue_id}",
         "GET /community-game-details/games/{game_id}/host-edit",
         "PATCH /games/{game_id}/host-edit",
         "PUT /community-game-details/games/{game_id}/host-edit",
+    ],
+    "edit_sub_post": [
+        "GET /need-a-sub/posts/{sub_post_id}",
+        "PATCH /need-a-sub/posts/{sub_post_id}",
     ],
     "payment_methods": [
         "GET /user-payment-methods",

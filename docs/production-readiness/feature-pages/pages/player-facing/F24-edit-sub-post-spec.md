@@ -13,6 +13,7 @@ Edit Sub Post lets the owner correct an active, upcoming outside-game post while
 ### 3.1. Load and Edit the Post
 
 - The existing game, sub needs, location, and notes fill the five-step form. The game date is locked.
+- The form loads, shows, and saves the date and times in the post's time zone, as [Create Sub Post](F21-create-sub-post-spec.md#41-eligibility-and-posting-limits) describes.
 - The form explains the same 14-day scheduling limit as Create Sub Post and validates any edited start time against it before saving.
 - The owner can adjust eligible fields, review the revised post, and save. Successful saving returns to Post Detail with a confirmation notice.
 - Cancel or Back leaves for Post Detail when unchanged. Unsaved changes trigger a keep-editing or discard choice.
@@ -58,6 +59,7 @@ These scenarios are for future verification; none are marked complete.
 | 12 | ☐ | Submit invalid content or experience a save/load failure. | The page shows the relevant error and does not claim a successful update. |
 | 13 | ☐ | Edit an existing post as its suspended owner. | Permitted edits to the existing arrangement remain available; no new post or participation is created. |
 | 14 | ☐ | Edit a post whose locked date or proposed time would place its start beyond the 14-day limit. | The form explains the limit and blocks save before submission; a bypassed save is rejected by the backend without changing the post. |
+| 15 | ☐ | Edit a post on a device set to a different time zone than the market. | The form shows the post's local date and times, and an unchanged save keeps them. |
 
 ## 6. Open Items to Resolve
 
