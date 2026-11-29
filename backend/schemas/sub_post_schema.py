@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -37,6 +38,15 @@ EnvironmentType = Literal["indoor", "outdoor"]
 SportType = Literal["soccer"]
 Currency = Literal["USD"]
 CountryCode = Literal["US"]
+
+
+def require_known_time_zone(value: str) -> str:
+    """Refuse a time zone name the server cannot use to file the post's date."""
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError("timezone must be a valid IANA time zone.") from exc
+    return value
 
 
 class SubPostCreate(BaseModel):
@@ -97,6 +107,11 @@ class SubPostCreate(BaseModel):
             return stripped or None
         return value
 
+    @field_validator("timezone")
+    @classmethod
+    def validate_time_zone(cls, value: str) -> str:
+        return require_known_time_zone(value)
+
 
 class SubPostUpdate(BaseModel):
     model_config = REQUEST_MODEL_CONFIG
@@ -156,6 +171,11 @@ class SubPostUpdate(BaseModel):
             stripped = value.strip()
             return stripped or None
         return value
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_time_zone(cls, value: str | None) -> str | None:
+        return None if value is None else require_known_time_zone(value)
 
 
 class SubPostCancel(BaseModel):

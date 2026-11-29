@@ -132,8 +132,8 @@ export function useNeedASubCreateForm({
       return response.posts?.length
         ? 'You already have an active Need a Sub post for this date.'
         : ''
-    } catch (error) {
-      return error instanceof Error ? error.message : 'Unable to check Need a Sub posts.'
+    } catch {
+      return 'Your posts for this date could not be checked. Try again.'
     }
   }
 

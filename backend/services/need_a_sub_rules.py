@@ -1,7 +1,7 @@
 """Rules and constants for Need a Sub workflows."""
 
 from datetime import UTC, date, datetime
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
 
@@ -33,6 +33,11 @@ QUEUE_HOLD_REQUEST_STATUSES = {"pending", "confirmed"}
 EXPIRABLE_REQUEST_STATUSES = {"pending", "sub_waitlist"}
 MAX_WAITLIST_REQUESTS_PER_POST = 25
 MAX_SUB_POST_SCHEDULE_DAYS_AHEAD = 14
+SUB_POST_DATE_CONFLICT_DETAIL = (
+    "You already have an active Need a Sub post for this date."
+)
+# The database's guard for one active post per owner per local date.
+SUB_POST_OWNER_DATE_INDEX = "ux_sub_posts_owner_active_starts_on_local"
 VALID_SKILL_LEVELS = GAME_VALID_SKILL_LEVELS
 VALID_ENVIRONMENT_TYPES = GAME_VALID_ENVIRONMENT_TYPES
 VALID_FORMAT_LABELS = {
@@ -98,13 +103,9 @@ def now_utc() -> datetime:
     return datetime.now(UTC)
 
 
-def get_local_date(value: datetime, timezone: str | None) -> date:
-    try:
-        local_timezone = ZoneInfo(timezone or "UTC")
-    except ZoneInfoNotFoundError:
-        local_timezone = UTC
-
-    return ensure_aware(value).astimezone(local_timezone).date()
+def get_local_date(value: datetime, timezone: str) -> date:
+    """The calendar date of ``value`` in the post's time zone."""
+    return ensure_aware(value).astimezone(ZoneInfo(timezone)).date()
 
 
 def normalize_post_status_change_source(change_source: str) -> str:

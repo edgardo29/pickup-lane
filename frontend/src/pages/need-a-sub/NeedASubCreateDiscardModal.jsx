@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import {
   dismissNeedASubBackdropMouseDown,
@@ -5,7 +6,21 @@ import {
 } from './useNeedASubModalDismiss.js'
 
 export function NeedASubCreateDiscardModal({ onClose, onDiscard }) {
+  const keepEditingRef = useRef(null)
+  // Escape keeps editing, the same as the Keep editing button.
   useNeedASubModalDismiss(onClose)
+
+  // Focus moves into the dialog and returns to Cancel when it closes.
+  useEffect(() => {
+    const previouslyFocused = document.activeElement
+    keepEditingRef.current?.focus()
+
+    return () => {
+      if (previouslyFocused?.isConnected) {
+        previouslyFocused.focus()
+      }
+    }
+  }, [])
 
   return createPortal(
     <div
@@ -26,7 +41,7 @@ export function NeedASubCreateDiscardModal({ onClose, onDiscard }) {
         </div>
 
         <div className="need-sub-edit-discard-modal__actions">
-          <button className="need-sub-create-secondary" type="button" onClick={onClose}>
+          <button className="need-sub-create-secondary" ref={keepEditingRef} type="button" onClick={onClose}>
             Keep editing
           </button>
           <button className="need-sub-form-cancel" type="button" onClick={onDiscard}>
