@@ -44,7 +44,7 @@ from backend.services.stripe_service import StripeConfigError, detach_payment_me
 from backend.services.user_service import build_user_conflict_detail
 
 ACCOUNT_DELETION_REASON = "Account deleted."
-ACTIVE_SAVED_PAYMENT_METHOD_STATUS = "active"
+DETACHED_SAVED_PAYMENT_METHOD_STATUS = "detached"
 DELETE_WAITLIST_STATUSES = {"active", "promoted", "payment_processing", "accepted"}
 
 
@@ -229,7 +229,7 @@ def detach_account_saved_payment_methods(
     now = datetime.now(UTC)
 
     for payment_method in payment_methods:
-        if payment_method.method_status != ACTIVE_SAVED_PAYMENT_METHOD_STATUS:
+        if payment_method.method_status == DETACHED_SAVED_PAYMENT_METHOD_STATUS:
             continue
 
         try:
@@ -703,6 +703,8 @@ def cancel_future_roster_activity(
         )
 
     db.flush()
+    cancel_waitlist_entries(db, user_id=user_id, now=now, game_ids=locked_game_ids)
+    db.flush()
     for game in locked_games:
         promote_waitlist_entries(db, game, now)
         sync_game_capacity_status(db, game)
@@ -742,15 +744,15 @@ def cancel_waitlist_entries(
     *,
     user_id: uuid.UUID,
     now: datetime,
+    game_ids: set[uuid.UUID] | None = None,
 ) -> None:
-    waitlist_entries = db.scalars(
-        select(WaitlistEntry)
-        .where(
-            WaitlistEntry.user_id == user_id,
-            WaitlistEntry.waitlist_status.in_(DELETE_WAITLIST_STATUSES),
-        )
-        .with_for_update()
-    ).all()
+    statement = select(WaitlistEntry).where(
+        WaitlistEntry.user_id == user_id,
+        WaitlistEntry.waitlist_status.in_(DELETE_WAITLIST_STATUSES),
+    )
+    if game_ids is not None:
+        statement = statement.where(WaitlistEntry.game_id.in_(game_ids))
+    waitlist_entries = db.scalars(statement.with_for_update()).all()
 
     for waitlist_entry in waitlist_entries:
         waitlist_entry.waitlist_status = "cancelled"

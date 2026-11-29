@@ -2,7 +2,7 @@ import { PasswordField } from './ProfileFields.jsx'
 import { BellIcon, KeyIcon, TrashIcon } from './ProfileIcons.jsx'
 import {
   dismissOnBackdropMouseDown,
-  useDismissibleModal,
+  useAccessibleModal,
 } from '../../hooks/useDismissibleModal.js'
 
 export function DeleteAccountModal({
@@ -14,15 +14,17 @@ export function DeleteAccountModal({
   onSubmit,
 }) {
   const handleCancel = () => {
-    if (deleteStatus !== 'deleting' && deleteStatus !== 'success') {
+    if (deleteStatus === 'idle') {
       onCancel()
     }
   }
 
-  useDismissibleModal(handleCancel)
+  const modalRef = useAccessibleModal(handleCancel)
 
   return (
     <div
+      ref={modalRef}
+      tabIndex={-1}
       className="settings-modal"
       role="dialog"
       aria-modal="true"
@@ -30,7 +32,7 @@ export function DeleteAccountModal({
       onMouseDown={(event) => dismissOnBackdropMouseDown(event, handleCancel)}
     >
       <form className="settings-modal__card" onSubmit={onSubmit}>
-        {deleteStatus === 'success' && (
+        {(deleteStatus === 'success' || deleteStatus === 'signout_failed') && (
           <p className="settings-modal__success" role="status">
             Account deleted successfully!
           </p>
@@ -53,6 +55,7 @@ export function DeleteAccountModal({
             Type <strong>"delete"</strong> to confirm
           </span>
           <input
+            disabled={deleteStatus !== 'idle'}
             autoComplete="off"
             onChange={(event) => onConfirmationChange(event.target.value)}
             placeholder="delete"
@@ -61,12 +64,12 @@ export function DeleteAccountModal({
           />
         </label>
 
-        {deleteError && <p className="profile-edit-error">{deleteError}</p>}
+        {deleteError && <p className="profile-edit-error" role="alert">{deleteError}</p>}
 
         <div className="settings-modal__actions">
           <button
             className="profile-edit-cancel"
-            disabled={deleteStatus === 'deleting' || deleteStatus === 'success'}
+            disabled={deleteStatus !== 'idle'}
             onClick={handleCancel}
             type="button"
           >
@@ -81,7 +84,7 @@ export function DeleteAccountModal({
             }
             type="submit"
           >
-            {deleteStatus === 'deleting' ? 'Deleting...' : 'Delete account'}
+            {deleteStatus === 'deleting' ? 'Deleting...' : deleteStatus === 'signout_failed' ? 'Retry sign-out' : 'Delete account'}
           </button>
         </div>
       </form>
@@ -103,10 +106,12 @@ export function NotificationSettingsModal({
     }
   }
 
-  useDismissibleModal(handleCancel)
+  const modalRef = useAccessibleModal(handleCancel)
 
   return (
     <div
+      ref={modalRef}
+      tabIndex={-1}
       className="settings-modal"
       role="dialog"
       aria-modal="true"
@@ -132,13 +137,14 @@ export function NotificationSettingsModal({
             <small>Game updates, booking changes, and account messages.</small>
           </span>
           <input
+            disabled={notificationStatus === 'saving'}
             checked={emailNotificationsEnabled}
             onChange={(event) => onEmailNotificationsChange(event.target.checked)}
             type="checkbox"
           />
         </label>
 
-        {notificationError && <p className="profile-edit-error">{notificationError}</p>}
+        {notificationError && <p className="profile-edit-error" role="alert">{notificationError}</p>}
 
         <div className="settings-modal__actions">
           <button
@@ -171,6 +177,7 @@ export function AddPasswordModal({
   onSubmit,
   onToggleVisibility,
   passwordError,
+  passwordInvalidField,
   passwordStatus,
   passwordSuccess,
   showNewPassword,
@@ -181,10 +188,12 @@ export function AddPasswordModal({
     }
   }
 
-  useDismissibleModal(handleClose)
+  const modalRef = useAccessibleModal(handleClose)
 
   return (
     <div
+      ref={modalRef}
+      tabIndex={-1}
       className="settings-modal"
       role="dialog"
       aria-modal="true"
@@ -206,6 +215,9 @@ export function AddPasswordModal({
 
         <PasswordField
           label="New password"
+          disabled={passwordStatus === 'saving'}
+          aria-invalid={passwordInvalidField === 'new'}
+          aria-describedby={passwordInvalidField === 'new' ? 'add-password-error' : undefined}
           onChange={onNewPasswordChange}
           onToggleVisibility={onToggleVisibility}
           showPassword={showNewPassword}
@@ -213,6 +225,9 @@ export function AddPasswordModal({
         />
         <PasswordField
           label="Confirm password"
+          disabled={passwordStatus === 'saving'}
+          aria-invalid={passwordInvalidField === 'confirm'}
+          aria-describedby={passwordInvalidField === 'confirm' ? 'add-password-error' : undefined}
           onChange={onConfirmPasswordChange}
           onToggleVisibility={onToggleVisibility}
           showPassword={showNewPassword}
@@ -223,8 +238,8 @@ export function AddPasswordModal({
           Password must be at least 8 characters and include a number or symbol.
         </p>
 
-        {passwordSuccess && <p className="settings-modal__success">{passwordSuccess}</p>}
-        {passwordError && <p className="profile-edit-error">{passwordError}</p>}
+        {passwordSuccess && <p className="settings-modal__success" role="status" aria-label="Password update">{passwordSuccess}</p>}
+        {passwordError && <p className="profile-edit-error" role="alert" id="add-password-error">{passwordError}</p>}
 
         <div className="settings-modal__actions">
           <button

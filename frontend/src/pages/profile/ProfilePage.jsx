@@ -1,5 +1,7 @@
-import { useCallback, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../hooks/useAuth.js'
+import { RequireAppUser } from '../../routes/RouteGuards.jsx'
 import { AppPageHeader } from '../../components/app/index.js'
 import { ProfileEditModal } from './ProfileEditModal.jsx'
 import { ProfileHero } from './ProfileHero.jsx'
@@ -10,26 +12,33 @@ import { ProfileStats } from './ProfileStats.jsx'
 import SettingsContent from './SettingsContent.jsx'
 import { useSettingsPageModel } from './useSettingsPageModel.jsx'
 
-export function ProfilePage({ isEditProfileOpen = false }) {
+export function ProfilePage(props) {
+  const { currentUser, isLoading } = useAuth()
+  const [signOutOwner, setSignOutOwner] = useState('')
+  if (signOutOwner && currentUser && signOutOwner !== currentUser.uid) setSignOutOwner('')
+  if (signOutOwner && !currentUser && !isLoading) return <Navigate to="/" replace />
+  return <RequireAppUser><ProfileAccountPage key={currentUser?.uid || 'signed-out'}
+    {...props} onSignOutStart={setSignOutOwner} /></RequireAppUser>
+}
+
+function ProfileAccountPage({ isEditProfileOpen = false, onSignOutStart }) {
   const navigate = useNavigate()
   const [isLocalEditOpen, setIsLocalEditOpen] = useState(false)
-  const profilePage = useSettingsPageModel()
+  const profilePage = useSettingsPageModel({ onSignOutStart })
   const isEditOpen = isEditProfileOpen || isLocalEditOpen
-  const openEditProfile = useCallback(() => {
-    setIsLocalEditOpen(true)
-  }, [])
-  const closeEditProfile = useCallback(() => {
+  const openEditProfile = () => { profilePage.clearFeedback(); setIsLocalEditOpen(true) }
+  const closeEditProfile = () => {
     if (isEditProfileOpen) {
       navigate('/profile', { replace: true })
       return
     }
 
     setIsLocalEditOpen(false)
-  }, [isEditProfileOpen, navigate])
-  const handleEditProfileSaved = useCallback((savedProfile) => {
+  }
+  const handleEditProfileSaved = (savedProfile) => {
     profilePage.handleProfileSaved(savedProfile)
     closeEditProfile()
-  }, [closeEditProfile, profilePage])
+  }
 
   if (profilePage.status === 'loading') {
     return (
@@ -56,6 +65,8 @@ export function ProfilePage({ isEditProfileOpen = false }) {
           />
           <ProfileStats stats={profilePage.stats} />
         </section>
+        {profilePage.statusMessage && <p role="status" aria-label="Profile updates">{profilePage.statusMessage}</p>}
+        {profilePage.logoutError && <p role="alert">{profilePage.logoutError}</p>}
         <SettingsContent {...profilePage} />
       </div>
       {isEditOpen && (

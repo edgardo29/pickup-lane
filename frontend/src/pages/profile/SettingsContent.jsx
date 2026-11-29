@@ -26,6 +26,7 @@ function SettingsContent({
   notificationError,
   notificationStatus,
   passwordError,
+  passwordInvalidField,
   passwordStatus,
   passwordSuccess,
   preferenceRows,
@@ -110,6 +111,7 @@ function SettingsContent({
           onSubmit={handleAddPassword}
           onToggleVisibility={() => setShowNewPassword((current) => !current)}
           passwordError={passwordError}
+          passwordInvalidField={passwordInvalidField}
           passwordStatus={passwordStatus}
           passwordSuccess={passwordSuccess}
           showNewPassword={showNewPassword}

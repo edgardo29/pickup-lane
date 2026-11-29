@@ -1,0 +1,145 @@
+# F12 — Profile Feature Pass Plan
+
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F12-profile-spec.md`
+
+**Endpoints:** `GET /users/me`, `PATCH /users/me`, `GET /user-settings/me`, `PATCH /user-settings/me`, `GET /user-stats/me`, `GET /game-credits/balance`, `GET /user-payment-methods`, and `DELETE /auth/account`. Password linking and recent account confirmation use Firebase.
+
+## 1. Page requirements
+
+| # | Spec section | Requirement | In the code? | What's missing |
+|---|---|---|---|---|
+| R1 | 3.1, 4.1, scenario 9 | Authenticated account ownership | Yes | — |
+| R2 | 3.1, scenario 1 | Profile overview, credits, stats, and Manage actions | Yes | — |
+| R3 | 4.1, scenarios 10–11 | Optional-data defaults and main-profile load errors | Yes | — |
+| R4 | 3.1, 4.2, scenario 2 | Edit modal and direct-link close behavior | Yes | — |
+| R5 | 3.1, 4.2, scenario 3 | Save profile details and location preferences | Yes | — |
+| R6 | 4.2, scenario 18 | Explain partial saves and retry only failed work | Yes | — |
+| R7 | 3.2, scenario 4 | Persist email-notification preference | Yes | — |
+| R8 | 3.2, 4.2, scenario 5 | Payment navigation, shared legal content, and informational Help | Yes | — |
+| R9 | 3.2, 4.3, scenarios 6, 12–13 | Eligible Google password linking after confirmation | Yes | — |
+| R10 | 3.2, scenario 7 | Log Out returns to Landing | Yes | — |
+| R11 | 3.2, 4.3, scenarios 7, 14 | Typed and recently authenticated account deletion | Yes | — |
+| R12 | 4.4; F40 4.6; scenarios 7–8 | Remove Firebase identity, personal details, and saved cards | Yes | — |
+| R13 | 4.4, scenario 8 | Cancel future game commitments and release spots to waitlisted players | Yes | — |
+| R14 | 4.4; F40 4.6; scenario 8 | Cancel owned Need a Sub posts and requests | Yes | — |
+| R15 | 4.4, scenario 8 | Deletion issues no refund or game credit | Yes | — |
+| R16 | 4.4, scenario 15 | Preserve the last active administrator | Yes | — |
+| R17 | 4.4, scenario 16 | Clear a future official host assignment without cancelling the game | Yes | — |
+| R18 | 4.2–4.3, scenarios 11–14 | Recoverable failures without false success | Yes | — |
+| R19 | 4.2; F06 4.2; scenarios 12, 17 | Validate profile fields and backend age without adding a birthday input | Yes | — |
+| R20 | 4.1–4.3; frontend-standards.md Sections 4–7 | Prevent duplicate operations and effects after leaving or switching accounts | Yes | — |
+| R21 | 3.1–3.2; frontend-standards.md Section 9 | Accessible dialogs, field errors, and operation feedback | Yes | — |
+
+## 2. Test scenarios
+
+One row per specified case from Sections 3–5 of the page specification.
+
+- **Test #**: the row's number in its table.
+- **Scenario**: the page's Section 5 scenario, written as the tests tag it (`F12-1` is scenario 1); "Section 4.1" names a spec rule the result also comes from.
+- **Expected result**: the spec's own words for the part this test proves.
+- **Requirements**: the Section 1 requirements the test proves.
+- **Failure check** and **File broken**: the temporary break that made the test fail, and the file it was made in.
+
+### 2.1 Backend tests
+
+| Test # | Scenario | Expected result | Requirements | Test | Failure check | File broken |
+|---|---|---|---|---|---|---|
+| 1 | F12-1, Section 4.1 | The profile read returns only the authenticated account’s details. | R1, R2 | `test_profile_read_is_the_authenticated_account` | Returned another account’s profile. | `user_routes.py` |
+| 2 | F12-1, Section 4.1 | The settings read returns the authenticated account’s preferences. | R1, R7 | `test_settings_read_is_the_authenticated_account` | Returned another account’s preferences. | `user_settings_routes.py` |
+| 3 | F12-1, Section 4.1 | The stats read returns the authenticated account’s activity stats. | R1, R2 | `test_stats_read_is_the_authenticated_account` | Returned another account’s activity stats. | `user_stats_routes.py` |
+| 4 | F12-1, Section 4.1 | For a player account, the credit balance belongs to the authenticated player and another player’s balance cannot be requested. | R1, R2 | `test_credit_balance_cannot_read_another_players_credit` | Allowed a player to request another player’s credit balance. | `game_credit_service.py` |
+| 5 | F12-3, Section 4.1 | Valid profile details are saved to the authenticated account and persist on a later read; another account remains unchanged. | R1, R5 | `test_profile_details_persist_only_for_the_authenticated_account` | Skipped saving the submitted first name. | `user_service.py` |
+| 6 | F12-3, Section 4.2 | An ordinary profile update preserves the existing birthday and leaves another account unchanged. | R1, R5, R19 | `test_an_ordinary_profile_update_keeps_the_existing_birthday` | Replaced the birthday during an ordinary profile update. | `user_service.py` |
+| 7 | F12-3, Section 4.2 | Saving location preferences persists the authenticated account’s selected city and state. | R1, R5 | `test_location_preferences_persist_only_for_the_authenticated_account` | Ignored the submitted location changes. | `user_settings_service.py` |
+| 8 | F12-4, Section 4.1 | The saved email-notification preference persists without changing another account or unrelated preferences. | R1, R7 | `test_notification_preference_persists_without_other_changes` | Ignored the submitted email-notification preference. | `user_settings_service.py` |
+| 9 | F12-4, F12-10, Section 4.1 | A missing optional settings row does not prevent the authenticated account from saving its preference. | R3, R7 | `test_missing_settings_can_be_saved_with_defaults` | Saved defaults instead of the requested notification preference. | `user_settings_service.py` |
+| 10 | F12-12, Section 4.2 | Invalid submitted profile fields are rejected with validation feedback and no profile changes. | R18, R19 | `test_invalid_profile_fields_change_nothing` | Truncated or replaced invalid input before validation, accepting each invalid request. | `user_schema.py` |
+| 11 | F12-17, Section 4.2; F06 Section 4.2 | The backend rejects an underage birthday using Chicago’s calendar date, including February 29 before March 1, and preserves the existing birthday. | R19 | `test_underage_profile_birthday_preserves_the_original` | Disabled the minimum-age check. | `user_service.py` |
+| 12 | F12-17, Section 4.2; F06 Section 4.2 | The backend accepts the exact 18th birthday using Chicago’s calendar date, including March 1 for a February 29 birthday in a non-leap year. | R19 | `test_exact_eighteenth_birthday_is_saved` | Rejected birthdays exactly at the age-18 boundary. | `user_service.py` |
+| 13 | F12-9, Section 4.1 | Unauthenticated profile reads and account changes are refused without reading private details or changing account records. | R1, R11 | `test_profile_requests_need_sign_in` | Returned 403 instead of 401 when authorization was missing. | `auth_service.py` |
+| 14 | F12-14, Sections 3.2, 4.3 | Account deletion without the required typed confirmation is rejected and the account remains. | R11, R18 | `test_deletion_requires_typed_confirmation` | Disabled both typed-confirmation checks. | `auth_schema.py`, `account_deletion_service.py` |
+| 15 | F12-14, Section 4.3 | Deletion without recent account confirmation is rejected before Firebase deletion or application cleanup. | R11, R18 | `test_deletion_requires_recent_sign_in` | Skipped the recent-sign-in check. | `auth_service.py` |
+| 16 | F12-7, Section 4.4 | Successful deletion removes the sign-in identity and personal details; the account ends deleted and not eligible to host. | R12 | `test_deletion_removes_identity_and_personal_details` | Left email and phone details on deleted accounts. | `account_deletion_service.py` |
+| 17 | F12-7, Section 4.4 | Self-service and admin deletion detach active and expired saved cards at Stripe, skip cards already detached, and remove only the deleted account’s saved-card records. | R12 | `test_deletion_detaches_and_removes_own_cards` | Skipped attached cards and re-detached cards already detached. | `account_deletion_service.py` |
+| 18 | F12-8, Section 4.4 | The user’s future booking and guest spots are released while unrelated bookings remain. | R13 | `test_deletion_releases_booked_player_and_guest_spots` | Skipped future roster and booking cleanup. | `account_deletion_service.py` |
+| 19 | F12-8, Section 4.4; F40-8 | The user’s existing waitlist entries are cancelled. | R13 | `test_deletion_cancels_own_waitlist_entries` | Skipped roster and waitlist cancellation for self and admin deletion. | `account_deletion_service.py` |
+| 20 | F12-8, Section 4.4 | Released spots go to eligible waitlisted players when available. | R13 | `test_deletion_promotes_the_waiting_player` | Skipped waitlist promotion after releasing the booked spot. | `account_deletion_service.py` |
+| 21 | F12-8, Section 4.4 | Future community games hosted by the deleted account are cancelled with their bookings, guests, and waitlist entries. | R13 | `test_deletion_cancels_hosted_community_game` | Skipped cancellation of the hosted community game. | `account_deletion_service.py` |
+| 22 | F12-8, Section 4.4 | The user’s owned Need a Sub posts are cancelled together with their active requests. | R14 | `test_deletion_cancels_owned_posts_and_their_requests` | Skipped cancellation of owned Need a Sub posts. | `account_deletion_service.py` |
+| 23 | F12-8, Section 4.4 | The user’s active requests on other Need a Sub posts are cancelled. | R14 | `test_deletion_cancels_requests_on_other_posts` | Skipped cancellation of the user’s requests on other posts. | `account_deletion_service.py` |
+| 24 | F12-8, Section 4.4 | Deletion itself issues no refund or game credit for cancelled bookings. | R15 | `test_deletion_creates_no_refund_or_credit` | Created a refund against the booking’s actual successful payment. | `account_deletion_service.py` |
+| 25 | F12-15, Section 4.4 | Deletion of the last active admin is rejected and the account remains. | R16, R18 | `test_last_active_admin_cannot_delete_their_account` | Allowed deletion of the last active admin. | `account_deletion_service.py` |
+| 26 | F12-15, Section 4.4 | An administrator can delete their own account when another active administrator remains. | R16 | `test_admin_can_delete_when_another_active_admin_remains` | Blocked deletion when another active admin remained. | `account_deletion_service.py` |
+| 27 | F12-16, Section 4.4 | A user assigned to host a future official game can delete their account; the assignment is cleared and the game stays scheduled. | R17 | `test_official_host_deletion_keeps_the_game_scheduled` | Kept the future official-game host assignment. | `account_deletion_service.py` |
+| 28 | F12-11, F12-14, Sections 4.3–4.4; F40 Section 4.6 | Firebase deletion failure reports an error and restores the account instead of claiming successful deletion. | R12, R18 | `test_failed_firebase_deletion_restores_the_account` | Left the account pending deletion after Firebase deletion failed. | `account_deletion_service.py` |
+| 29 | F12-11, Sections 4.3–4.4; F40 Section 4.6 | A Stripe detachment failure for an active or expired card after Firebase deletion records a partial-cleanup support flag and is not reported as clean deletion. | R12, R18 | `test_failed_card_cleanup_records_a_partial_deletion` | Omitted the partial-deletion support flag. | `account_deletion_service.py` |
+| 30 | F12-8, Section 4.4 | A place released by a cancelled Need a Sub request goes to an eligible waiting sub when available. | R14 | `test_deletion_promotes_a_waiting_sub` | Skipped promotion after cancelling the active sub request. | `account_deletion_service.py` |
+
+### 2.2 Frontend tests
+
+| Test # | Scenario | Expected result | Requirements | Test | Failure check | File broken |
+|---|---|---|---|---|---|---|
+| 1 | F12-1, Section 3.1 | The overview shows the signed-in account’s name, location, and member-since information. | R1, R2 | `F12-1: the overview shows the signed-in name, location, and member date` | Displayed an incorrect account name. | `ProfileHero.jsx` |
+| 2 | F12-1, Section 3.1 | The overview shows the account’s game credit balance. | R2 | `F12-1: the overview shows the account credit balance` | Displayed a fixed incorrect credit balance. | `ProfileHero.jsx` |
+| 3 | F12-1, Section 3.1 | The overview shows the account’s activity stats. | R2 | `F12-1: the overview shows the account activity stats` | Displayed incorrect activity counts. | `ProfileStats.jsx` |
+| 4 | F12-1, Section 3.2 | The Manage rows load and Help & Support remains informational. | R2, R8 | `F12-1: Manage actions appear and Help stays informational` | Turned informational Help into navigation. | `settingsRows.jsx` |
+| 5 | F12-1, Section 3.2 | Delete Account is a separate danger action. | R2, R11 | `F12-1: Delete Account appears separately from Manage` | Also placed Delete Account inside Manage. | `SettingsContent.jsx` |
+| 6 | F12-2, Section 4.2 | Edit Profile opens the same modal in place and from the direct edit route. | R4 | `F12-2: both entries open the same edit modal (%s)` | Removed the phone field from the editor. | `ProfileEditForm.jsx` |
+| 7 | F12-2, Section 4.2 | Closing the direct-link edit modal returns to Profile. | R4 | `F12-2: closing the direct edit view returns to Profile` | Closed the direct-link editor onto another page. | `ProfilePage.jsx` |
+| 8 | F12-3, Section 3.1 | Saving valid profile details closes the modal and updates the overview without leaving Profile; the values persist after reload. | R5 | `F12-3: saved details update the overview and persist after reload` | Read the existing profile instead of saving the submitted details. | `profileApi.js` |
+| 9 | F12-4, Section 3.2 | The saved email-notification preference updates the Manage summary and persists after reload. | R7 | `F12-4: a saved notification preference persists after reload` | Saved the opposite notification preference. | `useNotificationSettings.js` |
+| 10 | F12-5, Section 4.2 | Payment Methods opens its own page. | R8 | `F12-5: Payment Methods opens its own page` | Sent Payment Methods to a different route. | `settingsRows.jsx` |
+| 11 | F12-5, Section 4.2 | Terms and Privacy open their shared public policy content in modals. | R8 | `F12-5: Profile opens the shared legal content (%s)` | Replaced the shared policy paragraphs with unavailable text. | `LegalPolicyModal.jsx` |
+| 12 | F12-5; frontend-standards.md Section 9 | A policy modal contains keyboard focus and returns focus to its Profile opener when closed. | R8, R21 | `F12-5: a policy modal contains focus and returns to Profile (%s)` | Omitted initial focus in the policy dialog. | `LegalPolicyModal.jsx` |
+| 13 | F12-6, F12-13, Section 4.3 | Only an eligible Google account without a password sees Add Password. | R9 | `F12-6, F12-13: Add Password is limited to a Google-only account (%j)` | Reversed Google-only password eligibility. | `useSettingsPageModel.jsx` |
+| 14 | F12-6, Sections 3.2, 4.3 | Matching valid passwords and successful account confirmation link a password to that account and show success. | R9 | `F12-6: confirmed matching passwords link to the current Google account` | Reported completion without calling Firebase password linking. | `authProviderCredentialActions.js` |
+| 15 | F12-12, Section 4.3 | An invalid password pair blocks linking and shows the relevant password error. | R9, R19 | `F12-12: an invalid password pair blocks linking (%s)` | Bypassed password-pair validation. | `useAddPasswordSettings.js` |
+| 16 | F12-13, Section 4.3 | Declining or failing account confirmation does not link a password or claim success. | R9, R18 | `F12-13: declined or failed confirmation cannot add a password (%s)` | Treated cancelled and failed confirmation as successful. | `StepUpProvider.jsx` |
+| 17 | F12-11, Section 4.3 | A Firebase password-linking failure shows feedback, keeps the action recoverable, and does not claim success. | R9, R18 | `F12-11: failed password linking remains recoverable` | Reported password success after Firebase linking failed. | `useAddPasswordSettings.js` |
+| 18 | F12-7, Section 3.2 | Log Out signs the user out and returns to Landing. | R10 | `F12-7: Log Out returns to Landing after sign-out` | Sent intentional sign-out to Sign In instead of Landing. | `ProfilePage.jsx` |
+| 19 | F12-7, Sections 3.2, 4.3 | Successful account deletion signs the user out and returns to Landing only after deletion succeeds. | R11, R12 | `F12-7: successful deletion signs out and opens Landing` | Sent successful account deletion to Sign In instead of Landing. | `ProfilePage.jsx` |
+| 20 | F12-14, Sections 3.2, 4.3 | Deletion without typing delete is unavailable and makes no deletion request. | R11, R18 | `F12-14: deletion needs its typed confirmation` | Enabled Delete Account without the required confirmation text. | `SettingsModals.jsx` |
+| 21 | F12-14, Section 4.3 | Cancelling deletion leaves the account unchanged and shows no deletion success. | R11, R18 | `F12-14: cancelling deletion leaves the account intact` | Kept the deletion dialog open when Cancel was selected. | `SettingsContent.jsx` |
+| 22 | F12-14, Section 4.3 | Declining or failing recent account confirmation does not complete deletion or sign the user out. | R11, R18 | `F12-14: declined or failed confirmation preserves the account (%s)` | Signed out when account confirmation was cancelled or failed. | `StepUpProvider.jsx` |
+| 23 | F12-11, F12-14, Section 4.3 | A failed deletion shows feedback without claiming success or scheduling sign-out. | R11, R18 | `F12-11, F12-14: failed deletion does not sign out or claim success` | Signed out after the deletion request failed. | `useDeleteAccountSettings.js` |
+| 24 | F12-15, Section 4.4 | A rejected last-active-admin deletion keeps the user signed in and does not show deletion success. | R16, R18 | `F12-15: last-admin refusal keeps the account signed in` | Signed out after the last-active-admin refusal. | `useDeleteAccountSettings.js` |
+| 25 | F12-9, Section 4.1 | The settings alias redirects to Profile for a signed-in account. | R1 | `F12-9: the settings alias opens Profile` | Sent the settings alias to another route. | `SettingsPage.jsx` |
+| 26 | F12-9, Section 4.1 | Private Profile, direct-edit, and settings-alias access redirect signed-out visitors to Sign In. | R1 | `F12-9: signed-out access requires Sign In (%s)` | Sent signed-out visitors to Landing instead of Sign In. | `RouteGuards.jsx` |
+| 27 | F12-10, Section 4.1 | Absent optional settings show default preferences rather than failing the page. | R3 | `F12-10: absent settings show the default preference` | Defaulted absent settings to email notifications on. | `profileData.js` |
+| 28 | F12-10, Section 4.1 | Absent optional stats show zero values rather than failing the page. | R3 | `F12-10: absent stats show zero values` | Displayed nonzero activity when stats were absent. | `ProfileStats.jsx` |
+| 29 | F12-10, Section 4.1 | Absent optional credits show a zero balance rather than failing the page. | R3 | `F12-10: absent credit shows a zero balance` | Displayed a nonzero balance when credits were absent. | `ProfileHero.jsx` |
+| 30 | F12-10, Section 4.1 | Absent optional cards show an empty saved-card summary rather than failing the page. | R3 | `F12-10: absent cards show the empty summary` | Replaced the empty saved-card summary with unknown status. | `settingsRows.jsx` |
+| 31 | F12-11, Section 4.1 | A failure to load the user profile shows a page error instead of the profile overview. | R3, R18 | `F12-11: main profile failure shows a page error` | Showed the cached account overview after the main profile load failed. | `useProfileContext.js` |
+| 32 | F12-11, Section 4.3 | A failed profile save keeps the edit surface and entered values available with feedback. | R18 | `F12-11: failed profile save retains entered details for retry` | Cleared the entered profile fields after a failed save. | `ProfileEditForm.jsx` |
+| 33 | F12-11, Section 4.3 | A failed preference save keeps the edit surface and selected value available with feedback. | R7, R18 | `F12-11: failed notification save retains the selected preference` | Reset the selected notification preference after a failed save. | `useNotificationSettings.js` |
+| 34 | F12-12, Section 4.2 | Missing required profile fields or names exceeding the API’s limit block the change and show the relevant field error. | R18, R19 | `F12-12: invalid profile details are blocked before saving (%s, %s)` | Sent invalid profile details to the API instead of blocking them locally. | `ProfileEditForm.jsx` |
+| 35 | F12-17, Section 4.2 | The edit modal offers profile details and location, with no date-of-birth input. | R4, R19 | `F12-17: the profile editor has no birthday input` | Added a birthday input to the editor. | `ProfileEditForm.jsx` |
+| 36 | F12-18, Section 4.2 | When profile details save but location preferences fail, the page identifies saved and unsaved changes, retains entered values, and does not claim complete success. | R6, R18 | `F12-18: a partial save names saved and unsaved changes and retains the form` | Used a generic error instead of naming saved and unsaved changes. | `ProfileEditForm.jsx` |
+| 37 | F12-18, Section 4.2 | Retry after a partial save repeats only the failed operation and closes the modal only after every requested change succeeds. | R5, R6 | `F12-18: retry repeats only the unsaved part before closing` | Repeated the already-successful profile update on retry. | `ProfileEditForm.jsx` |
+| 38 | F12-11, Section 4.1; frontend-standards.md Sections 4–6 | Changing accounts loads the new account independently; an old load result cannot replace it. | R1, R3, R20 | `F12-11: switching accounts discards an old load` | Reused the first account’s profile identity for the next account’s load. | `profileApi.js` |
+| 39 | F12-11, Section 4.3; frontend-standards.md Sections 4–7 | Pending profile, preference, password, and deletion actions cannot start duplicate operations. | R20 | `F12-11: pending actions cannot start a duplicate operation (%s)` | Removed the in-progress operation guard. | `useProfileOperation.js` |
+| 40 | F12-11, Section 4.3; frontend-standards.md Sections 4–6 | After leaving or switching accounts, a late profile or preference save cannot update the current account’s page, close its modal, or show obsolete feedback. | R1, R18, R20 | `F12-11: a late save cannot change the current page or account (%s, %s, failure=%s)` | Navigated on every save completion, including obsolete successes and failures. | `ProfileEditForm.jsx`, `useNotificationSettings.js` |
+| 41 | F12-13, Section 4.3; frontend-standards.md Sections 4–6 | After leaving or switching accounts, late account confirmation or password linking cannot link a password to a different account or update its page. | R1, R9, R20 | `F12-13: late password work cannot affect the current account (%s, %s)` | Navigated after obsolete password confirmation or linking completed. | `useAddPasswordSettings.js` |
+| 42 | F12-14, Section 4.3; frontend-standards.md Sections 4–6 | After leaving or switching accounts, a late deletion result or delayed sign-out cannot sign out the new account or navigate its page. | R1, R11, R20 | `F12-14: late deletion cannot sign out a newer account or navigate another page (%s, %s)` | Navigated after an obsolete deletion request or sign-out completed. | `useDeleteAccountSettings.js` |
+| 43 | F12-2, F12-4, F12-6, F12-7; frontend-standards.md Section 9 | Profile edit, notification, password, and deletion dialogs support keyboard dismissal and keep focus in the active dialog, restoring the opener on close. | R4, R7, R9, R11, R21 | `F12-2, F12-4, F12-6, F12-7: dialogs keep focus and restore the opener (%s)` | Omitted initial focus in each Profile dialog. | `useDismissibleModal.js` |
+| 44 | F12-12, Section 4.3; frontend-standards.md Section 9 | Validation identifies the invalid control and associates its message with that control. | R19, R21 | `F12-12: field errors identify and describe the invalid control (%s)` | Removed the invalid-field indication. | `ProfileEditForm.jsx`, `SettingsModals.jsx` |
+| 45 | F12-11, Section 4.3; frontend-standards.md Section 9 | Operation failures are announced without claiming success. | R18, R21 | `F12-11: operation failures are announced without success (%s)` | Removed live error announcements. | `ProfileEditForm.jsx`, `SettingsModals.jsx` |
+| 46 | F12-3, F12-4, F12-6, Sections 3.1–3.2 | Successful account actions are announced when the page remains open. | R5, R7, R9, R21 | `F12-3, F12-4, F12-6: successful changes are announced (%s)` | Removed live success announcements. | `ProfilePage.jsx`, `SettingsModals.jsx` |
+| 47 | F12-11, Section 4.3 | Failed Log Out shows feedback and keeps the user on Profile rather than claiming successful sign-out. | R10, R18 | `F12-11: failed Log Out shows an error without leaving Profile` | Removed Log Out failure feedback. | `useSettingsPageModel.jsx` |
+| 48 | F12-7; frontend-standards.md Sections 4–6 | A Log Out result arriving after a newer sign-in cannot clear the new account or navigate its page. | R10, R20 | `F12-7: late Log Out cannot clear a newer sign-in` | Cleared the session after a newer account signed in. | `authProviderAccountActions.js` |
+| 49 | F12-11, Section 4.1; frontend-standards.md Sections 4–6 | Switching accounts discards saved profile and preference overrides from the prior account. | R1, R20 | `F12-11: switching accounts discards saved profile and preference overrides` | Reused saved profile and preference overrides across accounts. | `useSettingsPageModel.jsx` |
+| 50 | F12-9, F12-11, Section 4.1 | A failed Log Out clears its pending redirect intent; a later unrelated session end requires Sign In. | R1, R10, R18 | `F12-9, F12-11: failed Log Out does not keep a redirect for a later session end` | Before the fix, a failed Log Out sent a later session end to Landing; the test passed after clearing that intent. | `useSettingsPageModel.jsx` (before fix) |
+| 51 | F12-7; F26-5, Section 4.1 | The existing denied-staff sign-in caller can sign out the account it just authenticated, even when its Log Out function was captured before sign-in. | R10, R20 | `F12-7, F26-5: denied staff sign-in clears the account authenticated by that attempt` | Before the fix, denied staff sign-in kept its Firebase session because Log Out used the account captured before sign-in; the test passed after capturing the current account when called. | `authProviderAccountActions.js` (before fix) |
+| 52 | F12-7, F12-11, Sections 3.2, 4.3 | After successful deletion, a failed sign-out preserves the deletion result and retries only sign-out without deleting again. | R11, R12, R18 | `F12-7, F12-11: sign-out failure after deletion retries only sign-out` | A failed sign-out reset completed deletion and offered deletion again before the fix; the corrected test passes. | `useDeleteAccountSettings.js` (before fix) |
+| 53 | F12-6, F12-14; frontend-standards.md Section 9 | Google and password identity confirmation contain keyboard focus, dismiss with Escape, and return focus to the original dialog. | R9, R11, R21 | `F12-6, F12-14: identity confirmation contains focus and dismisses with Escape (%s)` | Omitted initial focus in identity confirmation. | `useDismissibleModal.js` |
+| 54 | F12-13, F12-14; frontend-standards.md Section 9 | Google and password confirmation failures are announced while the account action remains uncompleted. | R9, R11, R18, R21 | `F12-13, F12-14: identity confirmation announces authentication errors (%s)` | Authentication errors had no live announcement before the fix; the corrected tests pass. | `StepUpProvider.jsx` (before fix) |
+
+## 3. Work to do
+
+None. All work is done.
+
+Gate C testing was limited to F12 and the affected callers at the owner’s request. No full suites, Playwright, or builds were run. The F40 deletion caller was exercised by backend row 19; F26 sign-in cleanup by frontend row 51. F05/F06 cleanup regressions passed. The unchanged F40 self-deletion sign-out caller and F16/F19 game, F20/F21/F22 post, and F25 notification paths were inspected; game promotion and its inbox notification were also checked through F12’s real deletion workflow.
+
+Gate D corrections: expired-card cleanup, deletion/sign-out recovery, identity-confirmation accessibility, the paid-booking fixture, and the table layout are corrected. Updated failure checks are recorded above. The existing Payment Methods confirmation/cancellation callers and F12 policy dialogs were checked; staff game, post, user, notice, refund, and money-issue confirmation callers were inspected for compatible pending/error handling and nested-dialog behavior. No backend/frontend full suite, build, or Playwright run was added.
+
+Create Game’s discard dialog and its shared Edit Game use were inspected: Escape and Keep editing preserve entered values, Discard leaves without publishing or saving, and the shared hook restores scrolling when the last dialog closes. No application change was needed.
