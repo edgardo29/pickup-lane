@@ -8,6 +8,7 @@ import {
 export function BirthdayField({
   day,
   disabled,
+  errorId,
   month,
   onDayChange,
   onMonthChange,
@@ -41,6 +42,8 @@ export function BirthdayField({
         <label className="auth-select-field">
           <span>Month</span>
           <select
+            aria-describedby={errorId}
+            aria-invalid={Boolean(errorId)}
             aria-label="Birth month"
             onChange={(event) => updateMonth(event.target.value)}
             value={month}
@@ -56,6 +59,8 @@ export function BirthdayField({
         <label className="auth-select-field">
           <span>Day</span>
           <select
+            aria-describedby={errorId}
+            aria-invalid={Boolean(errorId)}
             aria-label="Birth day"
             onChange={(event) => onDayChange(event.target.value)}
             value={day}
@@ -71,6 +76,8 @@ export function BirthdayField({
         <label className="auth-select-field">
           <span>Year</span>
           <select
+            aria-describedby={errorId}
+            aria-invalid={Boolean(errorId)}
             aria-label="Birth year"
             onChange={(event) => updateYear(event.target.value)}
             value={year}

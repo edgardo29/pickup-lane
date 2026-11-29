@@ -1,7 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { waitForCurrentFirebaseUser } from '../../../src/context/authProviderHelpers.js'
 import { ApiRequestError, apiRequest } from '../../../src/lib/apiClient.js'
 import {
   CARDS, EMAIL_AVAILABILITY, MY_REQUESTS, NOW, POST_DETAIL, REQUEST_SPOT, SAVE_PROFILE, VIEWER_ID, appUser, card,
@@ -15,9 +14,6 @@ vi.mock('../../../src/lib/apiClient.js', async (importOriginal) => ({
 }))
 vi.mock('../../../src/hooks/useAuth.js', () => ({ useAuth: vi.fn() }))
 vi.mock('../../../src/components/app/AppNav.jsx', () => ({ default: () => null }))
-vi.mock('../../../src/context/authProviderHelpers.js', () => ({
-  waitForCurrentFirebaseUser: vi.fn(),
-}))
 
 const POST_ID = '00000000-0000-4000-8000-0000000000c1'
 const POST_PATH = `/need-a-sub/posts/${POST_ID}`
@@ -36,7 +32,7 @@ function postDetailRequests() {
 }
 
 // An account before Finish Profile: no names or birthday yet.
-const NEW_ACCOUNT = appUser({ email: 'new@example.test', first_name: null, last_name: null, date_of_birth: null })
+const NEW_ACCOUNT = appUser({ email: 'new@example.test', email_verified_at: null, hosting_status: 'not_eligible', first_name: null, last_name: null, date_of_birth: null })
 
 // Saving a profile answers with the account, now holding the submitted names
 // and birthday, as the server does.
@@ -89,10 +85,13 @@ async function createAccountAndFinishProfile(user) {
   await user.click(screen.getByRole('button', { name: 'Create Account' }))
 
   await screen.findByRole('heading', { name: 'Finish Profile' })
-  const firebaseUser = { displayName: null, getIdToken: async () => 'new-id-token', uid: 'firebase-new' }
-  currentAuth().signUpWithEmail.mockImplementation(async () => NEW_ACCOUNT)
-  vi.mocked(waitForCurrentFirebaseUser).mockResolvedValue(firebaseUser)
-  currentAuth().updateAppUser.mockImplementation((user_) => completeSignIn(user_))
+  const firebaseUser = { displayName: null, email: 'new@example.test', emailVerified: false, getIdToken: async () => 'new-id-token', uid: 'firebase-new' }
+  currentAuth().signUpWithEmail.mockImplementation(async (_email, _password, beforeIdentityAccepted) => {
+    beforeIdentityAccepted?.(firebaseUser)
+    updateAuth({ currentUser: firebaseUser, appUser: NEW_ACCOUNT, pendingSignup: null })
+    return NEW_ACCOUNT
+  })
+  currentAuth().updateAppUser.mockImplementation((user_) => updateAuth({ appUser: user_ }))
   await user.type(screen.getByLabelText('First Name'), 'Jordan')
   await user.type(screen.getByLabelText('Last Name'), 'Player')
   await user.selectOptions(screen.getByLabelText('Birth month'), '01')
@@ -159,7 +158,7 @@ describe('Need a Sub guest selection and sign-in', () => {
     await selectTheCard(user)
     await screen.findByRole('button', { name: 'Sign In' })
     currentAuth().signInWithEmail.mockImplementation(async () => completeSignIn(unfinished))
-    currentAuth().updateAppUser.mockImplementation((finished) => completeSignIn(finished))
+    currentAuth().updateAppUser.mockImplementation((finished) => updateAuth({ appUser: finished }))
 
     await user.type(screen.getByLabelText('Email'), 'player@example.test')
     await user.type(screen.getByLabelText(/^Password/, { selector: 'input' }), 'correct-horse-1')
@@ -174,20 +173,20 @@ describe('Need a Sub guest selection and sign-in', () => {
 
   it('F20-14: a guest creating an account with Google finishes the profile, then returns to the selected post', async () => {
     const user = userEvent.setup()
-    const googleAccount = appUser({ first_name: null, last_name: null, date_of_birth: null })
+    const googleAccount = appUser({ first_name: null, last_name: null, date_of_birth: null, hosting_status: 'eligible' })
     const router = guestWithOneCard(fullPost({ id: POST_ID }), { [SAVE_PROFILE]: savedProfile(googleAccount) })
     await selectTheCard(user)
     await screen.findByRole('button', { name: 'Sign In' })
     await user.click(screen.getByRole('link', { name: 'Create Account' }))
     await screen.findByRole('heading', { name: 'Create Account' })
     // A new Google account: Firebase signs in, but no Pickup Lane account exists yet.
-    const firebaseUser = { displayName: null, getIdToken: async () => 'new-id-token', uid: 'firebase-new' }
+    const firebaseUser = { displayName: null, email: googleAccount.email, emailVerified: true, getIdToken: async () => 'new-id-token', uid: 'firebase-new' }
     currentAuth().signInWithGoogle.mockImplementation(async () => {
       updateAuth({ currentUser: firebaseUser, pendingGoogleSignup: true })
       return null
     })
     currentAuth().syncCurrentFirebaseUser.mockImplementation(async () => googleAccount)
-    currentAuth().updateAppUser.mockImplementation((finished) => completeSignIn(finished))
+    currentAuth().updateAppUser.mockImplementation((finished) => updateAuth({ appUser: finished }))
 
     await user.click(screen.getByRole('button', { name: 'Continue with Google' }))
 

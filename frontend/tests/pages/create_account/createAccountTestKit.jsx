@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, vi } from 'vitest'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom'
-import { onAuthStateChanged, signInWithPopup, createUserWithEmailAndPassword, signOut } from 'firebase/auth'
+import { beforeAuthStateChanged, onAuthStateChanged, signInWithPopup, createUserWithEmailAndPassword, signOut } from 'firebase/auth'
 import { AuthProvider } from '../../../src/context/AuthProvider.jsx'
 import { useAuth } from '../../../src/hooks/useAuth.js'
 import { auth } from '../../../src/lib/firebase.js'
@@ -15,7 +15,7 @@ import { AuthReturnGuard } from '../../../src/routes/AuthReturnGuard.jsx'
 import { checkBackendAnswer } from '../../backendFields.js'
 import fields from './backend_fields.json'
 
-vi.mock('firebase/auth', async (original) => ({ ...(await original()), onAuthStateChanged: vi.fn(), signInWithPopup: vi.fn(), createUserWithEmailAndPassword: vi.fn(), signOut: vi.fn() }))
+vi.mock('firebase/auth', async (original) => ({ ...(await original()), beforeAuthStateChanged: vi.fn(), onAuthStateChanged: vi.fn(), signInWithPopup: vi.fn(), createUserWithEmailAndPassword: vi.fn(), signOut: vi.fn() }))
 vi.mock('../../../src/lib/firebase.js', () => ({ auth: { currentUser: null }, ensureAuthPersistence: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('../../../src/lib/apiClient.js', async (original) => ({ ...(await original()), apiRequest: vi.fn() }))
 vi.mock('../../../src/components/app/AppNav.jsx', () => ({ default: () => null }))
@@ -35,6 +35,7 @@ export function unfinished(overrides = {}) { return account({ first_name: null, 
 export function firebaseUser(uid = 'synthetic-f05-user') { return { uid, email: EMAIL, displayName: null, emailVerified: true, getIdToken: vi.fn().mockResolvedValue(`synthetic-${uid}`) } }
 export const server = {}
 let onUser
+const beforeUser = new Set()
 export const sdkGoogle = signInWithPopup
 export const sdkCreate = createUserWithEmailAndPassword
 export const sdkSignOut = signOut
@@ -44,8 +45,13 @@ export function error(message, status = 503) { return new ApiRequestError(messag
 export function firebaseError(code) { return Object.assign(new Error(code), { code }) }
 export function deferred() { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no }); return { promise, resolve, reject } }
 export async function settle(request, value, reject = false) { await act(async () => request[reject ? 'reject' : 'resolve'](value)) }
-export function credentialWhenReady(request) { return request.promise.then((credential) => { auth.currentUser = credential.user; onUser(credential.user); return credential }) }
-export async function emit(user) { auth.currentUser = user; await act(async () => onUser(user)) }
+async function adoptUser(user) {
+  for (const callback of beforeUser) await callback(user)
+  auth.currentUser = user
+  onUser(user)
+}
+export function credentialWhenReady(request) { return request.promise.then(async (credential) => { await adoptUser(credential.user); return credential }) }
+export async function emit(user) { await act(async () => adoptUser(user)) }
 export function count(path, method = 'GET') { return vi.mocked(http).mock.calls.filter(([p, o]) => p.split('?')[0] === path && (o?.method || 'GET') === method).length }
 
 function fakeApi(path, options = {}) {
@@ -57,7 +63,11 @@ function fakeApi(path, options = {}) {
     if (server.accountError) return Promise.reject(server.accountError)
     return server.account ? Promise.resolve(server.account) : Promise.reject(error('User not found.', 404))
   }
-  if (path === '/auth/sync-user') { server.account ||= unfinished(); return Promise.resolve(server.account) }
+  if (path === '/auth/sync-user') {
+    const identity = auth.currentUser
+    server.account ||= unfinished({ email: identity.email, email_verified_at: identity.emailVerified ? NOW : null, hosting_status: identity.emailVerified ? 'eligible' : 'not_eligible' })
+    return Promise.resolve(server.account)
+  }
   if (path === '/users/me') { if (server.profileError) return Promise.reject(server.profileError); server.account = { ...server.account, ...JSON.parse(options.body) }; return Promise.resolve(server.account) }
   if (path === '/auth/unfinished-account') {
     if (server.cleanupError) return Promise.reject(server.cleanupError)
@@ -76,12 +86,18 @@ beforeEach(() => {
   window.localStorage.clear(); window.sessionStorage.clear()
   vi.stubGlobal('scrollTo', vi.fn())
   Object.keys(server).forEach((key) => delete server[key])
+  beforeUser.clear()
+  vi.mocked(beforeAuthStateChanged).mockImplementation((_auth, callback) => { beforeUser.add(callback); return () => beforeUser.delete(callback) })
   server.account = null; server.available = true; auth.currentUser = null
   vi.mocked(onAuthStateChanged).mockImplementation((_auth, callback) => { onUser = callback; queueMicrotask(() => callback(auth.currentUser)); return () => { onUser = () => {} } })
-  const credential = async () => { const user = firebaseUser(); auth.currentUser = user; onUser(user); return { user } }
+  const credential = async () => { const user = firebaseUser(); await adoptUser(user); return { user } }
   vi.mocked(sdkGoogle).mockImplementation(credential)
-  vi.mocked(sdkCreate).mockImplementation(credential)
-  vi.mocked(sdkSignOut).mockImplementation(async () => { auth.currentUser = null; onUser(null) })
+  vi.mocked(sdkCreate).mockImplementation(async (_auth, email) => {
+    const user = { ...firebaseUser(), email, emailVerified: false }
+    await adoptUser(user)
+    return { user }
+  })
+  vi.mocked(sdkSignOut).mockImplementation(async () => adoptUser(null))
   vi.mocked(http).mockImplementation(fakeApi)
 })
 afterEach(() => {

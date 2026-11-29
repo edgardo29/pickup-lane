@@ -9,17 +9,13 @@
 //   }))
 //   vi.mock('../../../src/hooks/useAuth.js', () => ({ useAuth: vi.fn() }))
 //   vi.mock('../../../src/components/app/AppNav.jsx', () => ({ default: () => null }))
-//   vi.mock('../../../src/context/authProviderHelpers.js', () => ({
-//     waitForCurrentFirebaseUser: vi.fn(),
-//   }))
-// The last one keeps Firebase itself out of the tests; Finish Profile waits on
-// it for the newly created account.
 
 import { act, render, screen } from '@testing-library/react'
 import { useSyncExternalStore } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, vi } from 'vitest'
 import { useAuth } from '../../../src/hooks/useAuth.js'
+import { auth } from '../../../src/lib/firebase.js'
 import { apiRequest } from '../../../src/lib/apiClient.js'
 import { CreateAccountPage } from '../../../src/pages/auth/CreateAccountPage.jsx'
 import { FinishProfilePage } from '../../../src/pages/auth/FinishProfilePage.jsx'
@@ -29,6 +25,8 @@ import NeedASubPage from '../../../src/pages/need-a-sub/NeedASubPage.jsx'
 import { RedirectSignedIn } from '../../../src/routes/RouteGuards.jsx'
 import { checkBackendAnswer } from '../../backendFields.js'
 import backendFields from './backend_fields.json'
+
+vi.mock('../../../src/lib/firebase.js', () => ({ auth: { currentUser: null }, ensureAuthPersistence: vi.fn().mockResolvedValue(undefined) }))
 
 // Noon in Chicago on 2026-06-15. Tests fake only the clock (Date), so the page's
 // timers and promises still run normally.
@@ -238,6 +236,8 @@ function subscribeToAuth(listener) {
 
 function setAuth(nextState) {
   authState = nextState
+  // Finish Profile reads both the auth hook and Firebase’s current identity.
+  auth.currentUser = nextState.currentUser
   act(() => authListeners.forEach((listener) => listener()))
 }
 
@@ -261,6 +261,7 @@ function baseAuth() {
 
 function setFakeAuth(state) {
   authState = state
+  auth.currentUser = state.currentUser
   vi.mocked(useAuth).mockImplementation(() => useSyncExternalStore(subscribeToAuth, () => authState))
   return authState
 }
