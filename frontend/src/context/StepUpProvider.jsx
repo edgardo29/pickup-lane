@@ -9,6 +9,7 @@ import {
   runStepUpProtectedAction,
 } from '../lib/stepUpAction.js'
 import { useAuth } from '../hooks/useAuth.js'
+import { useAccessibleModal } from '../hooks/useDismissibleModal.js'
 import { StepUpContext } from './stepUpContext.js'
 import '../styles/auth/StepUp.css'
 
@@ -121,60 +122,71 @@ export function StepUpProvider({ children }) {
     <StepUpContext.Provider value={contextValue}>
       {children}
       {requestState && (
-        <div className="step-up-backdrop" role="presentation" onClick={cancelStepUp}>
-          <section
-            aria-labelledby="step-up-title"
-            aria-modal="true"
-            className="step-up-modal"
-            role="dialog"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <header className="step-up-modal__header">
-              <h2 id="step-up-title">Confirm identity</h2>
-              <p>
-                {requestState.actionLabel
-                  ? `Confirm identity to ${requestState.actionLabel}.`
-                  : 'Confirm identity to continue.'}
-              </p>
-            </header>
-
-            <form className="step-up-modal__form" onSubmit={submitStepUp}>
-              {requestState.providerId === EMAIL_PASSWORD_PROVIDER_ID && (
-                <label className="step-up-modal__field">
-                  <span>Password</span>
-                  <input
-                    autoComplete="current-password"
-                    autoFocus
-                    disabled={isSubmitting}
-                    type="password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                  />
-                </label>
-              )}
-
-              {error && <p className="step-up-modal__error">{error}</p>}
-
-              <div className="step-up-modal__actions">
-                <button disabled={isSubmitting} type="button" onClick={cancelStepUp}>
-                  Cancel
-                </button>
-                <button
-                  className="step-up-modal__primary"
-                  disabled={isSubmitting}
-                  type="submit"
-                >
-                  {isSubmitting
-                    ? 'Confirming'
-                    : requestState.providerId === GOOGLE_PROVIDER_ID
-                      ? 'Continue with Google'
-                      : 'Confirm'}
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
+        <StepUpDialog requestState={requestState} password={password} error={error}
+          isSubmitting={isSubmitting} setPassword={setPassword}
+          submitStepUp={submitStepUp} cancelStepUp={cancelStepUp} />
       )}
     </StepUpContext.Provider>
+  )
+}
+
+function StepUpDialog({ requestState, password, error, isSubmitting, setPassword, submitStepUp, cancelStepUp }) {
+  const dialogRef = useAccessibleModal(cancelStepUp)
+  return (
+    <div className="step-up-backdrop" role="presentation" onClick={cancelStepUp}>
+      <section
+        ref={dialogRef}
+        tabIndex={-1}
+        aria-labelledby="step-up-title"
+        aria-modal="true"
+        className="step-up-modal"
+        role="dialog"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className="step-up-modal__header">
+          <h2 id="step-up-title">Confirm identity</h2>
+          <p>
+            {requestState.actionLabel
+              ? `Confirm identity to ${requestState.actionLabel}.`
+              : 'Confirm identity to continue.'}
+          </p>
+        </header>
+
+        <form className="step-up-modal__form" onSubmit={submitStepUp}>
+          {requestState.providerId === EMAIL_PASSWORD_PROVIDER_ID && (
+            <label className="step-up-modal__field">
+              <span>Password</span>
+              <input
+                autoComplete="current-password"
+                aria-describedby={error ? "step-up-error" : undefined}
+                disabled={isSubmitting}
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </label>
+          )}
+
+          {error && <p className="step-up-modal__error" id="step-up-error" role="alert">{error}</p>}
+
+          <div className="step-up-modal__actions">
+            <button disabled={isSubmitting} type="button" onClick={cancelStepUp}>
+              Cancel
+            </button>
+            <button
+              className="step-up-modal__primary"
+              disabled={isSubmitting}
+              type="submit"
+            >
+              {isSubmitting
+                ? 'Confirming'
+                : requestState.providerId === GOOGLE_PROVIDER_ID
+                  ? 'Continue with Google'
+                  : 'Confirm'}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
   )
 }

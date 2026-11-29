@@ -1,0 +1,65 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, it } from 'vitest'
+import { count, error, fillEdit, go, openEdit, openNotifications, ready, renderProfile, server, submitEdit, writes } from './profileTestKit.jsx'
+
+it('F12-3: saved details update the overview and persist after reload', async () => {
+  const router=renderProfile(); await openEdit(); await fillEdit(); await submitEdit()
+  await screen.findByRole('heading',{name:'Updated Player'})
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/profile')
+  await go(router,'/elsewhere'); await go(router,'/profile'); await ready()
+  expect(screen.getByRole('heading',{name:'Updated Player'})).toBeInTheDocument()
+  expect(screen.getByText('Evanston, IL')).toBeInTheDocument()
+})
+it('F12-4: a saved notification preference persists after reload', async () => {
+  const router=renderProfile(); await openNotifications(); const user=userEvent.setup()
+  await user.click(screen.getByRole('checkbox',{name:/Email notifications/})); await user.click(screen.getByRole('button',{name:'Save',exact:true}))
+  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(screen.getByRole('button',{name:/Notifications/})).toHaveTextContent('Email notifications on')
+  await go(router,'/elsewhere'); await go(router,'/profile'); await ready()
+  expect(screen.getByRole('button',{name:/Notifications/})).toHaveTextContent('Email notifications on')
+})
+it('F12-11: failed profile save retains entered details for retry', async () => {
+  server.overrides['PATCH /users/me']=error('Profile save failed.')
+  renderProfile(); await openEdit(); await fillEdit(); await submitEdit()
+  expect(await screen.findByText('Profile save failed.')).toBeInTheDocument()
+  expect(screen.getByLabelText('First name')).toHaveValue('Updated'); expect(screen.getByLabelText('Home city')).toHaveValue('Evanston')
+  expect(count('/user-settings/me','PATCH')).toBe(0)
+  delete server.overrides['PATCH /users/me']; await submitEdit(); await screen.findByRole('heading',{name:'Updated Player'})
+})
+it('F12-11: failed notification save retains the selected preference', async () => {
+  server.overrides['PATCH /user-settings/me']=error('Preference save failed.')
+  renderProfile(); await openNotifications(); const user=userEvent.setup()
+  await user.click(screen.getByRole('checkbox',{name:/Email notifications/})); await user.click(screen.getByRole('button',{name:'Save',exact:true}))
+  expect(await screen.findByText('Preference save failed.')).toBeInTheDocument()
+  expect(screen.getByRole('checkbox')).toBeChecked()
+  expect(screen.getByRole('button',{name:/Notifications/})).toHaveTextContent('Email notifications off')
+  delete server.overrides['PATCH /user-settings/me']; await user.click(screen.getByRole('button',{name:'Save',exact:true}))
+  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(server.preferences.get('f12-owner').email_notifications_enabled).toBe(true)
+})
+it.each([['First name',''],['Last name',''],['First name','   '],['Last name','   '],['First name','x'.repeat(101)],['Last name','x'.repeat(101)]])('F12-12: invalid profile details are blocked before saving (%s, %s)', async (field,value) => {
+  renderProfile(); await openEdit(); await fillEdit({[field]:value}); await submitEdit()
+  expect(screen.getByRole('alert')).toHaveTextContent(/name/i)
+  expect(count('/users/me','PATCH')).toBe(0)
+})
+it('F12-18: a partial save names saved and unsaved changes and retains the form', async () => {
+  server.overrides['PATCH /user-settings/me']=error('Location save failed.')
+  renderProfile(); await openEdit(); await fillEdit(); await submitEdit()
+  const feedback=await screen.findByRole('alert')
+  expect(feedback).toHaveTextContent(/profile details.*saved/i)
+  expect(feedback).toHaveTextContent(/location preferences.*not saved/i)
+  expect(screen.getByLabelText('First name')).toHaveValue('Updated'); expect(screen.getByLabelText('Home city')).toHaveValue('Evanston')
+  expect(server.accounts.get('f12-owner').first_name).toBe('Updated')
+  expect(server.preferences.get('f12-owner').selected_city).toBe('Chicago')
+})
+it('F12-18: retry repeats only the unsaved part before closing', async () => {
+  server.overrides['PATCH /user-settings/me']=error('Location save failed.')
+  renderProfile(); await openEdit(); await fillEdit(); await submitEdit(); await screen.findByRole('alert')
+  delete server.overrides['PATCH /user-settings/me']; await submitEdit()
+  await screen.findByRole('heading',{name:'Updated Player'})
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(writes('/users/me')).toHaveLength(1); expect(writes('/user-settings/me')).toHaveLength(2)
+  expect(server.preferences.get('f12-owner').selected_city).toBe('Evanston')
+})

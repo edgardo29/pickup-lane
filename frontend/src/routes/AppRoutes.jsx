@@ -458,17 +458,13 @@ export function AppRoutes() {
       <Route
         path="/profile"
         element={
-          <RequireAppUser>
-            <ProfilePage />
-          </RequireAppUser>
+          <ProfilePage />
         }
       />
       <Route
         path="/profile/edit"
         element={
-          <RequireAppUser>
-            <EditProfilePage />
-          </RequireAppUser>
+          <EditProfilePage />
         }
       />
       <Route

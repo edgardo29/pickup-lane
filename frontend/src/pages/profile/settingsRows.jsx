@@ -16,7 +16,6 @@ import {
 export function buildSettingsRows({
   canAddPassword,
   defaultPaymentMethod,
-  navigate,
   notificationSummary,
   onOpenLegalPolicy,
   onOpenDelete,
@@ -26,7 +25,7 @@ export function buildSettingsRows({
 }) {
   return {
     accountAccessRows: buildAccountAccessRows({ canAddPassword, onOpenPassword }),
-    accountRows: buildAccountRows({ logout, navigate, onOpenDelete }),
+    accountRows: buildAccountRows({ logout, onOpenDelete }),
     preferenceRows: buildPreferenceRows({
       defaultPaymentMethod,
       notificationSummary,
@@ -94,16 +93,13 @@ function buildAccountAccessRows({ canAddPassword, onOpenPassword }) {
     : []
 }
 
-function buildAccountRows({ logout, navigate, onOpenDelete }) {
+function buildAccountRows({ logout, onOpenDelete }) {
   return [
     {
       icon: <LogoutIcon />,
       title: 'Log Out',
       text: 'Sign out of this device',
-      onClick: async () => {
-        await logout()
-        navigate('/')
-      },
+      onClick: logout,
     },
     {
       icon: <TrashIcon />,

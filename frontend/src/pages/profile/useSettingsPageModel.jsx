@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth.js'
 import { useStepUp } from '../../hooks/useStepUp.js'
 import { getNotificationSummary } from './profileFormatters.js'
@@ -8,9 +7,9 @@ import { useAddPasswordSettings } from './useAddPasswordSettings.js'
 import { useDeleteAccountSettings } from './useDeleteAccountSettings.js'
 import { useNotificationSettings } from './useNotificationSettings.js'
 import { useProfileContext } from './useProfileContext.js'
+import { useProfileOperation } from './useProfileOperation.js'
 
-export function useSettingsPageModel() {
-  const navigate = useNavigate()
+export function useSettingsPageModel({ onSignOutStart }) {
   const {
     addPasswordToCurrentAccount,
     currentUser: authUser,
@@ -30,28 +29,49 @@ export function useSettingsPageModel() {
   const [currentUserOverride, setCurrentUserOverride] = useState(null)
   const [settingsOverride, setSettingsOverride] = useState(null)
   const [activeLegalPolicyId, setActiveLegalPolicyId] = useState('')
+  const [statusMessage, setStatusMessage] = useState('')
+  const [logoutError, setLogoutError] = useState('')
+  const logoutOperation = useProfileOperation(authUser)
+  const clearFeedback = () => { setStatusMessage(''); setLogoutError('') }
+  async function handleLogout() {
+    const request = logoutOperation.begin()
+    if (!request) return
+    clearFeedback()
+    onSignOutStart(request.uid)
+    try { await logout() }
+    catch (error) {
+      if (logoutOperation.isCurrent(request)) {
+        onSignOutStart('')
+        setLogoutError(error instanceof Error ? error.message : 'Unable to sign out.')
+      }
+    }
+    finally { logoutOperation.end(request) }
+  }
   const effectiveCurrentUser = useMemo(
-    () => (currentUser ? { ...currentUser, ...(currentUserOverride || {}) } : currentUser),
+    () => (currentUser ? { ...currentUser, ...(currentUserOverride?.id === currentUser.id ? currentUserOverride : {}) } : currentUser),
     [currentUser, currentUserOverride],
   )
   const effectiveSettings = useMemo(
-    () => ({ ...settings, ...(settingsOverride || {}) }),
-    [settings, settingsOverride],
+    () => ({ ...settings, ...(settingsOverride?.user_id === currentUser?.id ? settingsOverride : {}) }),
+    [currentUser?.id, settings, settingsOverride],
   )
   const deleteSettings = useDeleteAccountSettings({
     deleteAccount,
     logout,
-    navigate,
     runWithStepUp,
+    firebaseUser: authUser,
+    onSignOutStart,
   })
   const notificationSettings = useNotificationSettings({
     effectiveSettings,
     firebaseUser: authUser,
     setSettingsOverride,
+    onSaved: setStatusMessage,
   })
   const passwordSettings = useAddPasswordSettings({
     addPasswordToCurrentAccount,
     confirmStepUp,
+    firebaseUser: authUser,
   })
   const defaultPaymentMethod =
     paymentMethods.find((method) => method.is_default) || paymentMethods[0] || null
@@ -63,16 +83,16 @@ export function useSettingsPageModel() {
   const rows = buildSettingsRows({
     canAddPassword,
     defaultPaymentMethod,
-    logout,
-    navigate,
+    logout: handleLogout,
     notificationSummary: getNotificationSummary(effectiveSettings),
     onOpenLegalPolicy: setActiveLegalPolicyId,
-    onOpenDelete: deleteSettings.openDeleteModal,
-    onOpenNotifications: notificationSettings.openNotificationModal,
-    onOpenPassword: passwordSettings.openPasswordModal,
+    onOpenDelete: () => { clearFeedback(); deleteSettings.openDeleteModal() },
+    onOpenNotifications: () => { clearFeedback(); notificationSettings.openNotificationModal() },
+    onOpenPassword: () => { clearFeedback(); passwordSettings.openPasswordModal() },
   })
 
   const handleProfileSaved = ({ currentUser: savedUser, settings: savedSettings }) => {
+    setStatusMessage('Profile updated.')
     if (savedUser) {
       setCurrentUserOverride(savedUser)
     }
@@ -83,6 +103,9 @@ export function useSettingsPageModel() {
 
   return {
     ...rows,
+    clearFeedback,
+    statusMessage,
+    logoutError,
     confirmPassword: passwordSettings.confirmPassword,
     currentUser: effectiveCurrentUser,
     deleteConfirmation: deleteSettings.deleteConfirmation,
@@ -104,6 +127,7 @@ export function useSettingsPageModel() {
     notificationError: notificationSettings.notificationError,
     notificationStatus: notificationSettings.notificationStatus,
     passwordError: passwordSettings.passwordError,
+    passwordInvalidField: passwordSettings.passwordInvalidField,
     passwordStatus: passwordSettings.passwordStatus,
     passwordSuccess: passwordSettings.passwordSuccess,
     setConfirmPassword: passwordSettings.setConfirmPassword,

@@ -47,7 +47,10 @@ export function buildAuthProviderAccountActions({
       }
     },
     logout: async () => {
+      const signingOutUid = auth.currentUser?.uid
+      if (!signingOutUid) return
       await signOut(auth)
+      if (auth.currentUser && auth.currentUser.uid !== signingOutUid) return
       setFirebaseUser(null)
       setAppUser(null)
       setPendingSignup(null)

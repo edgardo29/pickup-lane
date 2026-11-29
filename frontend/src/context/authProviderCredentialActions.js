@@ -36,10 +36,12 @@ export function buildAuthProviderCredentialActions({
         throw new Error('Sign in before adding a password.')
       }
 
+      if (auth.currentUser?.uid !== firebaseUser.uid) throw new Error('The signed-in account changed.')
       const credential = EmailAuthProvider.credential(firebaseUser.email, password)
       await linkWithCredential(firebaseUser, credential)
+      if (auth.currentUser?.uid !== firebaseUser.uid) return
       await firebaseUser.reload()
-      setFirebaseUser(auth.currentUser)
+      if (auth.currentUser?.uid === firebaseUser.uid) setFirebaseUser(auth.currentUser)
     },
     signInWithEmail: async (email, password) => {
       await ensureAuthPersistence()

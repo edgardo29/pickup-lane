@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { CloseIcon, PencilIcon } from './ProfileIcons.jsx'
 import { ProfileEditForm } from './ProfileEditForm.jsx'
 import {
   dismissOnBackdropMouseDown,
-  useDismissibleModal,
+  useAccessibleModal,
 } from '../../hooks/useDismissibleModal.js'
 
 export function ProfileEditModal({
@@ -12,15 +13,19 @@ export function ProfileEditModal({
   onSaved,
   settings,
 }) {
-  useDismissibleModal(onClose)
+  const [pending, setPending] = useState(false)
+  const close = () => { if (!pending) onClose() }
+  const modalRef = useAccessibleModal(close)
 
   return (
     <div
+      ref={modalRef}
+      tabIndex={-1}
       className="settings-modal profile-edit-modal"
       role="dialog"
       aria-modal="true"
       aria-labelledby="profile-edit-modal-title"
-      onMouseDown={(event) => dismissOnBackdropMouseDown(event, onClose)}
+      onMouseDown={(event) => dismissOnBackdropMouseDown(event, close)}
     >
       <section className="settings-modal__card settings-modal__card--neutral profile-edit-modal__card">
         <div className="profile-edit-modal__header">
@@ -36,7 +41,8 @@ export function ProfileEditModal({
           <button
             className="profile-edit-modal__close"
             aria-label="Close edit profile"
-            onClick={onClose}
+            disabled={pending}
+            onClick={close}
             type="button"
           >
             <CloseIcon />
@@ -46,7 +52,8 @@ export function ProfileEditModal({
         <ProfileEditForm
           currentUser={currentUser}
           firebaseUser={firebaseUser}
-          onCancel={onClose}
+          onCancel={close}
+          onPendingChange={setPending}
           onSaved={onSaved}
           settings={settings}
         />

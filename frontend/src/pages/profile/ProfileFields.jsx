@@ -6,12 +6,14 @@ export function PasswordField({
   onToggleVisibility,
   showPassword,
   value,
+  ...inputProps
 }) {
   return (
     <label className="profile-edit-field settings-password-field">
       <span>{label}</span>
       <span className="settings-password-field__input">
         <input
+          {...inputProps}
           autoComplete="new-password"
           onChange={(event) => onChange(event.target.value)}
           type={showPassword ? 'text' : 'password'}
