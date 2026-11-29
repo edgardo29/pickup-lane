@@ -28,6 +28,8 @@ export function buildAuthProviderAccountActions({
       await cleanupUnfinishedAccount(firebaseUser)
       if (auth.currentUser?.uid !== firebaseUser.uid) return
       await signOut(auth).catch(() => {})
+      // A newer sign-in can finish while Firebase’s sign-out promise is pending.
+      if (auth.currentUser && auth.currentUser.uid !== firebaseUser.uid) return
       setFirebaseUser(null)
       setAppUser(null)
       setPendingSignup(null)

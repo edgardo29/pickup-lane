@@ -30,6 +30,7 @@ export function FinishProfilePage() {
           birthYear={profileForm.birthYear}
           error={profileForm.error}
           firstName={profileForm.firstName}
+          invalidField={profileForm.invalidField}
           isDisabled={profileForm.isDisabled}
           isSubmitting={profileForm.isSubmitting}
           lastName={profileForm.lastName}

@@ -11,6 +11,7 @@ export function FinishProfileForm({
   birthYear,
   error,
   firstName,
+  invalidField,
   isDisabled,
   isSubmitting,
   lastName,
@@ -22,9 +23,11 @@ export function FinishProfileForm({
   setLastName,
 }) {
   return (
-    <form autoComplete="off" className="auth-form" onSubmit={onSubmit}>
+    <form noValidate autoComplete="off" className="auth-form" onSubmit={onSubmit}>
       <div className="auth-two-column">
         <AuthField
+          aria-describedby={invalidField === 'firstName' ? 'finish-profile-error' : undefined}
+          aria-invalid={invalidField === 'firstName'}
           autoComplete="off"
           disabled={isDisabled}
           icon={<UserIcon />}
@@ -35,6 +38,8 @@ export function FinishProfileForm({
           value={firstName}
         />
         <AuthField
+          aria-describedby={invalidField === 'lastName' ? 'finish-profile-error' : undefined}
+          aria-invalid={invalidField === 'lastName'}
           autoComplete="off"
           disabled={isDisabled}
           icon={<UserIcon />}
@@ -47,6 +52,7 @@ export function FinishProfileForm({
       </div>
 
       <BirthdayField
+        errorId={invalidField === 'birthday' ? 'finish-profile-error' : undefined}
         day={birthDay}
         disabled={isDisabled}
         month={birthMonth}
@@ -61,7 +67,7 @@ export function FinishProfileForm({
         You must be at least {minimumSignupAge} years old to use Pickup Lane.
       </p>
 
-      <FormErrorMessage>{error}</FormErrorMessage>
+      <FormErrorMessage id="finish-profile-error">{error}</FormErrorMessage>
 
       <button
         className="auth-primary-button"

@@ -1,5 +1,6 @@
 import {
   EmailAuthProvider,
+  beforeAuthStateChanged,
   confirmPasswordReset as confirmFirebasePasswordReset,
   createUserWithEmailAndPassword,
   linkWithCredential,
@@ -48,9 +49,21 @@ export function buildAuthProviderCredentialActions({
       setPendingGoogleSignup(false)
       return existingUser
     },
-    signUpWithEmail: async (email, password) => {
+    signUpWithEmail: async (email, password, beforeIdentityAccepted) => {
       await ensureAuthPersistence()
-      const credential = await createUserWithEmailAndPassword(auth, email, password)
+      // Firebase changes currentUser before its creation promise resolves.
+      // Reject an obsolete signup at that boundary, preserving a newer session.
+      const stop = beforeAuthStateChanged(auth, (nextUser) => {
+        if (nextUser?.email?.toLowerCase() === email.toLowerCase()) {
+          beforeIdentityAccepted?.(nextUser)
+        }
+      })
+      let credential
+      try {
+        credential = await createUserWithEmailAndPassword(auth, email, password)
+      } finally {
+        stop()
+      }
       const syncedUser = await syncAndStoreUser(credential.user)
       setPendingSignup(null)
       return syncedUser

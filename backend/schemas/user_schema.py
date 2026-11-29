@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 REQUEST_MODEL_CONFIG = ConfigDict(extra="forbid")
 
@@ -83,3 +83,10 @@ class UserUpdate(BaseModel):
     date_of_birth: date | None = None
     home_city: str | None = Field(default=None, max_length=120)
     home_state: str | None = Field(default=None, max_length=120)
+
+    @field_validator("first_name", "last_name")
+    @classmethod
+    def require_submitted_name(cls, value: str | None) -> str:
+        if value is None or not value.strip():
+            raise ValueError("Enter a nonblank name.")
+        return value.strip()
