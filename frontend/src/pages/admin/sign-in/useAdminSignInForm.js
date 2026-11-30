@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { isValidEmail } from '../../../features/auth/authHelpers.js'
 import { useAuth } from '../../../hooks/useAuth.js'
@@ -28,6 +28,22 @@ function getAdminReturnPath(from, adminAccess) {
   return canAccessAdminPath(pathname, adminAccess) ? from : defaultPath
 }
 
+// The access check refuses a signed-out, non-staff, inactive, or unverified
+// account with 401, 403, or 404; any other failure is a server or connection
+// problem the user can retry.
+function isAccessDenied(error) {
+  return (
+    error?.status === 401
+    || error?.status === 403
+    || error?.status === 404
+    || error?.message === ADMIN_ACCESS_ERROR
+  )
+}
+
+function getAccessCheckErrorMessage(error) {
+  return isAccessDenied(error) ? ADMIN_ACCESS_ERROR : getAuthErrorMessage(error)
+}
+
 export function useAdminSignInForm() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -36,13 +52,16 @@ export function useAdminSignInForm() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [status, setStatus] = useState('idle')
+  const [invalidField, setInvalidField] = useState('')
   const [formError, setFormError] = useState(
     location.state?.adminDenied ? ADMIN_ACCESS_ERROR : '',
   )
-  const error = formError
+  // A fresh sign-in runs its own access check, so the signed-in check below
+  // stays out of the way until the form's attempt finishes.
+  const isSigningIn = useRef(false)
 
   useEffect(() => {
-    if (isLoading || !appUser || !currentUser) {
+    if (isLoading || !appUser || !currentUser || isSigningIn.current) {
       return
     }
 
@@ -60,12 +79,12 @@ export function useAdminSignInForm() {
         }
 
         navigate(getAdminReturnPath(location.state?.from, adminAccess), { replace: true })
-      } catch {
+      } catch (requestError) {
         if (ignore) {
           return
         }
 
-        setFormError(ADMIN_ACCESS_ERROR)
+        setFormError(getAccessCheckErrorMessage(requestError))
         setStatus('idle')
       }
     }
@@ -79,24 +98,28 @@ export function useAdminSignInForm() {
 
   async function handleEmailSignIn(event) {
     event.preventDefault()
+    setInvalidField('')
     setStatus('submitting')
     setFormError('')
 
     const trimmedEmail = email.trim()
 
     if (!isValidEmail(trimmedEmail)) {
+      setInvalidField('email')
       setFormError('Enter a valid email.')
       setStatus('idle')
       return
     }
 
     if (!password) {
+      setInvalidField('password')
       setFormError('Enter your password.')
       setStatus('idle')
       return
     }
 
     let didSignIn = false
+    isSigningIn.current = true
 
     try {
       await signInWithEmail(trimmedEmail, password)
@@ -111,25 +134,22 @@ export function useAdminSignInForm() {
 
       navigate(getAdminReturnPath(location.state?.from, adminAccess), { replace: true })
     } catch (requestError) {
-      const isAccessError = (
-        requestError?.status === 401
-        || requestError?.status === 403
-        || requestError?.message === ADMIN_ACCESS_ERROR
-      )
-
-      if (didSignIn || isAccessError) {
+      if (didSignIn || isAccessDenied(requestError)) {
         await logout().catch(() => null)
       }
 
-      setFormError(isAccessError ? ADMIN_ACCESS_ERROR : getAuthErrorMessage(requestError))
+      setFormError(getAccessCheckErrorMessage(requestError))
       setStatus('idle')
+    } finally {
+      isSigningIn.current = false
     }
   }
 
   return {
     email,
-    error,
+    error: formError,
     handleEmailSignIn,
+    invalidField,
     isSubmitting: status === 'submitting' || isLoading,
     password,
     setEmail,

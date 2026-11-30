@@ -1,0 +1,194 @@
+{
+  "$defs": {
+    "AdminMeRead": {
+      "properties": {
+        "account_status": {
+          "title": "Account Status",
+          "type": "string"
+        },
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "role_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Role Updated At"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id",
+        "role",
+        "account_status",
+        "role_updated_at"
+      ],
+      "title": "AdminMeRead",
+      "type": "object"
+    },
+    "SelfUserRead": {
+      "properties": {
+        "account_status": {
+          "title": "Account Status",
+          "type": "string"
+        },
+        "date_of_birth": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Date Of Birth"
+        },
+        "email": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Email"
+        },
+        "email_verified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Email Verified At"
+        },
+        "first_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Name"
+        },
+        "home_city": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Home City"
+        },
+        "home_state": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Home State"
+        },
+        "hosting_status": {
+          "title": "Hosting Status",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Name"
+        },
+        "member_since": {
+          "format": "date-time",
+          "title": "Member Since",
+          "type": "string"
+        },
+        "phone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Phone"
+        },
+        "profile_photo_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Profile Photo Url"
+        },
+        "role": {
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "email",
+        "email_verified_at",
+        "phone",
+        "first_name",
+        "last_name",
+        "date_of_birth",
+        "profile_photo_url",
+        "home_city",
+        "home_state",
+        "account_status",
+        "hosting_status",
+        "member_since"
+      ],
+      "title": "SelfUserRead",
+      "type": "object"
+    }
+  },
+  "endpoints": {
+    "GET /admin/me": {
+      "$ref": "#/$defs/AdminMeRead"
+    },
+    "GET /auth/me": {
+      "$ref": "#/$defs/SelfUserRead"
+    }
+  }
+}
