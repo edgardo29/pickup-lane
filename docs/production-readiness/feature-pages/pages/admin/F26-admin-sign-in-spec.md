@@ -30,7 +30,9 @@ The saved destination is used only if it is a real admin page the account is
 authorized to open. A page need not appear in admin navigation to be a valid
 return destination. An inaccessible or unavailable destination uses an
 appropriate permitted fallback or unavailable state without showing protected
-content. Sign-in failures keep the form available for retry; authorization is
+content. Admin Sign In opens a real admin page without loading its record; when
+the record is unavailable, that page shows its own unavailable state, as its
+specification defines. Sign-in failures keep the form available for retry; authorization is
 rechecked at the destination.
 
 ## 5. Tests & Edge Cases
@@ -54,7 +56,7 @@ These scenarios are for future verification; none are marked complete.
 | 6 | ☐ | Supply a non-admin, sign-in, or unauthorized admin return destination. | The destination is ignored; an authorized staff user goes only to a permitted fallback and protected content is not exposed. |
 | 7 | ☐ | Fail the access check or connection after credential sign-in. | No admin page opens; the form reports the failure and remains recoverable. |
 | 8 | ☐ | Sign in after directly requesting Financial Outcome Detail or another authorized admin detail page absent from navigation. | The originally requested detail page opens after authentication and its normal permission check. |
-| 9 | ☐ | Sign in after requesting a now-unavailable admin record. | The user sees appropriate unavailable handling or a permitted fallback; no inaccessible record content appears. |
+| 9 | ☐ | Sign in after requesting a now-unavailable admin record. | The requested page opens and shows its own unavailable handling, as that page's specification defines; Admin Sign In shows no record content. |
 
 ## 6. Open Items to Resolve
 

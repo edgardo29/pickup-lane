@@ -5,6 +5,7 @@ import {
   Settings,
   UsersRound,
 } from 'lucide-react'
+import { matchPath } from 'react-router-dom'
 
 export const adminWorkspaceNavGroups = [
   {
@@ -200,14 +201,51 @@ export function isAdminWorkspaceItemActive(item, pathname) {
   return pathname === item.to
 }
 
+// Every admin address registered in routes/AppRoutes.jsx, including detail
+// pages that have no navigation item. Keep this list in step with those routes.
+const adminPagePaths = [
+  '/admin',
+  '/admin/audit',
+  '/admin/review-cases',
+  '/admin/review-cases/:reviewCaseId',
+  '/admin/users',
+  '/admin/staff',
+  '/admin/users/:userId',
+  '/admin/users/:userId/game-activity',
+  '/admin/users/:userId/need-a-sub-activity',
+  '/admin/community-games',
+  '/admin/community-games/:gameId',
+  '/admin/need-a-sub',
+  '/admin/need-a-sub/requests/:requestId',
+  '/admin/need-a-sub/:postId',
+  '/admin/notifications',
+  '/admin/notifications/:notificationId',
+  '/admin/platform-notices',
+  '/admin/platform-notices/new',
+  '/admin/platform-notices/:noticeId',
+  '/admin/money/payments',
+  '/admin/money/payments/:paymentId',
+  '/admin/money/users',
+  '/admin/money/users/:userId',
+  '/admin/money/credits',
+  '/admin/money/credits/:creditId',
+  '/admin/money/issues',
+  '/admin/money/issues/:moneyIssueId',
+  '/admin/money/financial-outcomes/:financialOutcomeId',
+  '/admin/money/refunds',
+  '/admin/money/refunds/:refundId',
+  '/admin/official-games',
+  '/admin/official-games/new',
+  '/admin/official-games/:gameId/edit',
+  '/admin/official-games/:gameId',
+]
+
+// Every active admin may open every admin page, so a real admin page is one
+// the account can open.
 export function canAccessAdminPath(pathname, adminAccess) {
   if (!hasAdminWorkspaceAccess(adminAccess)) {
     return false
   }
 
-  const matchedItem = adminWorkspaceNavItems.find((item) =>
-    isAdminWorkspaceItemActive(item, pathname),
-  )
-
-  return pathname === '/admin' || Boolean(matchedItem)
+  return adminPagePaths.some((path) => matchPath({ path, end: true }, pathname))
 }
