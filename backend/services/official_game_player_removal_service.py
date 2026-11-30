@@ -33,6 +33,7 @@ from backend.services.admin_money_issue_service import (
     stage_refund_money_issue,
 )
 from backend.services.auth_service import require_active_admin_user
+from backend.services.booking_paid_value_service import credit_given_back_cents
 from backend.services.game_credit_service import (
     GameCreditLedgerError,
     restore_redeemed_game_credits,
@@ -483,6 +484,13 @@ def preview_official_game_player_removal(
         classification = "manual_review_required"
         blocking_reasons.append(
             "Existing restored or reversed credit requires money support review."
+        )
+    elif credit_given_back_cents(db, booking.id) > 0:
+        # A player who cancelled places may already hold game credit for them
+        # (Game Details, Section 4.3), so a full refund could pay twice.
+        classification = "manual_review_required"
+        blocking_reasons.append(
+            "Game credit already given back for this booking requires money support review."
         )
     elif credit_totals["reserved"] > 0 and booking.booking_status != "pending_payment":
         classification = "manual_review_required"

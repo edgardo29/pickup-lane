@@ -66,14 +66,16 @@ export async function cancelGame(gameId, firebaseUser) {
   })
 }
 
-export async function leaveGame(gameId, firebaseUser) {
+// reliefChoice is how the player takes back what they paid, when leaving a
+// paid official game 24 or more hours before start.
+export async function leaveGame(gameId, firebaseUser, reliefChoice = '') {
   return apiRequest(`/games/${gameId}/leave`, {
     method: 'POST',
     headers: {
       ...(await getChatAuthHeaders(firebaseUser)),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({}),
+    body: JSON.stringify(reliefChoice ? { relief_choice: reliefChoice } : {}),
   })
 }
 
@@ -88,14 +90,17 @@ export async function addHostGuests(gameId, firebaseUser, guestCount) {
   })
 }
 
-export async function removeGameGuests(gameId, firebaseUser, removeCount) {
+export async function removeGameGuests(gameId, firebaseUser, removeCount, reliefChoice = '') {
   return apiRequest(`/games/${gameId}/guests/remove`, {
     method: 'POST',
     headers: {
       ...(await getChatAuthHeaders(firebaseUser)),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ remove_count: removeCount }),
+    body: JSON.stringify({
+      remove_count: removeCount,
+      ...(reliefChoice ? { relief_choice: reliefChoice } : {}),
+    }),
   })
 }
 

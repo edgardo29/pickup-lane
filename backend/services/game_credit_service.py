@@ -235,6 +235,58 @@ def get_checkout_redeem_usages_for_update(
     return list(db.scalars(statement).all())
 
 
+def redeemed_usages_that_fit(
+    db: Session,
+    booking_id: uuid.UUID,
+    limit_cents: int,
+    *,
+    user_id: uuid.UUID,
+    for_update: bool = False,
+) -> list[GameCreditUsage]:
+    """A booking's unrestored credit uses, in order, whose whole amounts fit.
+
+    A redeemed use can be restored only whole, once, onto a credit that was not
+    reversed; a use larger than what is left of limit_cents is skipped.
+    """
+    already_restored = (
+        select(GameCreditUsage.original_usage_id)
+        .where(
+            GameCreditUsage.usage_type == RESTORE_USAGE_TYPE,
+            GameCreditUsage.usage_status == RESTORED_USAGE_STATUS,
+            GameCreditUsage.original_usage_id.is_not(None),
+        )
+        .scalar_subquery()
+    )
+    statement = (
+        select(GameCreditUsage)
+        .join(GameCredit, GameCreditUsage.game_credit_id == GameCredit.id)
+        .where(
+            GameCreditUsage.booking_id == booking_id,
+            GameCreditUsage.usage_type == REDEEM_USAGE_TYPE,
+            GameCreditUsage.usage_status == REDEEMED_USAGE_STATUS,
+            GameCredit.user_id == user_id,
+            GameCredit.credit_status != "reversed",
+            GameCreditUsage.id.not_in(already_restored),
+        )
+        .order_by(
+            GameCredit.created_at.asc(),
+            GameCredit.id.asc(),
+            GameCreditUsage.created_at.asc(),
+            GameCreditUsage.id.asc(),
+        )
+    )
+    if for_update:
+        statement = statement.with_for_update(of=GameCreditUsage)
+
+    fitting: list[GameCreditUsage] = []
+    remaining_cents = limit_cents
+    for usage in db.scalars(statement).all():
+        if usage.amount_cents <= remaining_cents:
+            fitting.append(usage)
+            remaining_cents -= usage.amount_cents
+    return fitting
+
+
 def get_booking_credit_usage_total(
     db: Session,
     booking_id: uuid.UUID,

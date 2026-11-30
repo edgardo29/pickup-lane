@@ -165,6 +165,12 @@ def ensure_timezone(value: datetime) -> datetime:
     return value
 
 
+def is_refund_eligible(starts_at: datetime, now: datetime) -> bool:
+    """Whether a player cancelling now is at least 24 hours before start."""
+    seconds_until_start = (ensure_timezone(starts_at) - now).total_seconds()
+    return seconds_until_start >= REFUND_CUTOFF_HOURS * 60 * 60
+
+
 def get_valid_timezone(timezone_name: str) -> ZoneInfo:
     try:
         return ZoneInfo(timezone_name)

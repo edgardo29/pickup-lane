@@ -29,10 +29,10 @@ import {
 } from './gameDetailsSelectors.js'
 
 const JOIN_WINDOW_MINUTES = 5
+const REFUND_CUTOFF_HOURS = 24
 
 export function buildGameDetailsViewModel({
-  canAdminCancelCommunityGame = false,
-  canAdminCancelOfficialGame = false,
+  canStaffCancelGame = false,
   communityGameDetails,
   currentGuestCount,
   currentParticipant,
@@ -100,17 +100,16 @@ export function buildGameDetailsViewModel({
     game.game_status === 'active'
   const canEditGame = canShowEditGame && !isGameStarted
   const isHost = currentUser?.id && currentUser.id === game.host_user_id
-  const canShowOfficialAdminCancel =
-    game.game_type === 'official' && canAdminCancelOfficialGame
-  const canShowCommunityCancel =
-    game.game_type === 'community' && (isHost || canAdminCancelCommunityGame)
+  const isCommunityHost = game.game_type === 'community' && Boolean(isHost)
+  // Only the community host cancels here; staff cancel from the game's admin
+  // workflow, which confirms their identity.
+  const cancelGameAdminPath = !isCommunityHost && canStaffCancelGame
+    ? `/admin/${game.game_type === 'official' ? 'official' : 'community'}-games/${game.id}`
+    : ''
   const canShowCancelGame =
     game.publish_status === 'published' &&
     game.game_status === 'active' &&
-    (
-      canShowOfficialAdminCancel ||
-      canShowCommunityCancel
-    )
+    (isCommunityHost || Boolean(cancelGameAdminPath))
   const canCancelGame = canShowCancelGame && !isGameStarted
   const canOpenGameChat = canUseGameChat(game, participants, currentUser)
   const hostGuestMax = game.allow_guests ? game.host_guest_max || 0 : 0
@@ -134,6 +133,13 @@ export function buildGameDetailsViewModel({
     !isHost &&
     currentParticipant.participant_status === 'confirmed'
   const canShowBookingGuestAction = isConfirmedPlayer && playerGuestMax > 0
+  // Game Details, Section 4.3: the server says when leaving would return this
+  // player's money; the time check keeps an open page right as start nears.
+  const requiresReturnChoice =
+    isConfirmedPlayer &&
+    game.viewer_leaving_returns_money === true &&
+    nowMs !== null &&
+    scheduledStartMs - nowMs >= REFUND_CUTOFF_HOURS * 60 * 60 * 1000
   const bookingGuestAddSlots = canShowBookingGuestAction
     ? Math.max(Math.min(playerGuestMax - currentGuestCount, participantSummary.spotsLeft), 0)
     : 0
@@ -153,11 +159,20 @@ export function buildGameDetailsViewModel({
     participantSummary,
     waitlistEnabled: game.waitlist_enabled,
   })
+  // A full game takes no new party unless its waitlist is on.
+  const isFullWithoutWaitlist = joinLabel === 'Game Full'
   const isJoinDisabled = Boolean(
-    isHost || currentParticipant || isGameClosed || isPausedGame || isJoining || isSuspendedUser,
+    isHost ||
+      currentParticipant ||
+      isGameClosed ||
+      isPausedGame ||
+      isJoining ||
+      isSuspendedUser ||
+      isFullWithoutWaitlist,
   )
   const isClosedJoinStatus =
-    isJoinDisabled && ['Cancelled', 'Completed', 'Join Closed', 'Game Closed', 'Joining Temporarily Paused'].includes(joinLabel)
+    isJoinDisabled &&
+    ['Cancelled', 'Completed', 'Join Closed', 'Game Closed', 'Game Full', 'Joining Temporarily Paused'].includes(joinLabel)
   const mobileActionCount = [
     canShowEditGame,
     isHost && hostGuestMax > 0,
@@ -173,7 +188,7 @@ export function buildGameDetailsViewModel({
     canCancelGame,
     canEditGame,
     canOpenGameChat,
-    cancelGameOpensAdminWorkflow: canShowOfficialAdminCancel,
+    cancelGameAdminPath,
     canShowCancelGame,
     canShowEditGame,
     facts,
@@ -195,6 +210,7 @@ export function buildGameDetailsViewModel({
     mobileActionCount,
     parkingNote,
     playerGuestMax,
+    requiresReturnChoice,
     price,
     ruleItems,
     title,

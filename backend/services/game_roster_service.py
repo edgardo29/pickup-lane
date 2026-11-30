@@ -22,10 +22,9 @@ from backend.services.game_rules import (
     ACTIVE_JOIN_STATUSES,
     HOST_EDITABLE_GAME_STATUSES,
     JOINABLE_GAME_STATUSES,
-    REFUND_CUTOFF_HOURS,
     build_game_conflict_detail,
-    ensure_timezone,
     game_requires_app_player_payment,
+    is_refund_eligible,
     require_community_game_joining_open,
     require_join_ready_user,
     require_roster_window_open,
@@ -44,6 +43,16 @@ from backend.services.game_service import (
 from backend.services.game_waitlist_service import (
     build_waitlist_entry_for_join,
     promote_waitlist_entries,
+)
+from backend.services.player_cancellation_return_service import (
+    CancellationReturn,
+    cancellation_returns_value,
+    require_relief_choice,
+    return_cancelled_places_value,
+)
+from backend.services.status_history_service import (
+    add_booking_status_history_if_changed,
+    add_participant_status_history_if_changed,
 )
 from backend.services.user_service import get_user_display_name
 
@@ -153,9 +162,19 @@ def build_host_guest_participants(
     ]
 
 
-def is_refund_eligible(starts_at: datetime, now: datetime) -> bool:
-    seconds_until_start = (ensure_timezone(starts_at) - now).total_seconds()
-    return seconds_until_start >= REFUND_CUTOFF_HOURS * 60 * 60
+def describe_cancellation_return(returned: CancellationReturn) -> str:
+    parts = []
+    if returned.refunded_cents > 0:
+        parts.append(
+            f"Your ${returned.refunded_cents / 100:.2f} refund to your original "
+            "payment method is being processed."
+        )
+    if returned.credited_cents > 0:
+        parts.append(
+            f"${returned.credited_cents / 100:.2f} in game credit was added to "
+            "your account."
+        )
+    return " ".join(parts)
 
 
 def join_game_roster_workflow(
@@ -320,6 +339,7 @@ def leave_game_roster_workflow(
     db: Session,
     game_id: uuid.UUID,
     leaving_user: User,
+    relief_choice: str | None = None,
 ) -> GameLeaveRead:
     db_game = get_locked_game_or_404(db, game_id)
 
@@ -345,13 +365,6 @@ def leave_game_roster_workflow(
     app_refund_eligible = refundable and app_payment_required
     was_waitlisted = participant.participant_status == "waitlisted"
 
-    waitlist_entry = get_existing_active_waitlist_entry(db, db_game.id, leaving_user.id)
-    if waitlist_entry is not None:
-        waitlist_entry.waitlist_status = "cancelled"
-        waitlist_entry.cancelled_at = now
-        waitlist_entry.updated_at = now
-        db.add(waitlist_entry)
-
     booking = (
         db.get(Booking, participant.booking_id) if participant.booking_id else None
     )
@@ -366,8 +379,32 @@ def leave_game_roster_workflow(
                 )
             ).all()
         )
+    returns_value = cancellation_returns_value(
+        db,
+        booking,
+        participants_to_cancel,
+        is_on_time_paid_cancellation=app_refund_eligible and not was_waitlisted,
+    )
+    if returns_value:
+        relief_choice = require_relief_choice(relief_choice)
 
+    waitlist_entry = get_existing_active_waitlist_entry(db, db_game.id, leaving_user.id)
+    if waitlist_entry is not None:
+        waitlist_entry.waitlist_status = "cancelled"
+        waitlist_entry.cancelled_at = now
+        waitlist_entry.updated_at = now
+        db.add(waitlist_entry)
+
+    leave_reason = (
+        "waitlist_cancelled"
+        if was_waitlisted
+        else "player_cancelled_on_time"
+        if refundable
+        else "player_cancelled_late"
+    )
     for booking_participant in participants_to_cancel:
+        old_participant_status = booking_participant.participant_status
+        old_attendance_status = booking_participant.attendance_status
         booking_participant.cancelled_at = now
         booking_participant.updated_at = now
         booking_participant.cancellation_type = (
@@ -378,26 +415,53 @@ def leave_game_roster_workflow(
         )
         booking_participant.attendance_status = "not_applicable"
         db.add(booking_participant)
+        add_participant_status_history_if_changed(
+            db,
+            booking_participant,
+            old_participant_status=old_participant_status,
+            old_attendance_status=old_attendance_status,
+            reason=leave_reason,
+            changed_by_user_id=leaving_user.id,
+            change_source="user",
+        )
+
+    returned = CancellationReturn(refunded_cents=0, credited_cents=0)
+    if returns_value:
+        returned = return_cancelled_places_value(
+            db,
+            game=db_game,
+            booking=booking,
+            cancelled_participants=participants_to_cancel,
+            relief_choice=relief_choice,
+            player=leaving_user,
+            now=now,
+        )
 
     if booking is not None:
+        old_booking_status = booking.booking_status
+        old_payment_status = booking.payment_status
+        old_reservation_status = booking.reservation_status
         booking.booking_status = "cancelled"
         booking.reservation_status = "not_required" if was_waitlisted else "released"
         booking.expires_at = None
-        booking.payment_status = (
-            "refunded"
-            if app_refund_eligible and not was_waitlisted
-            else booking.payment_status
-        )
+        # A refund shows on the booking only once Stripe completes it.
+        if returned.credited_cents > 0 and returned.refunded_cents == 0:
+            booking.payment_status = "credit_restored"
         booking.cancelled_at = now
         booking.cancelled_by_user_id = leaving_user.id
-        if was_waitlisted:
-            booking.cancel_reason = "waitlist_cancelled"
-        else:
-            booking.cancel_reason = (
-                "player_cancelled_on_time" if refundable else "player_cancelled_late"
-            )
+        booking.cancel_reason = leave_reason
         booking.updated_at = now
         db.add(booking)
+        add_booking_status_history_if_changed(
+            db,
+            booking,
+            old_booking_status=old_booking_status,
+            old_payment_status=old_payment_status,
+            old_reservation_status=old_reservation_status,
+            reason=leave_reason,
+            changed_by_user_id=leaving_user.id,
+            change_source="user",
+        )
 
     db_game.updated_at = now
     if not was_waitlisted:
@@ -419,9 +483,9 @@ def leave_game_roster_workflow(
 
     if was_waitlisted:
         message = "You left the waitlist."
-    elif app_refund_eligible:
-        message = "You left the game. Your payment is marked for refund."
-    elif app_payment_required:
+    elif returned.total_cents > 0:
+        message = f"You left the game. {describe_cancellation_return(returned)}"
+    elif app_payment_required and not refundable:
         message = "You left the game. This is within 24 hours, so no refund is due."
     else:
         message = "You left the game."
@@ -429,7 +493,7 @@ def leave_game_roster_workflow(
     return GameLeaveRead(
         status="left_waitlist" if was_waitlisted else "left_game",
         message=message,
-        refund_eligible=app_refund_eligible and not was_waitlisted,
+        refund_eligible=returned.total_cents > 0,
         participant_id=participant.id,
         booking_id=booking.id if booking is not None else None,
     )
@@ -744,8 +808,26 @@ def remove_game_guests_workflow(
 
     guests_to_remove = guests[: guest_request.remove_count]
     removed_guest_ids = {guest.id for guest in guests_to_remove}
+    returns_value = cancellation_returns_value(
+        db,
+        booking,
+        guests_to_remove,
+        is_on_time_paid_cancellation=(
+            refundable and app_payment_required and not was_waitlisted
+        ),
+    )
+    relief_choice = (
+        require_relief_choice(guest_request.relief_choice) if returns_value else None
+    )
 
+    guest_removal_reason = (
+        "guests_removed_on_time"
+        if refundable or was_waitlisted
+        else "guests_removed_late"
+    )
     for guest in guests_to_remove:
+        old_participant_status = guest.participant_status
+        old_attendance_status = guest.attendance_status
         guest.cancelled_at = now
         guest.updated_at = now
         guest.cancellation_type = "on_time" if refundable or was_waitlisted else "late"
@@ -754,16 +836,40 @@ def remove_game_guests_workflow(
         )
         guest.attendance_status = "not_applicable"
         db.add(guest)
+        add_participant_status_history_if_changed(
+            db,
+            guest,
+            old_participant_status=old_participant_status,
+            old_attendance_status=old_attendance_status,
+            reason=guest_removal_reason,
+            changed_by_user_id=acting_user.id,
+            change_source="user",
+        )
 
     if booking is not None:
+        old_booking_status = booking.booking_status
+        old_payment_status = booking.payment_status
+        old_reservation_status = booking.reservation_status
         remaining_participants = [
             booking_participant
             for booking_participant in booking_participants
             if booking_participant.id not in removed_guest_ids
         ]
         booking.participant_count = len(remaining_participants)
-        booking.subtotal_cents = db_game.price_per_player_cents * len(
-            remaining_participants
+        if was_waitlisted:
+            booking.subtotal_cents = db_game.price_per_player_cents * len(
+                remaining_participants
+            )
+        else:
+            # A confirmed booking keeps each remaining place at its booked price.
+            booking.subtotal_cents = sum(
+                booking_participant.price_cents
+                for booking_participant in remaining_participants
+            )
+        # Credit applied at checkout can exceed what the remaining places cost.
+        booking.discount_cents = min(
+            booking.discount_cents,
+            booking.subtotal_cents + booking.platform_fee_cents,
         )
         booking.total_cents = (
             booking.subtotal_cents + booking.platform_fee_cents - booking.discount_cents
@@ -779,10 +885,18 @@ def remove_game_guests_workflow(
             booking.booking_status = "partially_cancelled"
             booking.reservation_status = "confirmed"
             booking.expires_at = None
-            if refundable and app_payment_required:
-                booking.payment_status = "partially_refunded"
         booking.updated_at = now
         db.add(booking)
+        add_booking_status_history_if_changed(
+            db,
+            booking,
+            old_booking_status=old_booking_status,
+            old_payment_status=old_payment_status,
+            old_reservation_status=old_reservation_status,
+            reason=guest_removal_reason,
+            changed_by_user_id=acting_user.id,
+            change_source="user",
+        )
 
         waitlist_entry = get_existing_active_waitlist_entry(
             db, db_game.id, acting_user.id
@@ -791,6 +905,18 @@ def remove_game_guests_workflow(
             waitlist_entry.party_size = booking.participant_count
             waitlist_entry.updated_at = now
             db.add(waitlist_entry)
+
+    returned = CancellationReturn(refunded_cents=0, credited_cents=0)
+    if returns_value:
+        returned = return_cancelled_places_value(
+            db,
+            game=db_game,
+            booking=booking,
+            cancelled_participants=guests_to_remove,
+            relief_choice=relief_choice,
+            player=acting_user,
+            now=now,
+        )
 
     db_game.updated_at = now
     db.flush()
@@ -808,7 +934,11 @@ def remove_game_guests_workflow(
 
     return GameGuestRemoveRead(
         status="guests_removed",
-        message="Guest attendance updated.",
+        message=(
+            f"Guest attendance updated. {describe_cancellation_return(returned)}"
+            if returned.total_cents > 0
+            else "Guest attendance updated."
+        ),
         removed_count=len(guests_to_remove),
         booking_id=booking.id if booking is not None else None,
     )

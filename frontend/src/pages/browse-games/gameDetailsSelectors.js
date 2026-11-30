@@ -100,8 +100,8 @@ export function getJoinLabel({
     return 'Game Closed'
   }
 
-  if (participantSummary.spotsLeft <= 0 && waitlistEnabled) {
-    return 'Join Waitlist'
+  if (participantSummary.spotsLeft <= 0) {
+    return waitlistEnabled ? 'Join Waitlist' : 'Game Full'
   }
 
   return 'Join Game'

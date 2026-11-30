@@ -1273,7 +1273,7 @@ Cash refund records and provider state. Sources: [model](../../backend/models/re
   - `ck_refunds_attempt_identity`: `((current_attempt_number = 0 AND stripe_request_key IS NULL AND provider_refund_id IS NOT NULL) OR (current_attempt_number > 0 AND stripe_request_key = 'refund:' \|\| id::text \|\| ':attempt:' \|\| current_attempt_number::text))`
   - `ck_refunds_automatic_mutation_block`: `((automatic_mutation_blocked_reason IS NULL AND automatic_mutation_blocked_at IS NULL) OR (automatic_mutation_blocked_reason = 'historical_attempt_conflict' AND automatic_mutation_blocked_at IS NOT NULL))`
   - `ck_refunds_currency`: `currency = 'USD'`
-  - `ck_refunds_origin_workflow`: `origin_workflow IN ('player_removal', 'official_game_cancellation', 'community_publish_fee_refund', 'direct_admin_refund', 'official_game_checkout', 'pending_checkout_expiration', 'pending_checkout_cancellation', 'admin_game_update')`
+  - `ck_refunds_origin_workflow`: `origin_workflow IN ('player_removal', 'official_game_cancellation', 'community_publish_fee_refund', 'direct_admin_refund', 'official_game_checkout', 'pending_checkout_expiration', 'pending_checkout_cancellation', 'admin_game_update', 'player_cancellation')`
   - `ck_refunds_provider`: `provider IN ('stripe')`
   - `ck_refunds_provider_status`: `provider_status IS NULL OR provider_status IN ('processing', 'succeeded', 'failed', 'cancelled', 'unknown')`
   - `ck_refunds_refund_reason`: `refund_reason IN ('player_cancelled', 'late_cancel', 'host_cancelled', 'game_cancelled', 'weather', 'admin_refund', 'duplicate_payment', 'dispute_resolution', 'publish_fee_refund', 'unfulfilled_booking')`
@@ -1559,7 +1559,7 @@ Financial exceptions requiring staff follow-up. Sources: [model](../../backend/m
   - `ck_money_issues_currency`: `currency = 'USD'`
   - `ck_money_issues_issue_type`: `issue_type IN ('refund_missing_provider_reference', 'refund_processing_overdue', 'refund_failed', 'refund_cancelled', 'refund_outcome_unknown', 'credit_restore_failed', 'credit_release_failed')`
   - `ck_money_issues_occurrence_count`: `occurrence_count >= 1`
-  - `ck_money_issues_origin_workflow`: `origin_workflow IN ('player_removal', 'official_game_cancellation', 'community_publish_fee_refund', 'direct_admin_refund', 'official_game_checkout', 'pending_checkout_expiration', 'pending_checkout_cancellation', 'admin_game_update')`
+  - `ck_money_issues_origin_workflow`: `origin_workflow IN ('player_removal', 'official_game_cancellation', 'community_publish_fee_refund', 'direct_admin_refund', 'official_game_checkout', 'pending_checkout_expiration', 'pending_checkout_cancellation', 'admin_game_update', 'player_cancellation')`
   - `ck_money_issues_recommended_action_code`: `recommended_action_code IN ('recover_provider_reference', 'retry_refund', 'verify_provider_refund', 'retry_credit_restore', 'retry_credit_release', 'review_unknown_outcome', 'review_and_resolve_no_action', 'document_external_completion', 'reexecute_origin_workflow', 'review_superseding_financial_outcome')`
   - `ck_money_issues_refund_requires_refund`: `(issue_type NOT LIKE 'refund_%' OR target_refund_id IS NOT NULL)`
   - `ck_money_issues_reopen_count`: `reopen_count >= 0`

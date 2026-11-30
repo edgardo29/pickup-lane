@@ -11,8 +11,7 @@ import { sortDisplayImages } from './gameImageSelectors.js'
 import { buildGameDetailsViewModel } from './gameDetailsViewModel.jsx'
 
 export function useGameDetailsDerivedState({
-  canAdminCancelCommunityGame = false,
-  canAdminCancelOfficialGame = false,
+  canStaffCancelGame = false,
   communityGameDetails,
   currentUser,
   game,
@@ -60,8 +59,7 @@ export function useGameDetailsDerivedState({
       }
 
       return buildGameDetailsViewModel({
-        canAdminCancelCommunityGame,
-        canAdminCancelOfficialGame,
+        canStaffCancelGame,
         communityGameDetails,
         currentGuestCount,
         currentParticipant,
@@ -75,8 +73,7 @@ export function useGameDetailsDerivedState({
       })
     },
     [
-      canAdminCancelCommunityGame,
-      canAdminCancelOfficialGame,
+      canStaffCancelGame,
       communityGameDetails,
       currentGuestCount,
       currentParticipant,

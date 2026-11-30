@@ -5,6 +5,7 @@ export function LeaveGameModal({
   addableGuestCount = 0,
   canAddGuests = false,
   canRemoveGuests = true,
+  errorMessage = '',
   guestCount,
   guestMax = 0,
   isLeaving,
@@ -14,8 +15,13 @@ export function LeaveGameModal({
   onClose,
   onConfirm,
   onRemoveGuests,
+  requiresReturnChoice = false,
 }) {
   const [nextGuestCount, setNextGuestCount] = useState(guestCount)
+  const [returnChoice, setReturnChoice] = useState('')
+  // Cancelled places in a paid official game 24 or more hours before start come
+  // back as a refund or game credit; the player picks one first.
+  const isMissingReturnChoice = requiresReturnChoice && !returnChoice
   const title = isWaitlisted ? 'Edit waitlist?' : 'Edit attendance?'
   const maxSelectableGuests = Math.min(guestMax, guestCount + addableGuestCount)
   const canDecreaseGuests = nextGuestCount > 0 && (canRemoveGuests || nextGuestCount > guestCount)
@@ -46,7 +52,7 @@ export function LeaveGameModal({
       return
     }
 
-    onRemoveGuests(Math.abs(guestDelta))
+    onRemoveGuests(Math.abs(guestDelta), { reliefChoice: returnChoice })
   }
 
   return (
@@ -94,7 +100,12 @@ export function LeaveGameModal({
                 </div>
                 <button
                   type="button"
-                  disabled={!hasGuestChanges || isLeaving || isUpdatingGuests}
+                  disabled={
+                    !hasGuestChanges ||
+                    isLeaving ||
+                    isUpdatingGuests ||
+                    (guestDelta < 0 && isMissingReturnChoice)
+                  }
                   onClick={handleGuestUpdate}
                 >
                   {guestActionLabel}
@@ -109,8 +120,8 @@ export function LeaveGameModal({
                 <div className="details-attendance-actions__inline">
                   <button
                     type="button"
-                    disabled={!canRemoveGuests || isLeaving || isUpdatingGuests}
-                    onClick={() => onRemoveGuests(1)}
+                    disabled={!canRemoveGuests || isLeaving || isUpdatingGuests || isMissingReturnChoice}
+                    onClick={() => onRemoveGuests(1, { reliefChoice: returnChoice })}
                   >
                     {isUpdatingGuests ? 'Updating...' : 'Remove 1 Guest'}
                   </button>
@@ -119,11 +130,44 @@ export function LeaveGameModal({
             )}
           </div>
         )}
+        {requiresReturnChoice && !isWaitlisted && (
+          <fieldset className="details-return-choice">
+            <legend>How would you like your money back?</legend>
+            <label>
+              <input
+                type="radio"
+                name="details-return-choice"
+                value="original_payment_method"
+                checked={returnChoice === 'original_payment_method'}
+                onChange={(event) => setReturnChoice(event.target.value)}
+              />
+              Refund to original payment method
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="details-return-choice"
+                value="game_credit"
+                checked={returnChoice === 'game_credit'}
+                onChange={(event) => setReturnChoice(event.target.value)}
+              />
+              Game credit
+            </label>
+          </fieldset>
+        )}
+        {errorMessage && (
+          <p className="details-dialog-error" role="alert">{errorMessage}</p>
+        )}
         <div className="details-confirm-modal__actions">
           <button type="button" onClick={onClose}>
             Keep Spot
           </button>
-          <button className="danger" type="button" disabled={isLeaving} onClick={onConfirm}>
+          <button
+            className="danger"
+            type="button"
+            disabled={isLeaving || (!isWaitlisted && isMissingReturnChoice)}
+            onClick={() => onConfirm(returnChoice)}
+          >
             {isLeaving ? 'Leaving...' : isWaitlisted ? 'Leave Waitlist' : 'Leave Game'}
           </button>
         </div>

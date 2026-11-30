@@ -41,6 +41,7 @@ export function buildGameDetailsLayoutProps({
   setIsHostGuestModalOpen,
   setIsLeaveModalOpen,
   setIsPlayerListOpen,
+  setJoinNotice,
   shareCopied,
   viewModel,
 }) {
@@ -91,16 +92,24 @@ export function buildGameDetailsLayoutProps({
     onLeaveGame: actions.handleLeaveGame,
     onNextImage: actions.handleNextImage,
     onOpenCancelGameModal: () => {
-      if (viewModel.cancelGameOpensAdminWorkflow) {
-        navigate(`/admin/official-games/${game.id}`)
+      if (viewModel.cancelGameAdminPath) {
+        navigate(viewModel.cancelGameAdminPath)
         return
       }
 
+      setJoinNotice('')
       setIsCancelGameModalOpen(true)
     },
     onOpenChat: handleOpenChat,
-    onOpenHostGuestModal: () => setIsHostGuestModalOpen(true),
-    onOpenLeaveModal: () => setIsLeaveModalOpen(true),
+    // An open dialog shows only its own action's error, so start it clear.
+    onOpenHostGuestModal: () => {
+      setJoinNotice('')
+      setIsHostGuestModalOpen(true)
+    },
+    onOpenLeaveModal: () => {
+      setJoinNotice('')
+      setIsLeaveModalOpen(true)
+    },
     onOpenPlayerList: () => setIsPlayerListOpen(true),
     onPreviousImage: actions.handlePreviousImage,
     onRemoveGuests: actions.handleRemoveGuests,

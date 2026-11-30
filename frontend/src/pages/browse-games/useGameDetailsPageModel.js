@@ -70,8 +70,7 @@ export function useGameDetailsPageModel() {
     venue,
   } = detailsData
   const derivedState = useGameDetailsDerivedState({
-    canAdminCancelCommunityGame: hasAdminAccess,
-    canAdminCancelOfficialGame: hasAdminAccess,
+    canStaffCancelGame: hasAdminAccess,
     communityGameDetails,
     currentUser,
     game,
@@ -197,6 +196,7 @@ export function useGameDetailsPageModel() {
       setIsHostGuestModalOpen,
       setIsLeaveModalOpen,
       setIsPlayerListOpen,
+      setJoinNotice,
       shareCopied,
       viewModel,
     }),

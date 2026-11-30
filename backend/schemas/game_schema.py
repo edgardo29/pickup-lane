@@ -160,6 +160,9 @@ class GameDetailRead(BaseModel):
     cancelled_at: datetime | None
     cancel_reason: str | None
     roster_counts: GameRosterCountsRead | None = None
+    # For the signed-in viewer only: leaving now would return money, so Game
+    # Details asks for a refund or game credit (Game Details, Section 4.3).
+    viewer_leaving_returns_money: bool = False
 
 
 class GameAvailabilityRead(BaseModel):
@@ -313,8 +316,15 @@ class GameJoinRead(BaseModel):
     waitlist_entry_id: UUID | None = None
 
 
+# How a player takes back the value of places cancelled 24 or more hours
+# before a paid official game (Game Details, Section 4.3).
+CancellationReliefChoice = Literal["original_payment_method", "game_credit"]
+
+
 class GameLeaveCreate(BaseModel):
     model_config = REQUEST_MODEL_CONFIG
+
+    relief_choice: CancellationReliefChoice | None = None
 
 
 class GameLeaveRead(BaseModel):
@@ -346,6 +356,7 @@ class GameGuestRemoveCreate(BaseModel):
     model_config = REQUEST_MODEL_CONFIG
 
     remove_count: int = Field(ge=1)
+    relief_choice: CancellationReliefChoice | None = None
 
 
 class GameGuestRemoveRead(BaseModel):

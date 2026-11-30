@@ -47,7 +47,6 @@ function GameDetailsLayout(props) {
         currentParticipant={props.currentParticipant}
         currentUser={props.currentUser}
         currentUserName={props.currentUserName}
-        game={props.game}
         hostGuestAddSlots={props.hostGuestAddSlots}
         hostGuestMax={props.hostGuestMax}
         isAddingHostGuest={props.isAddingHostGuest}
@@ -58,6 +57,7 @@ function GameDetailsLayout(props) {
         isLeaveModalOpen={props.isLeaveModalOpen}
         isLeaving={props.isLeaving}
         isPausedGame={props.isPausedGame}
+        joinNotice={props.joinNotice}
         isPlayerListOpen={props.isPlayerListOpen}
         isSendingChatMessage={props.isSendingChatMessage}
         isUpdatingGuests={props.isUpdatingGuests}
@@ -76,6 +76,7 @@ function GameDetailsLayout(props) {
         onSendChatMessage={props.onSendChatMessage}
         participantSummary={props.participantSummary}
         playerGuestMax={props.playerGuestMax}
+        requiresReturnChoice={props.requiresReturnChoice}
       />
 
       {activeLegalPolicyId && (

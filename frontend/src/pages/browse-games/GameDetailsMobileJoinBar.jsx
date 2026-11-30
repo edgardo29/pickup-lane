@@ -21,7 +21,8 @@ function GameDetailsMobileJoinBar({
   price,
 }) {
   return (
-    <div
+    <aside
+      aria-label="Booking bar"
       className={[
         'details-mobile-join',
         isHost ? 'details-mobile-join--host' : '',
@@ -99,19 +100,20 @@ function GameDetailsMobileJoinBar({
               {joinLabel}
             </button>
           )}
-
-          {joinNotice && (
-            <p>
-              {joinNotice === guestJoinMessage ? (
-                <AuthJoinNotice gameId={gameId} />
-              ) : (
-                joinNotice
-              )}
-            </p>
-          )}
         </>
       )}
-    </div>
+
+      {/* Narrow screens hide the sidebar, so every viewer reads results here. */}
+      {joinNotice && (
+        <p role="status">
+          {joinNotice === guestJoinMessage ? (
+            <AuthJoinNotice gameId={gameId} />
+          ) : (
+            joinNotice
+          )}
+        </p>
+      )}
+    </aside>
   )
 }
 

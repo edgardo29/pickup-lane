@@ -52,7 +52,7 @@ export function JoinActionStack({
       )}
 
       {joinNotice && (
-        <p className="details-join-notice">
+        <p className="details-join-notice" role="status">
           {joinNotice === joinMessage ? (
             <>
               <Link state={{ from: returnPath }} to="/create-account">

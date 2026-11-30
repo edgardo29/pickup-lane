@@ -1,11 +1,10 @@
+// Only a community host cancels from Game Details; staff use the admin pages.
 export function CancelGameModal({
-  gameType,
+  errorMessage = '',
   isCancelling,
   onClose,
   onConfirm,
 }) {
-  const isCommunityGame = gameType === 'community'
-
   return (
     <div className="details-modal-backdrop" role="presentation" onClick={onClose}>
       <section
@@ -16,11 +15,10 @@ export function CancelGameModal({
         onClick={(event) => event.stopPropagation()}
       >
         <h2 id="details-cancel-game-title">Cancel game?</h2>
-        <p>
-          {isCommunityGame
-            ? 'This will cancel the game for everyone and notify confirmed and waitlisted players.'
-            : 'This will cancel the official game, notify players, and mark app payments for refund.'}
-        </p>
+        <p>This will cancel the game for everyone and notify confirmed and waitlisted players.</p>
+        {errorMessage && (
+          <p className="details-dialog-error" role="alert">{errorMessage}</p>
+        )}
         <div className="details-confirm-modal__actions">
           <button type="button" disabled={isCancelling} onClick={onClose}>
             Keep Game

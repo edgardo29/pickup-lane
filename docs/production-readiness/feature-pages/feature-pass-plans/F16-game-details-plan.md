@@ -7,104 +7,259 @@
 
 | # | Spec section | Requirement | In the code? | What's missing |
 |---|---|---|---|---|
-| R1 | 3.1 | Game facts, gallery, price, and roster summary | Yes | — |
-| R2 | 3.1 | Optional notes, rules, payment instructions, terms, venue, parking, map, and share | Yes | — |
-| R3 | 3.1 | Player list for signed-in visitors; sign-in prompt for list and chat | Yes | — |
-| R4 | 3.2 | Join routes to account creation, Finish Profile, or checkout | Yes | — |
-| R5 | 3.2 | Joined with Edit Attendance; Waitlisted with leave waitlist | Yes | — |
-| R6 | 3.2 | Removal request after an official game changes, with refund or credit choice | Yes | — |
-| R7 | 3.2 | Host actions and staff official cancellation route | Yes | — |
-| R8 | 3.3 | Game chat for the host and confirmed players | Yes | — |
-| R9 | 3.3 | Share through the device or by copying the link | Yes | — |
-| R10 | 3.3 | Policy modal and community cancellation summary | Yes | — |
-| R11 | 4.1 | Public details without sign-in; hidden games not found for unrelated visitors | Yes | — |
-| R12 | 4.1 | Chat only for an active host or confirmed player | Yes | — |
-| R13 | 4.1 | Verified email for joining, attendance, host changes, and chat | Yes | — |
-| R14 | 4.1 | Suspended players keep existing bookings, hosted games, and withdrawal | Yes | — |
-| R15 | 4.2 | Joining window closes five minutes after start; Join Closed; Join Waitlist | Yes | — |
-| R16 | 4.3 | Host edit and cancel before start; guest limit and capacity | Yes | — |
-| R17 | 4.3 | Change-related removal request after the usual cutoff | Yes | — |
-| R18 | 4.4 | Cancelled game stays visible without joining or chat | Yes | — |
-| R19 | 4.4 | Game Not Found with a link to Browse, distinct from a load error | Yes | — |
-| R20 | 4.4 | Failed actions keep the game and show an error | Yes | — |
-| R21 | 4.5 | Community payment responsibility before joining and in the cancellation notice | Yes | — |
-| R22 | 4.6 | Paused community game shows Joining Temporarily Paused without Join or Add Guest | Yes | — |
+| R1 | 3.1 | Game title, status, gallery or fallback, facts, price, and roster summary | Yes | — |
+| R2 | 3.1 | Optional description, host rules, community host payment methods, terms, venue, parking, map, and share | Yes | — |
+| R3 | 3.1 | Player list for signed-in visitors; signed-out visitors are prompted to sign in for the list and chat | Yes | — |
+| R4 | 3.2 | Join sends a signed-out visitor to account creation, an incomplete account to Finish Profile, and a complete account to checkout | Yes | — |
+| R5 | 3.2 | Joined with Edit Attendance (leave, remove guests, add-guest checkout); Waitlisted with leave waitlist | Yes | — |
+| R6 | 3.2, 4.3 | A player whose official game changed reviews the changes and may request removal with a refund or credit choice; the booking stays confirmed until processed | Yes | — |
+| R7 | 3.2, 4.3 | Host sees Hosting, Edit Game, Manage Guests, Cancel Game, and Share Game; for staff, Cancel Game opens the official or community game's admin workflow; Game Details cancels a game only for its community host | Yes | — |
+| R8 | 3.3 | Hosts and confirmed players open chat, read recent messages, and send text | Yes | — |
+| R9 | 3.3 | Share uses the device share action when available, otherwise copies the link; closing the share sheet is harmless | Yes | — |
+| R10 | 3.3 | Game terms open the policy in a modal; community cancellation summary uses organizer terms or points to the host payment note without promising a refund | Yes | — |
+| R11 | 4.1 | Public details without sign-in; hidden games only for authorized connected users or staff, not found for others | Yes | — |
+| R12 | 4.1 | Chat only for an active host or confirmed player, never a guest, waitlisted player, or unrelated user | Yes | — |
+| R13 | 4.1 | Verified email required to join, change attendance, make host changes, start chat, or send messages; details stay readable | Yes | — |
+| R14 | 4.1 | Suspended players keep existing bookings, hosted games (including host guests), and withdrawal, but cannot join or add booking guests | Yes | — |
+| R15 | 4.2 | Joining, waitlisting, attendance and guest changes, and change-related removal requests close five minutes after start; Join Closed; Join Waitlist only while open and accepting | Yes | — |
+| R16 | 4.3 | Host edit and cancel only before start; host guests until the roster window closes, within the host guest limit and open capacity | Yes | — |
+| R17 | 4.3 | Change-related removal request allowed after the usual cancellation cutoff | Yes | — |
+| R18 | 4.4 | A cancelled game stays visible for history with Cancelled and no joining or chat | Yes | — |
+| R19 | 4.4 | Missing or inaccessible game shows Game Not Found with a Browse link; a technical failure shows a distinct load error | Yes | — |
+| R20 | 4.4 | Failed participation changes keep the current game state and show an error | Yes | — |
+| R21 | 4.5 | Before joining a community game, the page states the off-app payment responsibility; community cancellation notices repeat it | Yes | — |
+| R22 | 4.6 | A paused community game shows Joining Temporarily Paused, suppresses Join and guest changes, and keeps booking and leave; the backend rejects new participation | Yes | — |
+| R23 | 3.2, 4.3 | Leaving, or removing guests from, a paid official game at least 24 hours before start offers a refund-or-credit choice and returns the cancelled places' paid value that way; within 24 hours nothing is returned; a refund that cannot complete creates a Money Issue and is not shown as refunded | Yes | — |
+| R24 | 4.3 | After cancelling places with value returned, the page states what is coming back; returned game credit also arrives as an Inbox notice | Yes | — |
 
 ## 2. Test scenarios
 
+One row per specified case from Sections 3–5 of the page specification.
+
+- **Test #**: the row's number in its table.
+- **Scenario**: the page's Section 5 scenario, written as the tests tag it (`F16-9` is scenario 9); "Section 4.1" names a spec rule the result also comes from.
+- **Expected result**: the spec's own words for the part this test proves.
+- **Requirements**: the Section 1 requirements the test proves.
+- **Failure check** and **File broken**: the temporary break that made the test fail, and the file it was made in.
+
 ### 2.1 Backend tests
 
-| # | Scenario | Requirements | Test exists? | Result |
-|---|---|---|---|---|
-| 1 | Visible official and community game details without sign-in | R1, R11 | Yes | Pass |
-| 2 | Community payment instructions only when allowed | R2, R21 | Yes | Pass |
-| 3 | Player list for signed-in viewers; chat for host and confirmed players | R3, R8, R12 | Yes | Pass |
-| 5 | Full game with waitlist enabled or disabled | R15 | Yes | Pass |
-| 7 | Leave, remove guests, or start adding guests | R5 | Yes | Pass |
-| 8 | Host guest changes within capacity and guest limit | R16 | Yes | Pass |
-| 9 | Host cancels a community game | R7, R16 | Yes | Pass |
-| 10 | Chat message sent and unread state cleared | R8 | Yes | Pass |
-| 12 | Missing game or unrelated viewer of a hidden game | R11, R19 | Yes | Pass |
-| 13 | Host, participant, or staff viewing a hidden game | R11 | Yes | Pass |
-| 14 | Start and five-minute cutoff | R15 | Yes | Pass |
-| 15 | Stale attendance or host action rejected | R20 | Yes | Pass |
-| 16 | Cancelled game rejects joining and chat | R18 | Yes | Pass |
-| 18 | Empty, oversized, or rapid chat messages | R8 | Yes | Pass |
-| 19 | Unverified email rejected for protected actions | R13 | Yes | Pass |
-| 20 | Suspended player keeps existing actions, blocked from new ones | R14 | Yes | Pass |
-| 21 | Removal request after an official game changes | R6, R17 | Yes | Pass |
-| 22 | Added guests in a paid official game after a successful charge | R5 | Yes | Pass |
-| 24 | Paused game rejects joins and added guests, allows leaving | R22 | Yes | Pass |
-| 25 | Resumed game accepts joins; bypassed paused action rejected | R22 | Yes | Pass |
-| 26 | Official game edit leaves the booking confirmed | R6 | Yes | Pass |
-| 28 | Staff-removed suspended host: cancelled game and notice | R18 | No | |
+| Test # | Scenario | Expected result | Requirements | Test | Failure check | File broken |
+|---|---|---|---|---|---|---|
+| 1 | F16-1 | A visible official game's details are returned without sign-in | R1, R11 | `test_viewing.py::test_visible_official_game_details_are_returned_without_sign_in` | Visible official games treated as not public | `game_service.py` |
+| 2 | F16-1 | A visible community game's details are returned without sign-in | R1, R11 | `test_viewing.py::test_visible_community_game_details_are_returned_without_sign_in` | Visible community games treated as not public | `game_service.py` |
+| 3 | F16-1, Section 3.1 | A signed-out visitor gets roster totals without player names | R1, R3 | `test_viewing.py::test_signed_out_visitor_gets_roster_totals_without_player_names` | Roster totals sent only to signed-in viewers | `game_routes.py` |
+| 4 | F16-2 | Community host payment methods are returned when the game collects payment off the app and staff have not hidden them | R2 | `test_viewing.py::test_host_payment_methods_are_returned_for_an_off_app_payment_game` | Host payment methods always blanked | `community_game_detail_service.py` |
+| 5 | F16-2, Section 4.1 | Payment methods staff have hidden are not returned | R2 | `test_viewing.py::test_payment_methods_staff_have_hidden_are_not_returned` | Staff-hidden payment methods no longer blanked | `community_game_detail_service.py` |
+| 6 | F16-3 | A signed-in viewer can load the player list | R3 | `test_viewing.py::test_signed_in_viewer_can_load_the_player_list` | Player list returned empty | `game_service.py` |
+| 7 | F16-3 | A signed-out visitor cannot load the player list | R3 | `test_viewing.py::test_signed_out_visitor_cannot_load_the_player_list` | Player list opened to signed-out visitors | `game_routes.py` |
+| 8 | F16-3, Section 4.1 | The host can open the game chat | R8, R12 | `test_chat.py::test_the_host_can_open_the_game_chat` | Host refused as a chat member | `game_chat_service.py` |
+| 9 | F16-3, Section 4.1 | A confirmed player can open the game chat | R8, R12 | `test_chat.py::test_a_confirmed_player_can_open_the_game_chat` | No player status counted as a chat member | `game_chat_service.py` |
+| 10 | F16-3, Section 4.1 | A waitlisted player cannot open the game chat | R12 | `test_chat.py::test_a_waitlisted_player_cannot_open_the_game_chat` | Waitlisted players counted as chat members | `game_chat_service.py` |
+| 11 | F16-3 | A signed-out visitor cannot open the game chat | R12 | `test_chat.py::test_a_signed_out_visitor_cannot_open_the_game_chat` | Chat request accepted without sign-in, acting as the host | `game_chat_routes.py`, `game_chat_service.py` |
+| 12 | F16-3, Section 4.1 | A signed-in user with no place in the game cannot open the game chat | R12 | `test_chat.py::test_a_user_with_no_place_in_the_game_cannot_open_its_chat` | Everyone counted as a chat member | `game_chat_service.py` |
+| 13 | F16-5 | A full game with the waitlist enabled puts a new party on the waitlist | R15 | `test_attendance.py::test_a_full_game_with_the_waitlist_on_puts_a_new_party_on_it` | Waitlist treated as off | `game_roster_service.py` |
+| 14 | F16-5 | A full game with the waitlist disabled cannot confirm a new party | R15 | `test_attendance.py::test_a_full_game_with_the_waitlist_off_cannot_confirm_a_new_party` | Waitlist treated as on | `game_roster_service.py` |
+| 15 | F16-7 | Leaving removes the player from the roster | R5 | `test_attendance.py::test_leaving_removes_the_player_from_the_roster` | Leaving keeps the player's status | `game_roster_service.py` |
+| 16 | F16-7 | Removing a guest updates the roster and keeps the booking | R5 | `test_attendance.py::test_removing_a_guest_updates_the_roster_and_keeps_the_booking` | Guest removal keeps the guest's status | `game_roster_service.py` |
+| 17 | F16-7 | Added guests join the booking only when checkout confirms them | R5 | `test_attendance.py::test_paid_official_guests_cannot_be_added_outside_checkout` | Paid official direct guest addition allowed | `game_roster_service.py` |
+| 18 | F16-8 | Saving an allowed host guest count updates roster occupancy | R16 | `test_host_actions.py::test_saving_an_allowed_host_guest_count_updates_roster_occupancy` | Host guests not saved | `game_roster_service.py` |
+| 19 | F16-8, Section 4.3 | Host guests beyond the host guest limit are rejected | R16 | `test_host_actions.py::test_host_guests_beyond_the_host_guest_limit_are_rejected` | Host guest limit check removed | `game_roster_service.py` |
+| 20 | F16-8, Section 4.3 | Host guests beyond the open capacity are rejected | R16 | `test_host_actions.py::test_host_guests_beyond_the_open_capacity_are_rejected` | Host guest capacity check removed | `game_roster_service.py` |
+| 21 | F16-9 | The host's cancellation cancels the game | R7, R16 | `test_host_actions.py::test_the_hosts_cancellation_cancels_the_game` | Cancellation leaves the game active (moderation closure also skipped) | `game_cancellation_service.py` |
+| 22 | F16-9, Section 4.5 | Connected players receive a cancellation notice that states payment disputes and refunds remain with the original organizer | R7, R21 | `test_host_actions.py::test_connected_players_are_told_payment_stays_with_the_original_organizer` | Notice names the host instead of the original organizer | `game_cancellation_service.py` |
+| 23 | F16-10 | A valid text message is added to the chat | R8 | `test_chat.py::test_a_valid_text_message_is_added_to_the_chat` | Message body cut to five characters | `game_chat_service.py` |
+| 24 | F16-10 | Opening the chat clears the viewer's unread state | R8 | `test_chat.py::test_opening_the_chat_clears_the_viewers_unread_state` | Opening chat records an old read time | `game_chat_service.py` |
+| 25 | F16-12 | A missing game is not found | R11, R19 | `test_viewing.py::test_a_missing_game_is_not_found` | Missing game answered with 400 | `game_service.py` |
+| 26 | F16-12 | A hidden game is not found for a signed-out visitor | R11 | `test_viewing.py::test_a_hidden_game_is_not_found_for_a_signed_out_visitor` | Hidden games public to signed-out visitors | `game_service.py` |
+| 27 | F16-12 | A hidden game is not found for a signed-in user with no qualifying relationship | R11 | `test_viewing.py::test_a_hidden_game_is_not_found_for_an_unrelated_signed_in_user` | Any signed-in user may see a hidden game | `game_service.py` |
+| 28 | F16-12 | A hidden game's roster and host payment methods are not disclosed to that user | R11 | `test_viewing.py::test_a_hidden_games_roster_and_payment_methods_are_not_disclosed` | Hidden roster open to any signed-in user | `game_service.py` |
+| 29 | F16-13 | The host can open a hidden game | R11 | `test_viewing.py::test_the_host_can_open_a_hidden_game` | Host refused on a hidden game | `game_service.py` |
+| 30 | F16-13 | A current participant can open a hidden game | R11 | `test_viewing.py::test_a_current_participant_can_open_a_hidden_game` | Participant and booking checks removed for hidden games | `game_service.py` |
+| 31 | F16-13 | Staff can open a hidden game | R11 | `test_viewing.py::test_staff_can_open_a_hidden_game` | Staff check removed for hidden games | `game_service.py` |
+| 32 | F16-13 | A waitlist member can open a hidden game's details but not its player list | R11 | `test_viewing.py::test_a_waitlist_member_opens_a_hidden_game_but_not_its_player_list` | Waitlist access to hidden details removed; hidden roster opened to the waitlist (two checks) | `game_service.py` |
+| 33 | F16-14, Section 4.3 | A host edit is rejected from the moment the game starts | R16 | `test_host_actions.py::test_a_host_edit_is_rejected_from_the_moment_the_game_starts` | Start-time checks removed from host edit (both edit-service checks and the shared rule) | `community_game_edit_service.py`, `game_rules.py` |
+| 34 | F16-14, Section 4.3 | A host cancellation is rejected from the moment the game starts | R16 | `test_host_actions.py::test_a_host_cancellation_is_rejected_from_the_moment_the_game_starts` | Start-time check removed from cancellation | `game_cancellation_service.py` |
+| 35 | F16-14, Section 4.2 | Joining succeeds just before the five-minute cutoff | R15 | `test_attendance.py::test_joining_succeeds_just_before_the_five_minute_cutoff` | Roster window closes four minutes after start | `game_rules.py` |
+| 36 | F16-14, Section 4.2 | Joining is rejected at exactly five minutes after start | R15 | `test_attendance.py::test_joining_is_rejected_exactly_five_minutes_after_start` | Roster window still open at exactly five minutes | `game_rules.py` |
+| 37 | F16-14, Section 4.2 | Guest changes are rejected after the five-minute cutoff | R15, R16 | `test_attendance.py::test_guest_changes_are_rejected_after_the_five_minute_cutoff` | Roster window check removed from host guests | `game_roster_service.py` |
+| 38 | F16-15 | A guest addition after the last spot was taken is rejected and changes nothing | R20 | `test_attendance.py::test_a_guest_addition_after_the_last_spot_was_taken_changes_nothing` | Guest capacity check removed | `game_roster_service.py` |
+| 39 | F16-15 | A host guest change after the game was cancelled is rejected and changes nothing | R20 | `test_host_actions.py::test_a_host_guest_change_after_the_game_was_cancelled_changes_nothing` | Host guests allowed on cancelled games | `game_roster_service.py` |
+| 40 | F16-16 | A cancelled game's details stay available with its Cancelled status | R18 | `test_viewing.py::test_a_cancelled_games_details_stay_available_as_cancelled` | Cancelled games answered as not found | `game_service.py` |
+| 41 | F16-16 | A cancelled game rejects joining | R18 | `test_attendance.py::test_a_cancelled_game_rejects_joining` | Joining allowed on cancelled games | `game_roster_service.py` |
+| 42 | F16-16 | A cancelled game rejects chat | R18 | `test_chat.py::test_a_cancelled_game_rejects_chat` | Cancelled games allowed to open chat (membership check also opened) | `game_chat_service.py` |
+| 43 | F16-18 | An empty message is rejected without being added | R8 | `test_chat.py::test_an_empty_message_is_rejected_without_being_added` | Empty message stored as a placeholder | `game_chat_service.py` |
+| 44 | F16-18 | An oversized message is rejected without being added | R8 | `test_chat.py::test_an_oversized_message_is_rejected_without_being_added` | Over-length message accepted and cut to 300 (schema limit raised) | `game_chat_service.py`, `chat_message_schema.py` |
+| 45 | F16-18 | Rapid repeated messages are rate limited without being added | R8 | `test_chat.py::test_rapid_repeated_messages_are_rate_limited_without_being_added` | Rate limit raised to 50 a minute | `chat_rate_limit_service.py` |
+| 46 | F16-19 | A signed-in user with an unverified email can read a public game | R13 | `test_viewing.py::test_an_unverified_email_can_read_a_public_game` | Game details require a verified email | `game_routes.py` |
+| 47 | F16-19 | An unverified email cannot join, and the roster is unchanged | R13 | `test_attendance.py::test_an_unverified_email_cannot_join` | Join route no longer requires a verified email | `game_routes.py` |
+| 48 | F16-19 | An unverified email cannot change attendance, and the booking is unchanged | R13 | `test_attendance.py::test_an_unverified_email_cannot_change_attendance` | Leave route no longer requires a verified email | `game_routes.py` |
+| 49 | F16-19 | An unverified email cannot make host changes, and the game is unchanged | R13 | `test_host_actions.py::test_an_unverified_email_cannot_make_host_changes` | Cancel route no longer requires a verified email | `game_routes.py` |
+| 50 | F16-19 | An unverified email cannot start the game chat | R13 | `test_chat.py::test_an_unverified_email_cannot_start_the_game_chat` | Chat start no longer requires a verified email | `game_chat_routes.py` |
+| 51 | F16-19 | An unverified email cannot send a chat message, and nothing is added | R13 | `test_chat.py::test_an_unverified_email_cannot_send_a_chat_message` | Chat send no longer requires a verified email | `chat_message_routes.py` |
+| 52 | F16-20 | A suspended confirmed player can leave an existing game | R14 | `test_attendance.py::test_a_suspended_confirmed_player_can_leave_an_existing_game` | Leave route refuses suspended players | `game_routes.py` |
+| 53 | F16-20 | A suspended player cannot join a new game | R14 | `test_attendance.py::test_a_suspended_player_cannot_join_a_new_game` | Join route allows suspended players | `game_routes.py` |
+| 54 | F16-20 | A suspended player cannot add guests to an existing booking | R14 | `test_attendance.py::test_a_suspended_player_cannot_add_guests_to_an_existing_booking` | Booking guest route allows suspended players | `game_routes.py` |
+| 55 | F16-20, Section 4.1 | A suspended host can still manage a hosted game, including adding host guests | R14 | `test_host_actions.py::test_a_suspended_host_can_still_add_host_guests_to_a_hosted_game` | Host guest route refuses suspended players | `game_routes.py` |
+| 56 | F16-21 | The player sees what changed in the official game | R6 | `test_change_review.py::test_the_player_sees_what_changed_in_the_official_game` | Change list returned empty | `game_change_removal_service.py` |
+| 57 | F16-21 | The player can request removal choosing an original-method refund or game credit | R6 | `test_change_review.py::test_the_player_can_request_removal_choosing_a_refund_or_game_credit` | Saved choice swapped | `game_change_removal_service.py` |
+| 58 | F16-21 | The booking stays confirmed after the request | R6 | `test_change_review.py::test_the_booking_stays_confirmed_after_the_request` | Request cancels the booking | `game_change_removal_service.py` |
+| 59 | F16-21, Section 4.3 | A request is accepted after the usual cancellation cutoff | R17 | `test_change_review.py::test_a_request_is_accepted_after_the_usual_cancellation_cutoff` | Requests refused within 24 hours of start | `game_change_removal_service.py` |
+| 60 | F16-21, Section 4.2 | A request is rejected after the five-minute roster cutoff | R15, R17 | `test_change_review.py::test_a_request_is_rejected_after_the_five_minute_roster_cutoff` | Roster window check removed from requests | `game_change_removal_service.py` |
+| 61 | F16-21 | A second active request for the same booking is rejected | R6 | `test_change_review.py::test_a_second_active_request_for_the_same_booking_is_rejected` | Duplicate check removed; earlier request marked rejected to satisfy the unique index | `game_change_removal_service.py` |
+| 62 | F16-21 | A user without the booking cannot see or request the change | R6 | `test_change_review.py::test_a_user_without_the_booking_cannot_see_or_request_the_change` | Booking lookup ignores the buyer | `game_change_removal_service.py` |
+| 63 | F16-22 | Guests are added to a paid official game only after the charge succeeds | R5 | `test_attendance.py::test_paid_official_guests_are_added_only_after_their_charge_succeeds` | Paid guests confirmed before payment | `checkout_service.py` |
+| 64 | F16-22 | Available game credit is applied to the added guests under checkout rules | R5 | `test_attendance.py::test_available_game_credit_is_applied_to_added_guests` | No credit applied at checkout | `game_credit_service.py` |
+| 65 | F16-22 | A failed charge leaves attendance and capacity unchanged | R5 | `test_attendance.py::test_a_failed_guest_charge_leaves_attendance_and_capacity_unchanged` | Failed-payment guests left holding places | `checkout_service.py` |
+| 66 | F16-24 | An existing participant can leave a paused game | R22 | `test_attendance.py::test_an_existing_participant_can_leave_a_paused_game` | Leaving blocked while paused | `game_roster_service.py` |
+| 67 | F16-25, Section 4.6 | A paused game rejects a new join, and the roster is unchanged | R22 | `test_attendance.py::test_a_paused_game_rejects_a_new_join` | Pause check removed | `game_rules.py` |
+| 68 | F16-25, Section 4.6 | A paused game rejects a guest change, and the roster is unchanged | R22 | `test_attendance.py::test_a_paused_game_rejects_a_guest_change` | Pause check removed | `game_rules.py` |
+| 69 | F16-25 | Joining succeeds again after the pause is lifted | R22 | `test_attendance.py::test_joining_succeeds_again_after_the_pause_is_lifted` | Open games treated as paused | `game_rules.py` |
+| 70 | F16-26 | An official-game edit alone keeps the booking confirmed at its original paid price | R6 | `test_change_review.py::test_an_official_game_edit_alone_keeps_the_booking_at_its_original_price` | Edit reprices existing bookings | `official_game_service.py` |
+| 71 | F16-26 | An official-game edit alone creates no refund, credit, or removal request | R6 | `test_change_review.py::test_an_official_game_edit_alone_creates_no_refund_credit_or_request` | Edit issues game credit | `official_game_service.py` |
+| 72 | F16-28 | A community game whose suspended host staff removed shows Cancelled without joining or chat | R18 | | | |
+| 73 | F16-28, Section 4.5 | Its registered players' cancellation notice states that payment disputes and refunds remain with the original organizer | R18, R21 | | | |
+| 74 | F16-29, Section 4.3 | A Game Details cancellation of a community game by staff who do not host it is rejected, and the game is unchanged | R7 | `test_host_actions.py::test_staff_who_do_not_host_a_community_game_cannot_cancel_it_here` | Failed before the change | — |
+| 75 | F16-29, Section 4.3 | A Game Details cancellation of an official game by staff is rejected, and the game is unchanged | R7 | `test_host_actions.py::test_staff_cannot_cancel_an_official_game_here` | Failed before the change | — |
+| 76 | F16-30 | Leaving with the refund choice refunds the card-paid amount to the original payment method | R23 | `test_leave_returns.py::test_leaving_with_the_refund_choice_refunds_the_card_paid_amount` | Refund choice ignored | `player_cancellation_return_service.py` |
+| 77 | F16-30 | Leaving with the refund choice returns the game credit used as game credit | R23 | `test_leave_returns.py::test_leaving_with_the_refund_choice_returns_credit_used_as_game_credit` | Failed before the change | — |
+| 78 | F16-30 | Leaving with the game credit choice returns the whole paid amount as game credit | R23 | `test_leave_returns.py::test_leaving_with_the_credit_choice_returns_the_whole_paid_amount_as_credit` | No game credit returned | `player_cancellation_return_service.py` |
+| 79 | F16-30 | Either choice removes the player and their guests from the roster | R23 | `test_leave_returns.py::test_either_choice_removes_the_player_and_their_guests` | Leaving keeps the player's status | `game_roster_service.py` |
+| 80 | F16-30, Section 4.3 | Leaving a paid official game 24 or more hours before start without a choice is rejected, and nothing changes | R23 | `test_leave_returns.py::test_leaving_two_days_out_without_a_choice_is_rejected` | Missing choice accepted | `player_cancellation_return_service.py` |
+| 81 | F16-31 | Removing a guest with the refund choice refunds the guest's booked price to the original payment method | R23 | `test_leave_returns.py::test_removing_a_guest_with_the_refund_choice_refunds_the_guests_price` | Refund choice ignored | `player_cancellation_return_service.py` |
+| 82 | F16-31 | Removing a guest with the game credit choice returns the guest's booked price as game credit | R23 | `test_leave_returns.py::test_removing_a_guest_with_the_credit_choice_returns_the_guests_price_as_credit` | No game credit returned | `player_cancellation_return_service.py` |
+| 83 | F16-31 | The value returned never exceeds what the player paid | R23 | `test_leave_returns.py::test_the_value_returned_never_exceeds_what_was_paid_and_not_yet_returned` | Returned value not capped at what was paid | `player_cancellation_return_service.py` |
+| 84 | F16-31 | The rest of the booking stays confirmed after a guest is removed | R23 | `test_leave_returns.py::test_the_rest_of_the_booking_stays_confirmed_after_a_guest_is_removed` | Guest removal cancels the whole booking | `game_roster_service.py` |
+| 85 | F16-32 | Leaving within 24 hours of start issues no refund or game credit | R23 | `test_leave_returns.py::test_leaving_within_24_hours_of_start_returns_nothing` | Late leave returns game credit | `game_roster_service.py` |
+| 86 | F16-32 | Removing guests within 24 hours of start issues no refund or game credit | R23 | `test_leave_returns.py::test_removing_guests_within_24_hours_of_start_returns_nothing` | Late guest removal returns game credit | `game_roster_service.py` |
+| 87 | F16-33 | When the refund cannot be completed, the player still leaves the roster | R23 | `test_leave_returns.py::test_when_the_refund_cannot_complete_the_player_still_leaves` | A declined refund puts the party back on the roster | `refund_fulfillment_service.py` |
+| 88 | F16-33 | When the refund cannot be completed, a Money Issue is created | R23 | `test_leave_returns.py::test_when_the_refund_cannot_complete_a_money_issue_is_created` | A declined refund raises no Money Issue | `refund_fulfillment_service.py` |
+| 89 | F16-33 | When the refund cannot be completed, the booking is not shown as refunded | R23 | `test_leave_returns.py::test_when_the_refund_cannot_complete_the_booking_is_not_shown_as_refunded` | Booking marked refunded whatever the refund outcome | `refund_fulfillment_service.py` |
+| 90 | F16-30, Section 4.3 | The game details tell a booked player when leaving now returns money | R23 | `test_leave_returns.py::test_the_game_details_tell_a_booked_player_when_leaving_returns_money` | Never tells a player leaving returns money | `player_cancellation_return_service.py` |
+| 91 | F16-32 | The game details tell a booked player within 24 hours of start that leaving returns nothing | R23 | `test_leave_returns.py::test_the_game_details_tell_a_booked_player_within_24_hours_that_leaving_returns_nothing` | 24-hour check removed from the answer | `player_cancellation_return_service.py` |
+| 92 | F16-30, Section 4.3 | After staff change a paid official game's price to free, a player who paid is still told leaving returns money | R23 | `test_leave_returns.py::test_after_a_price_drop_to_free_a_player_who_paid_is_still_told_leaving_returns_money` | Answer follows the current price | `player_cancellation_return_service.py` |
+| 93 | F16-34 | Returned game credit arrives as an Inbox notice | R24 | `test_leave_returns.py::test_returned_game_credit_arrives_as_an_inbox_notice` | Credit notice not sent | `player_cancellation_return_service.py` |
+| 94 | F16-7, database architecture | Leaving records the booking's and the roster's status history | R5 | `test_attendance.py::test_leaving_records_the_bookings_and_the_rosters_status_history` | Booking history not recorded on leaving | `game_roster_service.py` |
+| 95 | F16-7, database architecture | Removing a guest records the booking's and the guest's status history | R5 | `test_attendance.py::test_removing_a_guest_records_the_bookings_and_the_guests_status_history` | Guest history not recorded on guest removal | `game_roster_service.py` |
+| 96 | F16-32, Section 4.3 | Exactly 24 hours before start, leaving still requires the refund-or-credit choice | R23 | `test_leave_returns.py::test_exactly_24_hours_before_start_leaving_still_requires_the_choice` | Exactly 24 hours treated as late | `game_rules.py` |
+| 97 | F16-14, Section 4.2 | Leaving is rejected at the five-minute roster cutoff | R15 | `test_attendance.py::test_leaving_is_rejected_at_the_five_minute_roster_cutoff` | Roster window check removed from leaving | `game_roster_service.py` |
+| 98 | F16-14, Section 4.2 | A guest change just before the five-minute cutoff succeeds | R15, R16 | `test_attendance.py::test_a_guest_change_just_before_the_five_minute_cutoff_succeeds` | Roster window closes four minutes after start | `game_rules.py` |
+| 99 | F16-14, Section 4.3 | A host edit just before start succeeds | R16 | `test_host_actions.py::test_a_host_edit_just_before_start_succeeds` | Start-time check closes five seconds early | `game_rules.py` |
+| 100 | F16-14, Section 4.3 | A host cancellation just before start succeeds | R16 | `test_host_actions.py::test_a_host_cancellation_just_before_start_succeeds` | Start-time check closes five seconds early | `game_rules.py` |
+| 101 | F16-3, Section 4.1 | A confirmed player staff added can open the game chat | R8, R12 | `test_chat.py::test_a_confirmed_player_staff_added_can_open_the_game_chat` | Staff-added players not counted as chat members | `game_chat_service.py` |
+| 102 | F16-3, Section 4.1 | A player whose payment is still pending cannot open the game chat | R12 | `test_chat.py::test_a_player_whose_payment_is_pending_cannot_open_the_game_chat` | Pending-payment players counted as chat members | `game_chat_service.py` |
+| 103 | F16-3, Section 4.1 | A player who left cannot open the game chat | R12 | `test_chat.py::test_a_player_who_left_cannot_open_the_game_chat` | Players who left counted as chat members | `game_chat_service.py` |
+| 104 | F16-13 | The host can load a hidden game's player list | R11 | `test_viewing.py::test_the_host_can_load_a_hidden_games_player_list` | Host refused the hidden roster | `game_service.py` |
+| 105 | F16-13 | A current participant can load a hidden game's player list | R11 | `test_viewing.py::test_a_current_participant_can_load_a_hidden_games_player_list` | Participant check removed from the hidden roster | `game_service.py` |
+| 106 | F16-13 | Staff can load a hidden game's player list | R11 | `test_viewing.py::test_staff_can_load_a_hidden_games_player_list` | Staff check removed from the hidden roster | `game_service.py` |
+| 107 | F16-13 | A player in the middle of checkout can open a hidden game | R11 | `test_viewing.py::test_a_player_in_the_middle_of_checkout_can_open_a_hidden_game` | Participant and booking checks removed for hidden games | `game_service.py` |
+| 108 | F16-34, Section 4.3 | When Stripe completes the refund, its Inbox notice arrives | R24 | `test_leave_returns.py::test_when_stripe_completes_the_refund_its_inbox_notice_arrives` | No notice written when a refund completes | `refund_fulfillment_service.py` |
+| 109 | F16-34, Section 4.3 | When Stripe completes the refund of a booking partly paid with game credit, the Inbox notice still states the game credit returned | R24 | `test_leave_returns.py::test_a_completed_refund_notice_still_states_the_game_credit_returned` | Failed before the change | — |
+| 110 | F16-34 | After leaving with the refund choice, the player is told the refund is being processed | R24 | `test_leave_returns.py::test_after_leaving_with_the_refund_choice_the_player_is_told_the_refund_is_being_processed` | Refund left out of the leave message | `game_roster_service.py` |
+| 111 | F16-34 | After leaving with the game credit choice, the player is told the game credit was added | R24 | `test_leave_returns.py::test_after_leaving_with_the_credit_choice_the_player_is_told_the_game_credit_was_added` | Game credit left out of the leave message | `game_roster_service.py` |
+| 112 | F16-34 | After removing a guest with value returned, the player is told what is coming back | R24 | `test_leave_returns.py::test_after_removing_a_guest_the_player_is_told_what_is_coming_back` | Guest removal message leaves out what is coming back | `game_roster_service.py` |
+| 113 | F16-31 | The value returned never exceeds what has not already come back | R23 | `test_leave_returns.py::test_the_value_returned_never_exceeds_what_has_not_already_come_back` | Credit already given back not subtracted | `booking_paid_value_service.py` |
+| 114 | F16-33 | When the payment has no Stripe charge, the refund is recorded as failed and a Money Issue is created | R23 | `test_leave_returns.py::test_when_the_payment_has_no_stripe_charge_the_refund_fails_and_a_money_issue_is_created` | No Money Issue when the refund cannot start | `player_cancellation_return_service.py` |
+| 115 | Section 4.3 | Leaving a free official game asks no choice and returns nothing | R23 | `test_leave_returns.py::test_leaving_a_free_official_game_asks_no_choice_and_returns_nothing` | Choice required whatever was paid | `player_cancellation_return_service.py` |
+| 116 | F16-31 | Removing a guest from a booking paid with game credit succeeds, and the rest of the booking stays confirmed | R23 | `test_leave_returns.py::test_removing_a_guest_from_a_booking_paid_with_game_credit_keeps_the_rest_confirmed` | Guest removal refused when the credit discount exceeds what the remaining places cost | `game_roster_service.py` |
+| 117 | F16-26, F16-31 | After staff change the price, removing a guest keeps the rest of the booking at its booked price | R6, R23 | `test_leave_returns.py::test_after_a_price_change_removing_a_guest_keeps_the_rest_at_its_booked_price` | Failed before the change | — |
+| 118 | F16-31, Section 4.3 | Game credit staff already issued for the booking counts as value already given back | R23 | `test_leave_returns.py::test_game_credit_staff_issued_for_the_booking_counts_as_already_given_back` | Failed before the change | — |
+| 119 | F16-31, Section 4.3 | Returned game credit that staff reversed no longer counts as value already given back | R23 | `test_leave_returns.py::test_returned_game_credit_staff_reversed_no_longer_counts_as_given_back` | Failed before the change | — |
+| 120 | F16-31 | Removing a guest with the refund choice returns the guest's credit-paid share as game credit | R23 | `test_leave_returns.py::test_removing_a_guest_with_the_refund_choice_returns_the_credit_paid_share_as_credit` | A credit use larger than the guest's share restored whole | `game_credit_service.py` |
+| 121 | Section 4.3; Official Game Manage, Section 4.4 | After a guest's value came back as game credit, staff cancelling the game refund only the rest by card | R23 | `test_leave_returns.py::test_after_a_guests_value_came_back_as_credit_staff_cancelling_refund_only_the_rest` | Failed before the change | — |
+| 122 | Section 4.3; Official Game Manage, Section 4.4 | After a guest's value came back as game credit on a booking paid with game credit, staff cancelling the game return only the rest | R23 | `test_leave_returns.py::test_after_a_guests_value_came_back_on_a_credit_paid_booking_staff_cancelling_return_only_the_rest` | Failed before the change | — |
+| 123 | Section 4.3; Official Game Manage, Section 4.3 | Staff removal sends a booking that already had game credit given back to money review | R23 | `test_leave_returns.py::test_staff_removal_sends_a_booking_that_already_had_credit_back_to_money_review` | Failed before the change | — |
+| 124 | F16-34, Section 4.3 | A refund-complete notice for a staff cancellation does not claim game credit came back | R24 | `test_leave_returns.py::test_a_refund_complete_notice_for_a_staff_cancellation_does_not_claim_credit_came_back` | Failed before the change | — |
 
 ### 2.2 Frontend tests
 
-| # | Scenario | Requirements | Test exists? | Result |
-|---|---|---|---|---|
-| 1 | Visible official and community game signed out | R1, R11 | Yes | Pass |
-| 2 | Optional sections shown or left out | R2 | Yes | Pass |
-| 3 | Player list and chat for each viewer | R3, R8 | Yes | Pass |
-| 4 | Join as signed out, incomplete, and complete account | R4 | Yes | Pass |
-| 5 | Full game with waitlist enabled or disabled | R15 | Yes | Pass |
-| 6 | Hosting, Joined, and Waitlisted states | R5, R7 | Yes | Pass |
-| 7 | Edit Attendance leave, remove guests, and add guests | R5 | Yes | Pass |
-| 8 | Manage Guests save and cancel | R16 | Yes | Pass |
-| 9 | Cancel Game confirmation | R7 | Yes | Pass |
-| 10 | Open chat and send a message | R8 | Yes | Pass |
-| 11 | Share and policy modal | R9, R10 | Yes | Pass |
-| 12 | Game Not Found with a link to Browse | R19 | Yes | Pass |
-| 14 | Join Closed after the cutoff | R15 | Yes | Pass |
-| 15 | Rejected stale action shows an error | R20 | Yes | Pass |
-| 16 | Cancelled game without joining or chat | R18 | Yes | Pass |
-| 17 | Load error distinct from Game Not Found; failed action keeps the game | R19, R20 | Yes | Pass |
-| 18 | Empty, oversized, or rapid chat messages show rejection without a successful send | R8 | Yes | Pass |
-| 19 | Unverified email error on protected actions | R13 | Yes | Pass |
-| 20 | Suspended player sees existing actions only | R14 | Yes | Pass |
-| 21 | Review changes and request removal | R6 | Yes | Pass |
-| 23 | Community cancellation terms with and without organizer text | R10, R21 | Yes | Pass |
-| 24 | Joining Temporarily Paused for visitor and participant | R22 | Yes | Pass |
-| 25 | Join and Add Guest return after resume | R22 | Yes | Pass |
-| 27 | Payment responsibility text before joining | R21 | Yes | Pass |
-| 28 | Cancelled game after staff removed the host | R18 | Yes | Pass |
+| Test # | Scenario | Expected result | Requirements | Test | Failure check | File broken |
+|---|---|---|---|---|---|---|
+| 1 | F16-1 | A visible official game shows its facts, gallery, venue, price, terms, and join action without sign-in | R1, R2, R11 | `viewing.test.jsx` — F16-1: a visible official game shows its facts, gallery, venue, price, terms, and join action without sign-in | Gallery always shows the fallback | `GameDetailsGallery.jsx` |
+| 2 | F16-1 | A visible community game shows its facts, fallback image, venue, price, terms, and join action without sign-in | R1, R2, R11 | `viewing.test.jsx` — F16-1: a visible community game shows its facts, fallback image, venue, price, terms, and join action without sign-in | Gallery always shows the fallback | `GameDetailsGallery.jsx` |
+| 3 | F16-1, Section 3.1 | A signed-out visitor is prompted to create an account or sign in for the player list and chat | R3 | `viewing.test.jsx` — F16-1: a signed-out visitor is prompted to create an account or sign in for the player list and chat | Sign-in prompt removed | `GameDetailsMainColumn.jsx` |
+| 4 | F16-2 | Description, host rules, and parking note appear in their sections | R2 | `viewing.test.jsx` — F16-2: description, host rules, and parking note appear in their sections | About card never shown | `GameDetailsMainColumn.jsx` |
+| 5 | F16-2 | Allowed community host payment methods appear | R2 | `viewing.test.jsx` — F16-2: allowed community host payment methods appear | Host payment methods always empty | `gameDetailsSelectors.js` |
+| 6 | F16-2 | Payment methods staff have hidden do not appear | R2 | `viewing.test.jsx` — F16-2: payment methods staff have hidden do not appear | Host Payment card shown without methods | `GameDetailsMainColumn.jsx` |
+| 7 | F16-2 | Absent optional content leaves no empty sections | R2 | `viewing.test.jsx` — F16-2: absent optional content leaves no empty sections | About card always shown | `GameDetailsMainColumn.jsx` |
+| 8 | F16-3 | A signed-in viewer opens the player list | R3 | `viewing.test.jsx` — F16-3: a signed-in viewer opens the player list | Player list button opens nothing | `GameDetailsMainColumn.jsx` |
+| 9 | F16-3 | A confirmed player can open chat | R8, R12 | `chat.test.jsx` — F16-3: a confirmed player can open chat | No player status counted for chat | `gameDetailsSelectors.js` |
+| 10 | F16-3 | The host can open chat | R8, R12 | `chat.test.jsx` — F16-3: the host can open chat | Host refused for chat (host roster type removed too) | `gameDetailsSelectors.js` |
+| 11 | F16-3 | A waitlisted player cannot open chat | R12 | `chat.test.jsx` — F16-3: a waitlisted player cannot open chat | Waitlisted players allowed into chat | `gameDetailsSelectors.js` |
+| 12 | F16-3 | A signed-out visitor cannot open the player list or chat | R3, R12 | `viewing.test.jsx` — F16-3: a signed-out visitor cannot open the player list or chat | Player list button enabled for signed-out visitors | `GameDetailsMainColumn.jsx` |
+| 13 | F16-4 | Join sends a signed-out visitor to account creation with the game return path | R4 | `joining.test.jsx` — F16-4: Join sends a signed-out visitor to account creation with the game return path | Signed-out Join goes to Sign In | `useGameDetailsLifecycleActions.js` |
+| 14 | F16-4 | Join sends an incomplete account to Finish Profile | R4 | `joining.test.jsx` — F16-4: Join sends an incomplete account to Finish Profile | Profile check skipped | `useGameDetailsLifecycleActions.js` |
+| 15 | F16-4 | Join opens checkout for a complete account | R4 | `joining.test.jsx` — F16-4: Join opens checkout for a complete account | Join goes to Browse | `useGameDetailsLifecycleActions.js` |
+| 16 | F16-5 | A full game with the waitlist enabled offers Join Waitlist | R15 | `joining.test.jsx` — F16-5: a full game with the waitlist enabled offers Join Waitlist | Full games always show Game Full | `gameDetailsSelectors.js` |
+| 17 | F16-5 | A full game with the waitlist disabled offers no new party | R15 | `joining.test.jsx` — F16-5: a full game with the waitlist disabled offers no new party | Failed before the change | — |
+| 18 | F16-6 | The host sees Hosting with Edit Game, Manage Guests, Cancel Game, and Share Game | R7 | `host.test.jsx` — F16-6: the host sees Hosting with Edit Game, Manage Guests, Cancel Game, and Share Game | Hosting label removed | `gameDetailsSelectors.js` |
+| 19 | F16-6 | A confirmed player sees Joined with Edit Attendance | R5 | `attendance.test.jsx` — F16-6: a confirmed player sees Joined with Edit Attendance | Joined label removed | `gameDetailsSelectors.js` |
+| 20 | F16-6 | A waitlisted player sees Waitlisted with Leave Waitlist | R5 | `attendance.test.jsx` — F16-6: a waitlisted player sees Waitlisted with Leave Waitlist | Waitlisted label removed | `gameDetailsSelectors.js` |
+| 21 | F16-7 | Leaving updates the roster only after the request succeeds | R5 | `attendance.test.jsx` — F16-7: leaving updates the roster only after the request succeeds | Roster not refreshed after leaving | `useGameDetailsAttendanceActions.js` |
+| 22 | F16-7 | Removing a guest updates the roster only after the request succeeds | R5 | `attendance.test.jsx` — F16-7: removing a guest updates the roster only after the request succeeds | Roster not refreshed after guest removal | `useGameDetailsAttendanceActions.js` |
+| 23 | F16-7 | Adding guests opens add-guest checkout without changing attendance first | R5 | `attendance.test.jsx` — F16-7: adding guests opens add-guest checkout without changing attendance first | Add-guest checkout opened without its mode | `useGameDetailsAttendanceActions.js` |
+| 24 | F16-8 | Saving an allowed host guest count updates occupancy after the request succeeds | R16 | `host.test.jsx` — F16-8: saving an allowed host guest count updates occupancy after the request succeeds | Roster not refreshed after saving host guests | `useGameDetailsAttendanceActions.js` |
+| 25 | F16-8 | Cancelling the host guest modal changes nothing | R16 | `host.test.jsx` — F16-8: cancelling the host guest modal changes nothing | Cancel button saves the change | `HostGuestModal.jsx` |
+| 26 | F16-8, Section 4.3 | The host cannot choose more guests than the host guest limit or open capacity allow | R16 | `host.test.jsx` — F16-8: the host cannot choose more guests than the host guest limit or open capacity allow | Guest limit and capacity ignored | `HostGuestModal.jsx` |
+| 27 | F16-9 | Confirming cancellation cancels the game and shows the cancelled state | R7 | `host.test.jsx` — F16-9: confirming cancellation cancels the game and shows the cancelled state | Game not refreshed after cancelling | `useGameDetailsLifecycleActions.js` |
+| 28 | F16-10 | Opening chat clears the unread state | R8 | `chat.test.jsx` — F16-10: opening chat clears the unread state | Unread mark kept on opening chat (both clears removed) | `useGameDetailsChat.js`, `useGameDetailsChatPolling.js` |
+| 29 | F16-10 | A valid message appears after sending | R8 | `chat.test.jsx` — F16-10: a valid message appears after sending | Sent message not added | `useGameDetailsChat.js` |
+| 30 | F16-11 | Share uses the device share action when available | R9 | `share.test.jsx` — F16-11: Share uses the device share action when available | Failed before the change | — |
+| 31 | F16-11 | Share copies the game link when the device has no share action | R9 | `share.test.jsx` — F16-11: Share copies the game link when the device has no share action | Link not copied | `useGameDetailsShareAction.js` |
+| 32 | F16-11 | Closing the share sheet without sharing is harmless | R9 | `share.test.jsx` — F16-11: closing the share sheet without sharing is harmless | Closing the share sheet shows Copied | `useGameDetailsShareAction.js` |
+| 33 | F16-11; frontend standards, Section 9 | A game policy opens in a dismissible modal whose text and close button can be reached by keyboard | R10 | `share.test.jsx` — F16-11: a game policy opens in a dismissible modal | Policy modal cannot close; policy text not reachable by keyboard | `GameDetailsLayout.jsx`, `LegalPolicyModal.jsx` |
+| 34 | F16-12 | A missing or inaccessible game shows Game Not Found with a link to Browse Games | R19 | `viewing.test.jsx` — F16-12: a missing or inaccessible game shows Game Not Found with a link to Browse Games | Not-found answered as a load error | `useGameDetailsData.js` |
+| 35 | F16-13 | A hidden game the viewer may see opens with its details | R11 | `viewing.test.jsx` — F16-13: a hidden game the viewer may see opens with its details | Hidden games shown as Game Not Found | `GameDetailsPage.jsx` |
+| 36 | F16-14, Section 4.3 | After start, Edit Game and Cancel Game are unavailable | R16 | `host.test.jsx` — F16-14: after start, Edit Game and Cancel Game are unavailable | Edit Game stays open after start | `gameDetailsViewModel.jsx` |
+| 37 | F16-14 | After the five-minute cutoff, a nonparticipant sees Join Closed | R15 | `joining.test.jsx` — F16-14: after the five-minute cutoff, a nonparticipant sees Join Closed | Join Closed label removed | `gameDetailsSelectors.js` |
+| 38 | F16-14 | After the five-minute cutoff, Edit Attendance and Manage Guests are unavailable | R15, R16 | `attendance.test.jsx` — F16-14: after the five-minute cutoff, Edit Attendance and Manage Guests are unavailable | Edit Attendance kept after the cutoff | `GameDetailsSidebar.jsx`, `GameDetailsMobileActions.jsx` |
+| 39 | F16-15 | A rejected stale action shows the server's error in its dialog and does not claim success | R20 | `host.test.jsx` — F16-15: a rejected stale action shows the server's error in its dialog and does not claim success | Failed before the change | — |
+| 40 | F16-16 | A cancelled game shows Cancelled without joining or chat | R18 | `viewing.test.jsx` — F16-16: a cancelled game shows Cancelled without joining or chat | Cancelled label removed | `gameDetailsSelectors.js` |
+| 41 | F16-17 | A technical load failure shows a load error rather than Game Not Found | R19 | `viewing.test.jsx` — F16-17: a technical load failure shows a load error rather than Game Not Found | Load errors shown as Game Not Found | `useGameDetailsData.js` |
+| 42 | F16-17 | A failed action keeps the game and shows feedback in its dialog | R20 | `attendance.test.jsx` — F16-17: a failed action keeps the game and shows feedback in its dialog | Failed before the change | — |
+| 43 | F16-18 | An empty message cannot be sent | R8 | `chat.test.jsx` — F16-18: an empty message cannot be sent | Send enabled for blank text | `GameDetailsChat.jsx` |
+| 44 | F16-18 | A message cannot exceed the length limit | R8 | `chat.test.jsx` — F16-18: a message cannot exceed the length limit | Message box allows 50 more characters | `GameDetailsChat.jsx` |
+| 45 | F16-18 | A rate-limited send shows an error without adding the message | R8 | `chat.test.jsx` — F16-18: a rate-limited send shows an error without adding the message | Send error not shown | `useGameDetailsChat.js` |
+| 46 | F16-19 | A signed-in user with an unverified email can read the game | R13 | `viewing.test.jsx` — F16-19: a signed-in user with an unverified email can read the game | Page refuses unverified emails | `gameDetailsApi.js` |
+| 47 | F16-19 | A rejected attendance change shows the error in its dialog and keeps the booking | R13, R20 | `attendance.test.jsx` — F16-19: a rejected attendance change shows the error in its dialog and keeps the booking | Failed before the change | — |
+| 48 | F16-19 | A rejected host change shows the error in its dialog and keeps the game | R13, R20 | `host.test.jsx` — F16-19: a rejected host change shows the error in its dialog and keeps the game | Failed before the change | — |
+| 49 | F16-19 | A rejected chat message shows the error without adding it | R13 | `chat.test.jsx` — F16-19: a rejected chat message shows the error without adding it | Send error not shown | `useGameDetailsChat.js` |
+| 50 | F16-20 | A suspended confirmed player keeps Edit Attendance | R14 | `attendance.test.jsx` — F16-20: a suspended confirmed player keeps Edit Attendance | Leave disabled when guests cannot be added | `LeaveGameModal.jsx` |
+| 51 | F16-20 | A suspended confirmed player cannot add guests | R14 | `attendance.test.jsx` — F16-20: a suspended confirmed player cannot add guests | Suspension ignored for adding guests | `gameDetailsViewModel.jsx` |
+| 52 | F16-20 | A suspended nonparticipant cannot start a join | R14 | `joining.test.jsx` — F16-20: a suspended nonparticipant cannot start a join | Suspension ignored for joining | `gameDetailsViewModel.jsx` |
+| 53 | F16-20, Section 4.1 | A suspended host keeps the host actions | R14 | `host.test.jsx` — F16-20: a suspended host keeps the host actions | Suspended hosts lose host actions | `gameDetailsViewModel.jsx` |
+| 54 | F16-21 | A booked player sees the changed details | R6 | `change_review.test.jsx` — F16-21: a booked player sees the changed details | Change list hidden | `GameChangeReviewCard.jsx` |
+| 55 | F16-21 | The player chooses a refund or game credit and submits a removal request | R6 | `change_review.test.jsx` — F16-21: the player chooses a refund or game credit and submits a removal request | Choice always sent as a refund | `GameChangeReviewCard.jsx` |
+| 56 | F16-21 | The booking stays confirmed after the request | R6 | `change_review.test.jsx` — F16-21: the booking stays confirmed after the request | Booking-stays-confirmed wording removed | `GameChangeReviewCard.jsx` |
+| 57 | F16-21 | A visitor without a confirmed booking is not checked for changes | R6 | `change_review.test.jsx` — F16-21: a visitor without a confirmed booking is not checked for changes | Change review loaded for everyone | `useGameDetailsPageModel.js` |
+| 58 | F16-23 | A community game's organizer terms appear in its cancellation summary | R10, R21 | `viewing.test.jsx` — F16-23: a community game's organizer terms appear in its cancellation summary | Organizer terms ignored | `gamePolicyText.js` |
+| 59 | F16-23 | Without organizer terms, the summary points to the host payment note and promises no refund | R10, R21 | `viewing.test.jsx` — F16-23: without organizer terms, the summary points to the host payment note and promises no refund | Fallback promises a refund | `gamePolicyText.js` |
+| 60 | F16-24 | A paused community game shows Joining Temporarily Paused | R22 | `joining.test.jsx` — F16-24: a paused community game shows Joining Temporarily Paused | Paused notice removed | `GameDetailsMainColumn.jsx` |
+| 61 | F16-24 | Join is unavailable while paused | R22 | `joining.test.jsx` — F16-24: Join is unavailable while paused | Pause ignored | `gameDetailsViewModel.jsx` |
+| 62 | F16-24 | An existing participant can still leave while paused | R22 | `attendance.test.jsx` — F16-24: an existing participant can still leave while paused | Leave disabled while paused | `LeaveGameModal.jsx` |
+| 63 | F16-24 | An existing participant cannot add or remove guests while paused | R22 | `attendance.test.jsx` — F16-24: an existing participant cannot add or remove guests while paused | Guest removal allowed while paused | `GameDetailsOverlays.jsx` |
+| 64 | F16-25 | Join returns after the pause is lifted | R22 | `joining.test.jsx` — F16-25: Join returns after the pause is lifted | Open games treated as paused | `gameDetailsViewModel.jsx` |
+| 65 | F16-25 | An existing player can add guests again after the pause is lifted | R22 | `attendance.test.jsx` — F16-25: an existing player can add guests again after the pause is lifted | Guest additions never allowed | `gameDetailsViewModel.jsx` |
+| 66 | F16-27 | A free community game states the payment responsibility before the join action | R21 | `viewing.test.jsx` — F16-27: a free community game states the payment responsibility before the join action | Payment notice removed | `GameDetailsMainColumn.jsx` |
+| 67 | F16-27 | A paid community game states the payment responsibility before the join action | R21 | `viewing.test.jsx` — F16-27: a paid community game states the payment responsibility before the join action | Payment notice removed | `GameDetailsMainColumn.jsx` |
+| 68 | F16-28 | A cancelled community game stays visible to a registered player without joining or chat | R18 | `viewing.test.jsx` — F16-28: a cancelled community game stays visible to a registered player without joining or chat | Cancelled label removed | `gameDetailsSelectors.js` |
+| 69 | F16-29 | Cancel Game for staff on an official game opens Official Game Manage | R7 | `host.test.jsx` — F16-29: Cancel Game for staff on an official game opens Official Game Manage | Staff always sent to Community Game Detail | `gameDetailsViewModel.jsx` |
+| 70 | F16-29 | Cancel Game for staff on a community game they do not host opens Community Game Detail | R7 | `host.test.jsx` — F16-29: Cancel Game for staff on a community game they do not host opens Community Game Detail | Failed before the change | — |
+| 71 | F16-30 | Leaving a paid official game 24 or more hours before start asks the player to choose a refund or game credit | R23 | `leave_returns.test.jsx` — F16-30: leaving a paid official game 24 or more hours before start asks the player to choose a refund or game credit | Choice never asked | `GameDetailsOverlays.jsx` |
+| 72 | F16-30 | The chosen refund or game credit is sent with the leave | R23 | `leave_returns.test.jsx` — F16-30: the chosen refund or game credit is sent with the leave | Choice not sent with the leave | `gameDetailsApi.js` |
+| 73 | F16-31 | Removing guests from a paid official booking 24 or more hours before start asks for the same choice and sends it | R23 | `leave_returns.test.jsx` — F16-31: removing guests from a paid official booking 24 or more hours before start asks for the same choice and sends it | Choice not sent with the guest removal | `LeaveGameModal.jsx` |
+| 74 | F16-32 | Within 24 hours of start, leaving or removing guests offers no choice | R23 | `leave_returns.test.jsx` — F16-32: within 24 hours of start, leaving or removing guests offers no choice | Page ignores the server's answer and asks at any time before start | `gameDetailsViewModel.jsx` |
+| 75 | F16-30, Section 4.3 | After a price drop to free, a player who paid is still asked to choose a refund or game credit | R23 | `leave_returns.test.jsx` — F16-30: after a price drop to free, a player who paid is still asked to choose a refund or game credit | Choice follows the current price | `gameDetailsViewModel.jsx` |
+| 76 | F16-34 | After leaving with value returned, the page announces what is coming back | R24 | `leave_returns.test.jsx` — F16-34: after leaving with value returned, the page announces what is coming back | Failed before the change | — |
+| 77 | F16-32, Section 4.3 | Exactly 24 hours before start, leaving still asks for the choice | R23 | `leave_returns.test.jsx` — F16-32: exactly 24 hours before start, leaving still asks for the choice | Exactly 24 hours treated as late | `gameDetailsViewModel.jsx` |
+| 78 | F16-34 | After removing a guest with value returned, the page announces what is coming back | R24 | `leave_returns.test.jsx` — F16-34: after removing a guest with value returned, the page announces what is coming back | Failed before the change | — |
+| 79 | F16-34 | On a narrow screen, after leaving with value returned, the bottom bar announces what is coming back | R24 | `leave_returns.test.jsx` — F16-34: on a narrow screen, after leaving with value returned, the bottom bar announces what is coming back | Bottom bar message not announced | `GameDetailsMobileJoinBar.jsx` |
+| 80 | F16-34 | On a narrow screen, after removing a guest with value returned, the bottom bar announces what is coming back | R24 | `leave_returns.test.jsx` — F16-34: on a narrow screen, after removing a guest with value returned, the bottom bar announces what is coming back | Bottom bar message shown only to someone no longer on the roster | `GameDetailsMobileJoinBar.jsx` |
 
 ## 3. Work to do
 
-Items 1–10 are done. Items 12–20 were found in the 2026-11-18 review and are done. Item 11 remains, blocked as described below.
-
-11. Implement the explicit staff action to remove a suspended community-game host for safety or misconduct, cancelling the game with no replacement and notifying every registered player through the community cancellation path. Re-check Community Game Detail and User Detail, which own this staff workflow; then verify F16 scenario 28 end to end.
-
-12. Turn off guest removal in Edit Attendance while a community game is paused, matching Add Guest and Manage Guests, because the backend rejects guest changes on a paused game (Community Game Detail, Section 4.2). Extend the paused-player scenario 24 test to check it.
-13. Add the changed-official-game removal request table to `docs/production-readiness/data-model-baseline.md`, with its inbound references from bookings and users, and update the document's schema counts.
-14. Replace finished work in this section with a note that it is done, so only blocked work remains listed.
-15. Add the frontend scenario 15 test: a host guest addition rejected after the last spot was taken shows the server's error and changes nothing.
-16. Extend the frontend scenario 10 test to check that opening chat marks it read and clears the unread badge.
-17. Remove the scenario 28 marker from the backend host-cancellation test, which proves scenario 9, and move the staff-cancellation notice test to `backend/tests/domains/notifications/`, citing Section 4.5, because neither test performs the blocked host-removal action.
-18. Check exact status codes in the backend tests for chat on a cancelled game (400) and empty (400) or oversized (422) chat messages.
-19. Use the server's real message, "Verified email required.", in the frontend unverified-email tests for scenario 19.
-20. Build every community game in the backend tests with the host's confirmed roster place, as publishing creates it, and count only players in the tests' roster counts.
+None. All work is done.
 
 ## Blocked
 
-- **Scenario 28 (item 11):** blocked by the staff action that removes a suspended community host, owned by Community Game Detail and User Detail. Re-run scenario 28 when that action exists.
+- **Scenario 28 (rows 2.1-72, 2.1-73):** needs the staff action that removes a suspended community host, owned by Community Game Detail (Section 3) and User Detail (Section 4.10). The action does not exist yet. Frontend row 2.2-68 tests the page's cancelled state on its own.
