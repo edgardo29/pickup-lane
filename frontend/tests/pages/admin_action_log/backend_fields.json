@@ -1,0 +1,271 @@
+{
+  "$defs": {
+    "AdminActionDetailRead": {
+      "properties": {
+        "action_label": {
+          "title": "Action Label",
+          "type": "string"
+        },
+        "action_type": {
+          "title": "Action Type",
+          "type": "string"
+        },
+        "admin_email": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Admin Email"
+        },
+        "admin_label": {
+          "title": "Admin Label",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "primary_target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AdminActionTargetSummaryRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "id",
+        "action_type",
+        "action_label",
+        "admin_label",
+        "created_at"
+      ],
+      "title": "AdminActionDetailRead",
+      "type": "object"
+    },
+    "AdminActionLogActionTypeOptionRead": {
+      "properties": {
+        "action_type": {
+          "title": "Action Type",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_type",
+        "label"
+      ],
+      "title": "AdminActionLogActionTypeOptionRead",
+      "type": "object"
+    },
+    "AdminActionLogAdminListRead": {
+      "properties": {
+        "admins": {
+          "items": {
+            "$ref": "#/$defs/AdminActionLogAdminRead"
+          },
+          "title": "Admins",
+          "type": "array"
+        }
+      },
+      "required": [
+        "admins"
+      ],
+      "title": "AdminActionLogAdminListRead",
+      "type": "object"
+    },
+    "AdminActionLogAdminRead": {
+      "properties": {
+        "email": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Email"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_former": {
+          "title": "Is Former",
+          "type": "boolean"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "is_former"
+      ],
+      "title": "AdminActionLogAdminRead",
+      "type": "object"
+    },
+    "AdminActionLogItemRead": {
+      "properties": {
+        "action_label": {
+          "title": "Action Label",
+          "type": "string"
+        },
+        "admin_label": {
+          "title": "Admin Label",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "reason_preview": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason Preview"
+        },
+        "target_label": {
+          "title": "Target Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "action_label",
+        "admin_label",
+        "target_label",
+        "created_at"
+      ],
+      "title": "AdminActionLogItemRead",
+      "type": "object"
+    },
+    "AdminActionLogListRead": {
+      "properties": {
+        "action_type_options": {
+          "items": {
+            "$ref": "#/$defs/AdminActionLogActionTypeOptionRead"
+          },
+          "title": "Action Type Options",
+          "type": "array"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/AdminActionLogItemRead"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "has_more": {
+          "default": false,
+          "title": "Has More",
+          "type": "boolean"
+        },
+        "limit": {
+          "default": 50,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        }
+      },
+      "required": [
+        "actions",
+        "action_type_options"
+      ],
+      "title": "AdminActionLogListRead",
+      "type": "object"
+    },
+    "AdminActionTargetSummaryRead": {
+      "properties": {
+        "destination_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Destination Path"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "target_type_label": {
+          "title": "Target Type Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_type_label",
+        "label"
+      ],
+      "title": "AdminActionTargetSummaryRead",
+      "type": "object"
+    }
+  },
+  "endpoints": {
+    "GET /admin/actions/admins": {
+      "$ref": "#/$defs/AdminActionLogAdminListRead"
+    },
+    "GET /admin/actions/log": {
+      "$ref": "#/$defs/AdminActionLogListRead"
+    },
+    "GET /admin/actions/{admin_action_id}": {
+      "$ref": "#/$defs/AdminActionDetailRead"
+    }
+  }
+}

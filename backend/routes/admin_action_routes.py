@@ -8,14 +8,14 @@ from backend.models import User
 from backend.routes.retired_route_helpers import raise_retired_mutation_route
 from backend.schemas import (
     AdminActionDetailRead,
+    AdminActionLogAdminListRead,
     AdminActionLogListRead,
 )
 from backend.services.admin_action_display_service import (
+    get_admin_action_log_entry_or_404,
     list_admin_action_log,
+    search_admin_action_log_admins,
     serialize_admin_action_detail_read,
-)
-from backend.services.admin_action_service import (
-    get_admin_action_for_viewer_or_404,
 )
 from backend.services.auth_service import require_active_admin
 
@@ -83,6 +83,23 @@ def list_admin_action_log_route(
 
 
 @router.get(
+    "/admins",
+    response_model=AdminActionLogAdminListRead,
+    status_code=status.HTTP_200_OK,
+)
+def search_admin_action_log_admins_route(
+    query: str | None = Query(default=None, max_length=120),
+    current_user: User = Depends(require_active_admin),
+    db: Session = Depends(get_db),
+) -> AdminActionLogAdminListRead:
+    return search_admin_action_log_admins(
+        db,
+        viewer_user=current_user,
+        query=query,
+    )
+
+
+@router.get(
     "/{admin_action_id}",
     response_model=AdminActionDetailRead,
     status_code=status.HTTP_200_OK,
@@ -92,10 +109,10 @@ def get_admin_action_route(
     current_user: User = Depends(require_active_admin),
     db: Session = Depends(get_db),
 ) -> AdminActionDetailRead:
-    admin_action = get_admin_action_for_viewer_or_404(
+    admin_action = get_admin_action_log_entry_or_404(
         db,
         admin_action_id,
-        current_user,
+        viewer_user=current_user,
     )
     return serialize_admin_action_detail_read(
         db,

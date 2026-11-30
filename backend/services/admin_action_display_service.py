@@ -1,9 +1,5 @@
 """Display and cursor support for the global admin action log."""
 
-import base64
-import binascii
-import hashlib
-import json
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -11,7 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from backend.models import (
@@ -29,6 +25,7 @@ from backend.models import (
     MoneyIssue,
     Notification,
     Payment,
+    PaymentEvent,
     PlatformNotice,
     Refund,
     SubPost,
@@ -39,10 +36,13 @@ from backend.models import (
     User,
     Venue,
     VenueImage,
+    WaitlistEntry,
 )
 from backend.schemas.admin_action_schema import (
     AdminActionDetailRead,
     AdminActionLogActionTypeOptionRead,
+    AdminActionLogAdminListRead,
+    AdminActionLogAdminRead,
     AdminActionLogItemRead,
     AdminActionLogListRead,
     AdminActionLogTargetSummaryRead,
@@ -79,14 +79,27 @@ from backend.services.admin_action_policy import (
     TARGET_WAITLIST_ENTRY_ID,
 )
 from backend.services.admin_action_service import (
+    get_admin_action_for_viewer_or_404,
     get_policy_or_400,
     user_can_read_admin_action,
 )
+from backend.services.admin_lookup_service import (
+    USER_LOOKUP_MAX_TERMS,
+    user_lookup_condition,
+)
 from backend.services.auth_service import require_active_admin_user
+from backend.services.pagination_cursor import (
+    CURSOR_INVALID_DETAIL,
+    decode_signed_cursor,
+    encode_signed_cursor,
+)
 
-ADMIN_ACTION_LOG_CURSOR_VERSION = 1
-ADMIN_ACTION_LOG_SORT_VERSION = "created_at_desc_id_desc"
 ADMIN_ACTION_LOG_PAGE_LIMIT = 50
+# A pending action was carried out and is waiting for Stripe to finish; its
+# record cannot change later, so it is shown. Failed attempts are not.
+ADMIN_ACTION_LOG_OUTCOMES = ("succeeded", "pending")
+ADMIN_ACTION_LOG_ADMIN_SEARCH_LIMIT = 10
+ADMIN_ACTION_LOG_ADMIN_SEARCH_MIN_LENGTH = 3
 
 
 @dataclass(frozen=True)
@@ -148,17 +161,22 @@ def user_label(user: User | None, *, fallback_user_id: uuid.UUID | None = None) 
     )
     if full_name:
         return full_name
+    if user is not None and user.email:
+        return user.email
     user_id = user.id if user is not None else fallback_user_id
     return f"User {str(user_id)[:8]}" if user_id is not None else "Unknown user"
 
 
 def admin_label(user: User | None, *, fallback_admin_id: uuid.UUID) -> str:
+    if user is not None and user.deleted_at is not None:
+        return "Deleted User"
     full_name = (
         f"{user.first_name or ''} {user.last_name or ''}".strip()
         if user is not None
         else ""
     )
-    return full_name or f"Admin {str(fallback_admin_id)[:8]}"
+    email = user.email if user is not None else None
+    return full_name or email or f"Admin {str(fallback_admin_id)[:8]}"
 
 
 def game_label(game: Game) -> str:
@@ -243,7 +261,7 @@ def sub_post_label(post: SubPost) -> str:
 
 
 def venue_image_label(image: VenueImage) -> str:
-    return image.caption or image.alt_text or full_id_label("Venue photo", image.id)
+    return image.caption or image.alt_text or "Venue photo"
 
 
 def notification_label(notification: Notification) -> str:
@@ -328,6 +346,28 @@ TARGET_DISPLAY_RULES: dict[str, TargetDisplayRule] = {
         fallback_type_label="Credit usage",
         model=GameCreditUsage,
         label_builder=lambda usage: full_id_label("Credit usage", usage.id),
+        destination_builder=no_destination,
+    ),
+    TARGET_PAYMENT_EVENT_ID: TargetDisplayRule(
+        field_name=TARGET_PAYMENT_EVENT_ID,
+        fallback_type_label="Payment event",
+        model=PaymentEvent,
+        label_builder=lambda event: compact_status_label(
+            "Payment event",
+            event,
+            "processing_status",
+        ),
+        destination_builder=no_destination,
+    ),
+    TARGET_WAITLIST_ENTRY_ID: TargetDisplayRule(
+        field_name=TARGET_WAITLIST_ENTRY_ID,
+        fallback_type_label="Waitlist entry",
+        model=WaitlistEntry,
+        label_builder=lambda entry: compact_status_label(
+            "Waitlist entry",
+            entry,
+            "waitlist_status",
+        ),
         destination_builder=no_destination,
     ),
     TARGET_VENUE_ID: TargetDisplayRule(
@@ -455,12 +495,6 @@ TARGET_DISPLAY_RULES: dict[str, TargetDisplayRule] = {
         destination_builder=no_destination,
     ),
 }
-
-ID_ONLY_TARGET_TYPE_LABELS = {
-    TARGET_PAYMENT_EVENT_ID: "Payment event",
-    TARGET_WAITLIST_ENTRY_ID: "Waitlist entry",
-}
-
 
 ACTION_DISPLAY_RULES: dict[str, AdminActionDisplayRule] = {
     "cancel_game": AdminActionDisplayRule(
@@ -771,6 +805,37 @@ ACTION_DISPLAY_RULES: dict[str, AdminActionDisplayRule] = {
         "Review case note added",
         (PrimaryTargetRule(TARGET_REVIEW_CASE_ID, "Review case"),),
     ),
+    "read_review_case_sensitive_detail": AdminActionDisplayRule(
+        "read_review_case_sensitive_detail",
+        "Review case viewed",
+        (PrimaryTargetRule(TARGET_REVIEW_CASE_ID, "Review case"),),
+    ),
+    "read_game_chat_moderation": AdminActionDisplayRule(
+        "read_game_chat_moderation",
+        "Game chat moderation viewed",
+        (PrimaryTargetRule(TARGET_GAME_ID, "Game"),),
+    ),
+    "reveal_game_chat_message_content": AdminActionDisplayRule(
+        "reveal_game_chat_message_content",
+        "Game chat message revealed",
+        (
+            PrimaryTargetRule(TARGET_GAME_ID, "Game"),
+            PrimaryTargetRule(TARGET_MESSAGE_ID, "Game message"),
+        ),
+    ),
+    "read_need_sub_chat_moderation": AdminActionDisplayRule(
+        "read_need_sub_chat_moderation",
+        "Need a Sub chat moderation viewed",
+        (PrimaryTargetRule(TARGET_SUB_POST_ID, "Need a Sub post"),),
+    ),
+    "reveal_need_sub_chat_message_content": AdminActionDisplayRule(
+        "reveal_need_sub_chat_message_content",
+        "Need a Sub chat message revealed",
+        (
+            PrimaryTargetRule(TARGET_SUB_POST_ID, "Need a Sub post"),
+            PrimaryTargetRule(TARGET_SUB_CHAT_MESSAGE_ID, "Need a Sub message"),
+        ),
+    ),
     "update_notification": AdminActionDisplayRule(
         "update_notification",
         "Notification updated",
@@ -898,87 +963,58 @@ def admin_action_label(action_type: str) -> str:
     ).label
 
 
-def invalid_admin_action_log_cursor_error() -> HTTPException:
-    return HTTPException(
-        status_code=status.HTTP_400_BAD_REQUEST,
-        detail={
-            "code": "invalid_admin_action_log_cursor",
-            "message": "cursor is invalid.",
-        },
-    )
-
-
-def query_context_hash(context: dict[str, object]) -> str:
-    raw_context = json.dumps(
-        context,
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    return hashlib.sha256(raw_context).hexdigest()
-
-
-def build_admin_action_log_context(
+def admin_action_log_cursor_context(
     *,
+    viewer_user_id: uuid.UUID,
     admin_user_id: uuid.UUID | None,
     action_type: str | None,
     target_game_id: uuid.UUID | None,
-) -> dict[str, object]:
+) -> dict[str, str]:
+    """A cursor works only for the same list, order, filters, and viewer."""
     return {
-        "admin_user_id": str(admin_user_id) if admin_user_id is not None else None,
-        "action_type": action_type,
-        "target_game_id": str(target_game_id) if target_game_id is not None else None,
-        "sort_version": ADMIN_ACTION_LOG_SORT_VERSION,
+        "endpoint": "admin.actions.log",
+        "sort": "created_at,id:desc",
+        "admin_user_id": str(admin_user_id) if admin_user_id is not None else "",
+        "action_type": action_type or "",
+        "target_game_id": str(target_game_id) if target_game_id is not None else "",
+        "viewer_user_id": str(viewer_user_id),
     }
 
 
 def encode_admin_action_log_cursor(
     admin_action: AdminAction,
     *,
-    context_hash: str,
+    context: dict[str, str],
 ) -> str:
-    payload = {
-        "cursor_version": ADMIN_ACTION_LOG_CURSOR_VERSION,
-        "sort_version": ADMIN_ACTION_LOG_SORT_VERSION,
-        "created_at": admin_action.created_at.isoformat(),
-        "id": str(admin_action.id),
-        "query_context_hash": context_hash,
-    }
-    raw_payload = json.dumps(payload, separators=(",", ":")).encode("utf-8")
-    return base64.urlsafe_b64encode(raw_payload).decode("ascii")
+    return encode_signed_cursor(
+        {
+            "created_at": admin_action.created_at.isoformat(),
+            "id": str(admin_action.id),
+        },
+        context=context,
+    )
 
 
 def decode_admin_action_log_cursor(
     cursor: str | None,
     *,
-    expected_context_hash: str,
+    context: dict[str, str],
 ) -> dict[str, Any] | None:
     normalized_cursor = normalize_optional_exact_filter(cursor)
     if normalized_cursor is None:
         return None
 
+    payload = decode_signed_cursor(normalized_cursor, context=context)
     try:
-        raw_payload = base64.urlsafe_b64decode(normalized_cursor.encode("ascii"))
-        payload = json.loads(raw_payload.decode("utf-8"))
-        if not isinstance(payload, dict):
-            raise TypeError("cursor payload must be an object")
-        if payload.get("cursor_version") != ADMIN_ACTION_LOG_CURSOR_VERSION:
-            raise ValueError("unsupported cursor version")
-        if payload.get("sort_version") != ADMIN_ACTION_LOG_SORT_VERSION:
-            raise ValueError("unsupported sort version")
-        if payload.get("query_context_hash") != expected_context_hash:
-            raise ValueError("cursor context mismatch")
         return {
             "created_at": datetime.fromisoformat(payload["created_at"]),
             "id": uuid.UUID(payload["id"]),
         }
-    except (
-        KeyError,
-        TypeError,
-        ValueError,
-        json.JSONDecodeError,
-        binascii.Error,
-    ) as exc:
-        raise invalid_admin_action_log_cursor_error() from exc
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=CURSOR_INVALID_DETAIL,
+        ) from exc
 
 
 def build_cursor_filter(cursor_data: dict[str, Any] | None):
@@ -996,12 +1032,13 @@ def build_cursor_filter(cursor_data: dict[str, Any] | None):
 
 def build_admin_action_log_filters(
     *,
+    viewer_user_id: uuid.UUID,
     admin_user_id: uuid.UUID | None = None,
     action_type: str | None = None,
     target_game_id: uuid.UUID | None = None,
-) -> tuple[list[object], str, str | None]:
+) -> tuple[list[object], dict[str, str]]:
     normalized_action_type = normalize_optional_exact_filter(action_type)
-    filters: list[object] = []
+    filters: list[object] = [AdminAction.outcome.in_(ADMIN_ACTION_LOG_OUTCOMES)]
 
     if admin_user_id is not None:
         filters.append(AdminAction.admin_user_id == admin_user_id)
@@ -1013,12 +1050,13 @@ def build_admin_action_log_filters(
     if target_game_id is not None:
         filters.append(AdminAction.target_game_id == target_game_id)
 
-    context = build_admin_action_log_context(
+    context = admin_action_log_cursor_context(
+        viewer_user_id=viewer_user_id,
         admin_user_id=admin_user_id,
         action_type=normalized_action_type,
         target_game_id=target_game_id,
     )
-    return filters, query_context_hash(context), normalized_action_type
+    return filters, context
 
 
 def admin_action_type_options() -> list[AdminActionLogActionTypeOptionRead]:
@@ -1049,15 +1087,8 @@ def selected_target_rules(action: AdminAction) -> tuple[PrimaryTargetRule, ...]:
     display_rule = ACTION_DISPLAY_RULES.get(action.action_type)
     if display_rule is None:
         return tuple(
-            PrimaryTargetRule(
-                field_name,
-                (
-                    TARGET_DISPLAY_RULES[field_name].fallback_type_label
-                    if field_name in TARGET_DISPLAY_RULES
-                    else ID_ONLY_TARGET_TYPE_LABELS[field_name]
-                ),
-            )
-            for field_name in (*TARGET_DISPLAY_RULES, *ID_ONLY_TARGET_TYPE_LABELS)
+            PrimaryTargetRule(field_name, target_display_rule.fallback_type_label)
+            for field_name, target_display_rule in TARGET_DISPLAY_RULES.items()
         )
     return display_rule.primary_targets
 
@@ -1069,8 +1100,6 @@ def collect_primary_target_ids(
         field_name: set() for field_name in TARGET_DISPLAY_RULES
     }
     for action in actions:
-        if action.action_type in SENSITIVE_FINANCIAL_READ_TARGETS:
-            continue
         for target_rule in selected_target_rules(action):
             target_id = getattr(action, target_rule.field_name, None)
             if target_id is not None:
@@ -1108,6 +1137,37 @@ def load_target_records(
     return load_records_by_field(db, collect_primary_target_ids(actions))
 
 
+def sensitive_read_destination(
+    action_type: str,
+    field_name: str,
+    target_id: uuid.UUID,
+) -> str | None:
+    if action_type.startswith("read_admin_money_"):
+        destination_part = {
+            TARGET_FINANCIAL_OUTCOME_ID: "financial-outcomes",
+            TARGET_USER_ID: "users",
+            TARGET_MONEY_ISSUE_ID: "issues",
+            TARGET_GAME_CREDIT_ID: "credits",
+            TARGET_PAYMENT_ID: "payments",
+            TARGET_REFUND_ID: "refunds",
+        }.get(field_name)
+        if destination_part is None:
+            return None
+        return f"/admin/money/{destination_part}/{target_id}"
+    if field_name in (TARGET_PAYMENT_ID, TARGET_REFUND_ID, TARGET_GAME_CREDIT_ID):
+        destination_part = {
+            TARGET_PAYMENT_ID: "payments",
+            TARGET_REFUND_ID: "refunds",
+            TARGET_GAME_CREDIT_ID: "credits",
+        }[field_name]
+        return f"/admin/money/{destination_part}/{target_id}"
+    if field_name == TARGET_GAME_ID:
+        if action_type.startswith("read_admin_official_game_"):
+            return f"/admin/official-games/{target_id}"
+        return f"/admin/community-games/{target_id}"
+    return None
+
+
 def build_target_summary(
     action: AdminAction,
     target_rule: PrimaryTargetRule,
@@ -1116,57 +1176,6 @@ def build_target_summary(
     target_id = getattr(action, target_rule.field_name, None)
     if target_id is None:
         return None
-
-    if action.action_type in SENSITIVE_FINANCIAL_READ_TARGETS:
-        type_label = target_rule.fallback_type_label
-        destination_path = None
-        if action.action_type.startswith("read_admin_money_"):
-            destination_by_field = {
-                TARGET_FINANCIAL_OUTCOME_ID: "financial-outcomes",
-                TARGET_USER_ID: "users",
-                TARGET_MONEY_ISSUE_ID: "issues",
-                TARGET_GAME_CREDIT_ID: "credits",
-                TARGET_PAYMENT_ID: "payments",
-                TARGET_REFUND_ID: "refunds",
-            }
-            destination_part = destination_by_field.get(target_rule.field_name)
-            if destination_part is not None:
-                destination_path = f"/admin/money/{destination_part}/{target_id}"
-        elif target_rule.field_name in (
-            TARGET_PAYMENT_ID,
-            TARGET_REFUND_ID,
-            TARGET_GAME_CREDIT_ID,
-        ):
-            destination_part = {
-                TARGET_PAYMENT_ID: "payments",
-                TARGET_REFUND_ID: "refunds",
-                TARGET_GAME_CREDIT_ID: "credits",
-            }[target_rule.field_name]
-            destination_path = f"/admin/money/{destination_part}/{target_id}"
-        elif target_rule.field_name == TARGET_GAME_ID:
-            if action.action_type.startswith("read_admin_official_game_"):
-                destination_path = f"/admin/official-games/{target_id}"
-            else:
-                destination_path = f"/admin/community-games/{target_id}"
-        return AdminActionLogTargetSummaryRead(
-            target_field=target_rule.field_name,
-            target_type=type_key_from_label(type_label),
-            target_type_label=type_label,
-            target_id=target_id,
-            label=full_id_label(type_label, target_id),
-            destination_path=destination_path,
-        )
-
-    id_only_type_label = ID_ONLY_TARGET_TYPE_LABELS.get(target_rule.field_name)
-    if id_only_type_label is not None:
-        return AdminActionLogTargetSummaryRead(
-            target_field=target_rule.field_name,
-            target_type=type_key_from_label(id_only_type_label),
-            target_type_label=id_only_type_label,
-            target_id=target_id,
-            label=full_id_label(id_only_type_label, target_id),
-            destination_path=None,
-        )
 
     display_rule = TARGET_DISPLAY_RULES.get(target_rule.field_name)
     if display_rule is None:
@@ -1194,13 +1203,22 @@ def build_target_summary(
         if display_rule.type_label_builder is not None
         else target_rule.fallback_type_label
     )
+    destination_path = (
+        sensitive_read_destination(
+            action.action_type,
+            target_rule.field_name,
+            target_id,
+        )
+        if action.action_type in SENSITIVE_FINANCIAL_READ_TARGETS
+        else display_rule.destination_builder(record)
+    )
     return AdminActionLogTargetSummaryRead(
         target_field=target_rule.field_name,
         target_type=type_key_from_label(type_label),
         target_type_label=type_label,
         target_id=target_id,
         label=display_rule.label_builder(record),
-        destination_path=display_rule.destination_builder(record),
+        destination_path=destination_path,
     )
 
 
@@ -1214,6 +1232,21 @@ def primary_target_summary(
             return summary
 
     return None
+
+
+def get_admin_action_log_entry_or_404(
+    db: Session,
+    admin_action_id: uuid.UUID,
+    *,
+    viewer_user: User,
+) -> AdminAction:
+    admin_action = get_admin_action_for_viewer_or_404(db, admin_action_id, viewer_user)
+    if admin_action.outcome not in ADMIN_ACTION_LOG_OUTCOMES:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Admin action not found.",
+        )
+    return admin_action
 
 
 def serialize_admin_action_detail_read(
@@ -1288,7 +1321,8 @@ def list_admin_action_log(
     cursor: str | None = None,
 ) -> AdminActionLogListRead:
     require_active_admin_user(viewer_user)
-    filters, context_hash, _normalized_action_type = build_admin_action_log_filters(
+    filters, cursor_context = build_admin_action_log_filters(
+        viewer_user_id=viewer_user.id,
         admin_user_id=admin_user_id,
         action_type=action_type,
         target_game_id=target_game_id,
@@ -1297,7 +1331,7 @@ def list_admin_action_log(
     cursor_filter = build_cursor_filter(
         decode_admin_action_log_cursor(
             cursor,
-            expected_context_hash=context_hash,
+            context=cursor_context,
         )
     )
     if cursor_filter is not None:
@@ -1326,7 +1360,7 @@ def list_admin_action_log(
     next_cursor = (
         encode_admin_action_log_cursor(
             page_actions[-1],
-            context_hash=context_hash,
+            context=cursor_context,
         )
         if has_more and page_actions
         else None
@@ -1347,4 +1381,49 @@ def list_admin_action_log(
         limit=query_limit,
         next_cursor=next_cursor,
         has_more=has_more,
+    )
+
+
+def search_admin_action_log_admins(
+    db: Session,
+    *,
+    viewer_user: User,
+    query: str | None,
+) -> AdminActionLogAdminListRead:
+    """Find current and former administrators with actions in the log."""
+    require_active_admin_user(viewer_user)
+    normalized_query = " ".join((query or "").lower().split())
+    if len(normalized_query) < ADMIN_ACTION_LOG_ADMIN_SEARCH_MIN_LENGTH:
+        return AdminActionLogAdminListRead(admins=[])
+    # Every word must match, however short, so "Jo Wu" finds Jo Wu.
+    terms = normalized_query.split()[:USER_LOOKUP_MAX_TERMS]
+
+    recorded_admin_ids = select(AdminAction.admin_user_id).where(
+        AdminAction.outcome.in_(ADMIN_ACTION_LOG_OUTCOMES)
+    )
+    admins = db.scalars(
+        select(User)
+        .where(
+            User.deleted_at.is_(None),
+            User.id.in_(recorded_admin_ids),
+            *(user_lookup_condition(term) for term in terms),
+        )
+        .order_by(
+            func.lower(User.first_name),
+            func.lower(User.last_name),
+            func.lower(User.email),
+            User.id,
+        )
+        .limit(ADMIN_ACTION_LOG_ADMIN_SEARCH_LIMIT)
+    ).all()
+    return AdminActionLogAdminListRead(
+        admins=[
+            AdminActionLogAdminRead(
+                id=admin.id,
+                label=admin_label(admin, fallback_admin_id=admin.id),
+                email=admin.email,
+                is_former=admin.role != "admin",
+            )
+            for admin in admins
+        ]
     )
