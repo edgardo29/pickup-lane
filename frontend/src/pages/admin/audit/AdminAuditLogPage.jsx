@@ -15,11 +15,10 @@ import AdminWorkspaceLayout from '../shared/AdminWorkspaceLayout.jsx'
 import {
   getAdminAction,
   listAdminActionLog,
-  listAdminLookupUsers,
+  searchAdminActionLogAdmins,
 } from '../shared/adminApi.js'
 
 const ADMIN_SEARCH_DEBOUNCE_MS = 300
-const ADMIN_SEARCH_LIMIT = 10
 const ADMIN_SEARCH_MIN_LENGTH = 3
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
@@ -66,22 +65,14 @@ function shouldApplyAdminActionResponse({
   return !signal?.aborted && activeRequestId === requestId
 }
 
-function adminDisplayName(user) {
-  if (!user) {
-    return ''
-  }
-
-  return user.display_name || user.email || user.id
+// The email is left out when it already stands in for a missing name.
+function adminSecondaryText(admin) {
+  const email = admin.email !== admin.label ? admin.email : null
+  return [email, admin.is_former && 'Former admin'].filter(Boolean).join(' · ')
 }
 
-function actionLabelForDetail(action, logAction, actionTypeOptions) {
-  if (logAction?.action_label) {
-    return logAction.action_label
-  }
-
-  return actionTypeOptions.find((option) => option.action_type === action?.action_type)?.label
-    || action?.action_type
-    || 'Admin action'
+function actionLabelForDetail(action, logAction) {
+  return logAction?.action_label || action?.action_label || 'Admin action'
 }
 
 function AdminActionLogLoading() {
@@ -103,11 +94,13 @@ function AdminActionLogLoading() {
 }
 
 function AdminActionLogAdminToken({ admin, onClear }) {
+  const secondaryText = adminSecondaryText(admin)
+
   return (
     <div className="admin-audit-admin-token">
       <div>
-        <strong>{adminDisplayName(admin)}</strong>
-        <span>{admin.email || admin.id}</span>
+        <strong>{admin.label}</strong>
+        {secondaryText && <span>{secondaryText}</span>}
       </div>
       <button aria-label="Clear selected admin" type="button" onClick={onClear}>
         <X aria-hidden="true" />
@@ -121,7 +114,7 @@ function AdminActionLogRow({ action, onSelect }) {
     <button
       className="admin-audit-row"
       type="button"
-      onClick={() => onSelect(action)}
+      onClick={(event) => onSelect(action, event.currentTarget)}
     >
       <span className="admin-audit-row__icon" aria-hidden="true">
         <FileText />
@@ -220,13 +213,37 @@ function AdminActionDetail({
 
 function AdminActionDetailModal({
   action,
-  actionTypeOptions,
   detailError,
   loadState,
   logAction,
   onClose,
 }) {
-  const title = actionLabelForDetail(action, logAction, actionTypeOptions)
+  const title = actionLabelForDetail(action, logAction)
+  const closeButtonRef = useRef(null)
+  const dialogRef = useRef(null)
+
+  useEffect(() => {
+    closeButtonRef.current?.focus()
+  }, [])
+
+  // Tab and Shift+Tab move between the window's own controls only.
+  function keepFocusInside(event) {
+    if (event.key !== 'Tab') {
+      return
+    }
+    // Page order, whatever order a selector list returns them in.
+    const controls = [...dialogRef.current.querySelectorAll('*')]
+      .filter((element) => element.matches('a[href], button:not(:disabled)'))
+    const first = controls[0]
+    const last = controls.at(-1)
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
 
   useEffect(() => {
     function handleKeyDown(event) {
@@ -249,8 +266,10 @@ function AdminActionDetailModal({
         aria-labelledby="admin-action-detail-title"
         aria-modal="true"
         className="admin-audit-modal"
+        ref={dialogRef}
         role="dialog"
         onClick={(event) => event.stopPropagation()}
+        onKeyDown={keepFocusInside}
       >
         <header className="admin-audit-modal__header">
           <div className="admin-audit-modal__title">
@@ -259,7 +278,12 @@ function AdminActionDetailModal({
             </span>
             <h2 id="admin-action-detail-title">{title}</h2>
           </div>
-          <button aria-label="Close action detail" type="button" onClick={onClose}>
+          <button
+            aria-label="Close action detail"
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+          >
             <X aria-hidden="true" />
           </button>
         </header>
@@ -302,6 +326,7 @@ function AdminAuditLogPage() {
   const adminSearchRequestRef = useRef({ controller: null, id: 0 })
   const collectionRequestRef = useRef({ controller: null, id: 0 })
   const detailRequestRef = useRef({ controller: null, id: 0 })
+  const openedRowRef = useRef(null)
 
   useEffect(() => (
     () => {
@@ -320,15 +345,12 @@ function AdminAuditLogPage() {
     const { controller, requestId } = beginAdminActionRequest(adminSearchRequestRef)
     const timeoutId = window.setTimeout(() => {
       setAdminSearchState('loading')
-      listAdminLookupUsers({
-        accountStatus: 'active',
+      searchAdminActionLogAdmins({
         firebaseUser: currentUser,
-        limit: ADMIN_SEARCH_LIMIT,
         query: normalizedQuery,
-        role: 'admin',
         signal: controller.signal,
       })
-        .then((users) => {
+        .then((response) => {
           if (!shouldApplyAdminActionResponse({
             activeRequestId: adminSearchRequestRef.current.id,
             requestId,
@@ -336,7 +358,7 @@ function AdminAuditLogPage() {
           })) {
             return
           }
-          setAdminOptions(users)
+          setAdminOptions(response.admins ?? [])
           setAdminSearchState('ready')
         })
         .catch((error) => {
@@ -551,7 +573,7 @@ function AdminAuditLogPage() {
   function handleSelectedAdminChange(admin) {
     setSelectedAdmin(admin)
     setSelectedAdminId(admin.id)
-    setAdminQuery(adminDisplayName(admin))
+    setAdminQuery(admin.label)
     setAdminOptions([])
     setAdminSearchState('idle')
   }
@@ -565,7 +587,8 @@ function AdminAuditLogPage() {
     setSelectedAdminId('')
   }
 
-  function handleSelectAction(action) {
+  function handleSelectAction(action, rowElement) {
+    openedRowRef.current = rowElement
     setSelectedLogAction(action)
     setSelectedActionId(action.id)
   }
@@ -577,6 +600,8 @@ function AdminAuditLogPage() {
     setSelectedAction(null)
     setSelectedActionId(null)
     setSelectedLogAction(null)
+    openedRowRef.current?.focus()
+    openedRowRef.current = null
   }
 
   const shouldShowAdminMenu = (
@@ -610,7 +635,7 @@ function AdminAuditLogPage() {
 
           <div className="admin-audit-filters">
             <div className="admin-audit-admin-search">
-              <span>Admin</span>
+              <label htmlFor="admin-audit-admin-search-input">Admin</label>
               <div className="admin-audit-admin-search__field">
                 {selectedAdmin ? (
                   <AdminActionLogAdminToken
@@ -621,6 +646,7 @@ function AdminAuditLogPage() {
                   <>
                     <input
                       autoComplete="off"
+                      id="admin-audit-admin-search-input"
                       placeholder="Search staff by name or email"
                       value={adminQuery}
                       onChange={(event) => handleAdminQueryChange(event.target.value)}
@@ -634,18 +660,22 @@ function AdminAuditLogPage() {
                         {adminSearchState === 'ready' && adminOptions.length === 0 && (
                           <p>No matching admins found.</p>
                         )}
-                        {adminSearchState === 'ready' && adminOptions.map((admin) => (
-                          <button
-                            key={admin.id}
-                            type="button"
-                            onClick={() => handleSelectedAdminChange(admin)}
-                          >
-                            <span>
-                              <strong>{adminDisplayName(admin)}</strong>
-                              <small>{admin.email || admin.id}</small>
-                            </span>
-                          </button>
-                        ))}
+                        {adminSearchState === 'ready' && adminOptions.map((admin) => {
+                          const secondaryText = adminSecondaryText(admin)
+
+                          return (
+                            <button
+                              key={admin.id}
+                              type="button"
+                              onClick={() => handleSelectedAdminChange(admin)}
+                            >
+                              <span>
+                                <strong>{admin.label}</strong>
+                                {secondaryText && <small>{secondaryText}</small>}
+                              </span>
+                            </button>
+                          )
+                        })}
                       </div>
                     )}
                   </>
@@ -687,15 +717,13 @@ function AdminAuditLogPage() {
 
           {listLoadState === 'ready' && actions.length > 0 && (
             <>
-              <div className="admin-audit-list">
+              <ul aria-label="Admin actions" className="admin-audit-list">
                 {actions.map((action) => (
-                  <AdminActionLogRow
-                    action={action}
-                    key={action.id}
-                    onSelect={handleSelectAction}
-                  />
+                  <li className="admin-audit-list__item" key={action.id}>
+                    <AdminActionLogRow action={action} onSelect={handleSelectAction} />
+                  </li>
                 ))}
-              </div>
+              </ul>
 
               {nextCursor && (
                 <div className="admin-audit-load-more">
@@ -705,7 +733,7 @@ function AdminAuditLogPage() {
                     type="button"
                     onClick={loadMoreActions}
                   >
-                    {isLoadingMore ? 'Loading...' : 'Load more'}
+                    {isLoadingMore ? 'Loading...' : 'Load More'}
                   </button>
                 </div>
               )}
@@ -717,7 +745,6 @@ function AdminAuditLogPage() {
       {shouldShowDetailModal && (
         <AdminActionDetailModal
           action={selectedAction}
-          actionTypeOptions={actionTypeOptions}
           detailError={detailError}
           loadState={detailLoadState}
           logAction={selectedLogAction}

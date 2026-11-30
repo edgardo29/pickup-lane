@@ -22,6 +22,11 @@ FILE_REF_PREFIX = "#/$defs/"
 
 # The backend endpoints each frontend page's tests fake.
 PAGE_ENDPOINTS = {
+    "admin_action_log": [
+        "GET /admin/actions/log",
+        "GET /admin/actions/admins",
+        "GET /admin/actions/{admin_action_id}",
+    ],
     "admin_sign_in": [
         "GET /admin/me",
         "GET /auth/me",

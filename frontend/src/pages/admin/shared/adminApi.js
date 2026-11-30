@@ -1034,6 +1034,19 @@ export async function listAdminActionLog({
   })
 }
 
+export async function searchAdminActionLogAdmins({
+  firebaseUser,
+  query = '',
+  signal,
+} = {}) {
+  const searchParams = new URLSearchParams({ query: query.trim() })
+
+  return apiRequest(`/admin/actions/admins?${searchParams.toString()}`, {
+    headers: await getAdminHeaders(firebaseUser),
+    signal,
+  })
+}
+
 export async function listAdminOfficialGameActivity({
   firebaseUser,
   gameId,

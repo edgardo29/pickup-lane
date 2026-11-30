@@ -155,3 +155,14 @@ class AdminActionLogListRead(BaseModel):
     limit: int = 50
     next_cursor: str | None = None
     has_more: bool = False
+
+
+class AdminActionLogAdminRead(BaseModel):
+    id: UUID
+    label: str
+    email: str | None = None
+    is_former: bool
+
+
+class AdminActionLogAdminListRead(BaseModel):
+    admins: list[AdminActionLogAdminRead]

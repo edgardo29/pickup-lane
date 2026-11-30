@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from backend.models import (
+    AdminAction,
     Booking,
     CommunityGameDetail,
     Game,
@@ -29,6 +30,12 @@ from backend.models import (
     User,
     UserPaymentMethod,
     Venue,
+)
+from backend.services.admin_action_policy import ADMIN_ACTION_TARGET_FIELDS
+from backend.services.admin_action_service import (
+    build_admin_action_instance,
+    get_policy_or_400,
+    validate_target_policy,
 )
 from backend.services.notification_event_service import (
     build_app_notification_fields,
@@ -448,6 +455,47 @@ def make_platform_notice(
     if recipient is not None:
         _save(db, PlatformNoticeRecipient(notice_id=notice.id, user_id=recipient.id))
     return notice
+
+
+def make_admin_action(
+    db: Session,
+    *,
+    admin: User,
+    action_type: str = "cancel_game",
+    outcome: str = "succeeded",
+    created_at: datetime | None = None,
+    reason: str | None = "Staff review.",
+    **targets: uuid.UUID | None,
+) -> AdminAction:
+    """Record a staff action the way the app's audit recorder builds it.
+
+    The action's policy checks its targets and reason. Saved actions can never
+    be changed, so the time is set here, when the action is created.
+    """
+    unknown_targets = set(targets) - set(ADMIN_ACTION_TARGET_FIELDS)
+    if unknown_targets:
+        raise ValueError(f"Unknown admin action target(s): {sorted(unknown_targets)}")
+    policy = get_policy_or_400(action_type)
+    action_data = {
+        "action_type": action_type,
+        "reason": reason,
+        "metadata": None,
+        "idempotency_key": None,
+        **{
+            field_name: targets.get(field_name)
+            for field_name in ADMIN_ACTION_TARGET_FIELDS
+        },
+    }
+    validate_target_policy(policy, action_data, client_targets_only=False)
+    action = build_admin_action_instance(
+        admin_user_id=admin.id,
+        policy=policy,
+        action_data=action_data,
+        outcome=outcome,
+        correlation_id=uuid.uuid4(),
+    )
+    action.created_at = created_at or _now()
+    return _save(db, action)
 
 
 def production_settings_env(**overrides: str | None) -> dict[str, str]:

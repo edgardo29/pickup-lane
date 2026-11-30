@@ -49,7 +49,9 @@ The log contains successful admin actions that were recorded. It includes
 changes such as cancellations, refunds, suspensions, administrator access
 changes, deletion-failure resolutions, and notice publication, and recorded
 sensitive views such as opening review cases, money
-records, and revealed chat messages. Rejected or failed attempts are not shown.
+records, and revealed chat messages. An action that was carried out and is
+still waiting for Stripe to finish, such as a staff refund retry, is shown.
+Rejected or failed attempts are not shown.
 
 ### 4.2. Sensitive Views Are Recorded First
 
@@ -62,7 +64,11 @@ reference this section.
 
 The log shows readable names instead of raw identifiers, technical keys, or raw
 data. A former administrator remains identifiable in the filter and action
-history without regaining administrative access. When the affected record no longer exists, the row still appears with a
+history without regaining administrative access. A former administrator is one
+whose administrator access was removed. When an administrator's account is
+deleted, its personal details are removed (see User Detail, Section 4.8): its
+actions remain in the log under "Deleted User", and it cannot be found in the
+Admin filter. When the affected record no longer exists, the row still appears with a
 fallback label of the record type and its identifier.
 
 ### 4.4. No Date Filter or Totals
@@ -107,6 +113,8 @@ These scenarios are for future verification; none are marked complete.
 | 18 | ☐ | Inspect rows and detail. | No raw identifiers, technical keys, or raw data are shown as primary content. |
 | 19 | ☐ | Search for and select a former administrator with recorded actions. | The former administrator is labeled as former, their actions can be isolated, and the filter does not restore admin access. |
 | 20 | ☐ | Grant or revoke administrator access, or resolve a deletion-failure issue, from User Detail. | Each completed action appears with its actor, affected account, decision or access change, reason where required, and time; rejected attempts do not appear as successful changes. |
+| 21 | ☐ | View an action that was carried out and is still waiting for Stripe to finish, such as a staff refund retry. | The action appears in the list and opens in detail. |
+| 22 | ☐ | View an action by an administrator whose account was later deleted, then search for that administrator. | The action remains with the admin shown as "Deleted User"; the account is not found in the Admin search. |
 
 ## 6. Open Items to Resolve
 

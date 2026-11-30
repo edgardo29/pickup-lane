@@ -108,7 +108,7 @@
   gap: 6px;
 }
 
-.admin-audit-admin-search > span,
+.admin-audit-admin-search > label,
 .admin-audit-action-filter > span {
   color: var(--pl-text-secondary);
   font-size: 0.78rem;
@@ -362,7 +362,14 @@
 
 .admin-audit-loading,
 .admin-audit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: grid;
+}
+
+.admin-audit-list__item {
+  min-width: 0;
 }
 
 .admin-audit-loading__row {
@@ -391,7 +398,7 @@
   transition: background-color 140ms ease;
 }
 
-.admin-audit-row:last-child {
+.admin-audit-list__item:last-child .admin-audit-row {
   border-bottom: 0;
 }
 
