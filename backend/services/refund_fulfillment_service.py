@@ -14,6 +14,7 @@ from backend.models import (
     Booking,
     DurableJob,
     Game,
+    GameCredit,
     GameCreditUsage,
     HostPublishFee,
     MoneyIssue,
@@ -30,6 +31,9 @@ from backend.services.admin_money_issue_service import (
     append_money_issue_event,
     refund_issue_action_under_publish_fee_policy,
     stage_refund_money_issue,
+)
+from backend.services.booking_paid_value_service import (
+    PLAYER_CANCELLATION_CREDIT_REASON,
 )
 from backend.services.durable_job_service import (
     ConflictingIdempotencyKeyError,
@@ -292,7 +296,9 @@ def _booking_history_attribution(
     return "scheduled_job", None
 
 
-def _booking_credit_component(db: Session, booking_id: uuid.UUID) -> str:
+def _booking_credit_component(
+    db: Session, booking_id: uuid.UUID, refund: Refund
+) -> str:
     statuses = set(
         db.scalars(
             select(GameCreditUsage.usage_status).where(
@@ -301,6 +307,23 @@ def _booking_credit_component(db: Session, booking_id: uuid.UUID) -> str:
             )
         ).all()
     )
+    # A player who cancelled places chose a refund but got the credit-paid part
+    # back as game credit; that refund's notice keeps saying so (Game Details,
+    # Section 4.3). Other refunds did not add that credit.
+    credit_added = (
+        refund.origin_workflow == "player_cancellation"
+        and db.scalar(
+            select(GameCredit.id)
+            .where(
+                GameCredit.source_booking_id == booking_id,
+                GameCredit.credit_reason == PLAYER_CANCELLATION_CREDIT_REASON,
+            )
+            .limit(1)
+        )
+        is not None
+    )
+    if credit_added:
+        return "mixed" if statuses else "added"
     if statuses == {"released", "restored"}:
         return "mixed"
     if "released" in statuses:
@@ -427,7 +450,7 @@ def _sync_dependents(
                     refund_notice_context_for,
                 )
 
-                credit_component = _booking_credit_component(db, booking.id)
+                credit_component = _booking_credit_component(db, booking.id, refund)
                 create_or_reopen_booking_refunded_notification(
                     db,
                     db_game=game,

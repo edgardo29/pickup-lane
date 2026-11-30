@@ -13,15 +13,16 @@ Game Details lets visitors review one official or community game before joining.
 ### 3.1. Review the Game
 
 - Show the game title, official/community status, gallery, date and time, duration, format, player group, skill level, environment, price, and roster summary.
-- Show optional description, host rules, community host payment instructions when available, game terms, venue address, parking note, map action, and sharing action.
+- Show optional description, host rules, community host payment methods when available, game terms, venue address, parking note, map action, and sharing action.
 - Signed-in visitors can open the player list. Signed-out visitors are prompted to create an account or sign in for the list and chat.
 
 ### 3.2. Join or Manage Attendance
 
 - A visitor can start joining from this page; a signed-out visitor goes to account creation and an incomplete account goes to Finish Profile before checkout.
 - A confirmed player sees **Joined** and can use **Edit Attendance** to leave, remove guests, or start add-guest checkout. A waitlisted player sees **Waitlisted** and can leave the waitlist.
+- A player leaving a paid official game, or removing guests from it, at least 24 hours before start chooses a refund to the original payment method or game credit for the places given up.
 - A player whose official-game details changed can review the changes and, if they no longer work, request removal with an original-method refund or game-credit choice. The booking stays confirmed until the request and removal are processed.
-- A community host sees **Hosting**, **Edit Game**, **Manage Guests**, **Cancel Game**, and **Share Game** as applicable. Official game cancellation for staff opens the official game admin workflow.
+- A community host sees **Hosting**, **Edit Game**, **Manage Guests**, **Cancel Game**, and **Share Game** as applicable. For staff, **Cancel Game** opens the game's admin workflow: [Official Game Manage](../admin/F30-official-game-manage-spec.md#44-cancellation) for an official game and [Community Game Detail](../admin/F33-community-game-detail-spec.md#44-cancellation-and-money) for a community game.
 - A paused community game shows **Joining Temporarily Paused**. New Join and Add Guest actions are unavailable, while existing participants can view their booking and leave. Resuming joining restores eligible participation actions.
 
 ### 3.3. Coordinate and Share
@@ -42,7 +43,9 @@ Joining, waitlisting, attendance changes, guest changes, promotion, and requests
 
 ### 4.3. Host and Player Changes
 
-Community hosts can edit or cancel an active published game only before start. Host guest changes can continue until the roster window closes and cannot exceed the host guest limit or open capacity. Confirmed players use attendance controls; added guests pass through checkout, while removing guests or leaving follows the applicable cancellation terms. A player for whom changed official-game details no longer work may request removal and choose an original-method refund or game credit, including after the usual cutoff. The request alone does not end the booking or return value; [Edit Official Game](../admin/F31-edit-official-game-spec.md#47-player-notice-and-withdrawal) owns the change rule, and [Official Game Manage](../admin/F30-official-game-manage-spec.md#43-removing-players) owns staff processing.
+Community hosts can edit or cancel an active published game only before start. Game Details cancels a game only for its community host; staff cancel from the admin workflows, which require recent identity confirmation and, for community games, a publish-fee outcome. Host guest changes can continue until the roster window closes and cannot exceed the host guest limit or open capacity. Confirmed players use attendance controls; added guests pass through checkout, while removing guests or leaving follows the applicable cancellation terms. A player for whom changed official-game details no longer work may request removal and choose an original-method refund or game credit, including after the usual cutoff. The request alone does not end the booking or return value; [Edit Official Game](../admin/F31-edit-official-game-spec.md#47-player-notice-and-withdrawal) owns the change rule, and [Official Game Manage](../admin/F30-official-game-manage-spec.md#43-removing-players) owns staff processing.
+
+When a confirmed player leaves a paid official game, or removes guests from the booking, at least 24 hours before start, the player chooses how the value of the cancelled places comes back: a refund to the original payment method or game credit. The value is each cancelled place's booked price, limited to what the player paid for the booking and has not already received back. With a refund, the card-paid part is refunded through Stripe and any part paid with game credit comes back as game credit; with game credit, the whole value comes back as game credit. Cancelling within 24 hours of start returns no value and offers no choice. A refund that cannot be completed creates a [Money Issue](../admin/F50-money-issues-spec.md) for staff follow-up and is not shown as refunded; the cancellation itself stands. After the cancellation, the page states what is coming back. Game credit returned this way also arrives as an Inbox notice; a refund's notice arrives when Stripe completes it. Community games and free official games take no in-app payment, so leaving them offers no choice; see the [Cancellation & Refunds Policy](F04-cancellation-refunds-policy-spec.md).
 
 ### 4.4. Status and Failure States
 
@@ -73,7 +76,7 @@ These scenarios are for future verification; none are marked complete.
 | # | Done | Scenario | Expected result |
 |---:|:---:|---|---|
 | 1 | ☐ | Open a visible official and community game signed out. | Each shows its game facts, gallery or fallback, venue information, price, terms, and available join action without requiring sign-in. |
-| 2 | ☐ | Open a game with optional host notes, rules, parking, or payment information. | Available information appears in the appropriate section; absent optional content does not leave empty sections. Community payment instructions appear only when allowed and visible. |
+| 2 | ☐ | Open a game with optional host notes, rules, parking, or payment information. | Available information appears in the appropriate section; absent optional content does not leave empty sections. Community host payment methods appear only when allowed and visible. |
 | 3 | ☐ | Open the player list and chat as different viewers. | Signed-in viewers can inspect the player list; only the host and confirmed players can open chat; signed-out and waitlisted viewers cannot. |
 | 4 | ☐ | Choose Join Game as a guest, an incomplete account, and a complete account. | The guest goes to account creation with the game return path, the incomplete user goes to Finish Profile, and the complete user opens checkout. |
 | 5 | ☐ | View a full game with waitlist enabled or disabled. | The enabled game offers Join Waitlist; the disabled game cannot confirm a new party without capacity. |
@@ -105,6 +108,12 @@ These scenarios are for future verification; none are marked complete.
 | 26 | ☐ | View an official-game edit without requesting removal. | The player's booking remains confirmed at its original paid price; no refund or game credit is issued solely because of the edit. |
 | 27 | ☐ | Open a free and a paid community game before joining. | Before the join action, each states that payment happens outside Pickup Lane with the organizer and that disputes and refunds remain between the player and the original organizer; Pickup Lane does not promise a refund. |
 | 28 | ☐ | Open a community game after staff removed its suspended host, as a registered player. | The game shows **Cancelled** without joining or chat actions; the player's cancellation notice states that payment disputes and refunds remain with the original organizer. |
+| 29 | ☐ | Choose Cancel Game as staff on an official and a community game, or send a Game Details cancellation for either directly as staff. | Each opens its admin workflow; a direct Game Details cancellation by staff who do not host the game is rejected and the game is unchanged. |
+| 30 | ☐ | Leave a paid official game at least 24 hours before start, once choosing a refund and once choosing game credit. | The refund choice refunds the card-paid amount to the original payment method and returns any game credit used as game credit; the credit choice returns the whole paid amount as game credit; either way the player leaves the roster. |
+| 31 | ☐ | Remove a guest from a paid official booking at least 24 hours before start. | The guest's booked price comes back under the chosen refund or game credit, never more than the player paid and has not already received back; the rest of the booking stays confirmed. |
+| 32 | ☐ | Leave, or remove guests from, a paid official game within 24 hours of start. | No choice is offered and no refund or game credit is issued. |
+| 33 | ☐ | Leave a paid official game choosing a refund that cannot be completed. | The player still leaves, a Money Issue is created, and the booking is not shown as refunded. |
+| 34 | ☐ | Leave a paid official game, or remove a guest, at least 24 hours before start. | The page states the refund being processed or the game credit added; returned game credit also arrives as an Inbox notice. |
 
 ## 6. Open Items to Resolve
 

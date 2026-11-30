@@ -69,6 +69,7 @@ VALID_REFUND_ORIGIN_WORKFLOWS = {
     "pending_checkout_expiration",
     "pending_checkout_cancellation",
     "admin_game_update",
+    "player_cancellation",
 }
 VALID_PROVIDERS = {"stripe"}
 VALID_PROVIDER_REFUND_STATUSES = {

@@ -17,7 +17,6 @@ function GameDetailsOverlays({
   currentParticipant,
   currentUser,
   currentUserName,
-  game,
   hostGuestAddSlots,
   hostGuestMax,
   isAddingHostGuest,
@@ -28,6 +27,7 @@ function GameDetailsOverlays({
   isLeaveModalOpen,
   isLeaving,
   isPausedGame,
+  joinNotice,
   isPlayerListOpen,
   isSendingChatMessage,
   isUpdatingGuests,
@@ -46,6 +46,7 @@ function GameDetailsOverlays({
   onSendChatMessage,
   participantSummary,
   playerGuestMax,
+  requiresReturnChoice,
 }) {
   return (
     <>
@@ -76,6 +77,7 @@ function GameDetailsOverlays({
 
       {isHostGuestModalOpen && (
         <HostGuestModal
+          errorMessage={joinNotice}
           guestCount={currentGuestCount}
           guestMax={hostGuestMax}
           addableCount={hostGuestAddSlots}
@@ -88,7 +90,7 @@ function GameDetailsOverlays({
 
       {isCancelGameModalOpen && (
         <CancelGameModal
-          gameType={game.game_type}
+          errorMessage={joinNotice}
           isCancelling={isCancellingGame}
           onClose={onCloseCancelGameModal}
           onConfirm={onCancelGame}
@@ -101,6 +103,7 @@ function GameDetailsOverlays({
           canAddGuests={canAddBookingGuests}
           // A paused game accepts no guest changes until joining resumes.
           canRemoveGuests={!isPausedGame}
+          errorMessage={joinNotice}
           isLeaving={isLeaving}
           isUpdatingGuests={isUpdatingGuests}
           isWaitlisted={currentParticipant?.participant_status === 'waitlisted'}
@@ -110,6 +113,7 @@ function GameDetailsOverlays({
           onAddGuests={onAddBookingGuests}
           onConfirm={onLeaveGame}
           onRemoveGuests={onRemoveGuests}
+          requiresReturnChoice={requiresReturnChoice}
         />
       )}
     </>

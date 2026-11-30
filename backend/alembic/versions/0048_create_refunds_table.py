@@ -92,7 +92,7 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("currency = 'USD'", name="ck_refunds_currency"),
         sa.CheckConstraint(
-            "origin_workflow IN ('player_removal', 'official_game_cancellation', 'community_publish_fee_refund', 'direct_admin_refund', 'official_game_checkout', 'pending_checkout_expiration', 'pending_checkout_cancellation', 'admin_game_update')",
+            "origin_workflow IN ('player_removal', 'official_game_cancellation', 'community_publish_fee_refund', 'direct_admin_refund', 'official_game_checkout', 'pending_checkout_expiration', 'pending_checkout_cancellation', 'admin_game_update', 'player_cancellation')",
             name="ck_refunds_origin_workflow",
         ),
         sa.CheckConstraint("provider IN ('stripe')", name="ck_refunds_provider"),

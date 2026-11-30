@@ -42,9 +42,10 @@ export function useGameDetailsShareAction({
     try {
       setShareCopied(false)
 
+      // The device's share sheet does its own confirming; only a copied link
+      // shows "Copied".
       if (navigator.share) {
         await navigator.share(shareData)
-        showShareCopied()
         return
       }
 

@@ -3,6 +3,7 @@ import { UsersRound } from 'lucide-react'
 
 export function HostGuestModal({
   addableCount,
+  errorMessage = '',
   guestCount,
   guestMax,
   isAdding,
@@ -84,6 +85,9 @@ export function HostGuestModal({
           </p>
         )}
 
+        {errorMessage && (
+          <p className="details-dialog-error" role="alert">{errorMessage}</p>
+        )}
         <div className="details-confirm-modal__actions">
           <button
             type="button"

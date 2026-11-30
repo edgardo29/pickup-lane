@@ -627,6 +627,11 @@
           "title": "Venue Name Snapshot",
           "type": "string"
         },
+        "viewer_leaving_returns_money": {
+          "default": false,
+          "title": "Viewer Leaving Returns Money",
+          "type": "boolean"
+        },
         "waitlist_enabled": {
           "title": "Waitlist Enabled",
           "type": "boolean"

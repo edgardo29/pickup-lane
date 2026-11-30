@@ -35,10 +35,11 @@ def booking_refunded_aggregation_key(game_id: uuid.UUID, booking_id: uuid.UUID) 
     return f"game:{game_id}:booking:{booking_id}:booking_refunded"
 
 
-CreditReturnComponent = Literal["none", "released", "restored", "mixed"]
+CreditReturnComponent = Literal["none", "released", "restored", "mixed", "added"]
 RefundNoticeContext = Literal[
     "game_cancellation",
     "player_removal",
+    "player_cancellation",
     "reservation_expired",
     "capacity_conflict",
     "generic_refund",
@@ -52,6 +53,8 @@ def refund_notice_context_for(
         return "game_cancellation"
     if refund is not None and refund.origin_workflow == "player_removal":
         return "player_removal"
+    if refund is not None and refund.origin_workflow == "player_cancellation":
+        return "player_cancellation"
     if compensation_reason in {"reservation_expired", "capacity_conflict"}:
         return compensation_reason
     if compensation_reason == "booking_cancelled":
@@ -67,16 +70,19 @@ def booking_refunded_copy(
     credit_component: CreditReturnComponent,
     notice_context: RefundNoticeContext,
 ) -> dict[str, str]:
-    if credit_component not in {"none", "released", "restored", "mixed"}:
+    if credit_component not in {"none", "released", "restored", "mixed", "added"}:
         raise ValueError("credit_component is not supported")
     credit_action = {
         "released": "released",
         "restored": "restored",
         "mixed": "returned to your available balance",
+        # New game credit, as when a player chooses credit for cancelled places.
+        "added": "added",
     }.get(credit_component)
     context_copy = {
         "game_cancellation": "for this canceled official game.",
         "player_removal": "after your booking was removed from this official game.",
+        "player_cancellation": "for the places you cancelled in this official game.",
         "reservation_expired": "after your reservation expired.",
         "capacity_conflict": "after the booking could not be fulfilled because capacity changed.",
         "generic_refund": "for this official-game booking.",

@@ -95,7 +95,7 @@ order, not required completion prerequisites.
     <tr>
       <td style="border: 1px solid #777; padding: 6px 10px; text-align: center;">F16</td>
       <td style="border: 1px solid #777; padding: 6px 10px;">Game Details</td>
-      <td style="border: 1px solid #777; padding: 6px 10px; text-align: center;">2026-11-17 (items left)</td>
+      <td style="border: 1px solid #777; padding: 6px 10px; text-align: center;">2026-11-29 (items left)</td>
     </tr>
     <tr>
       <td style="border: 1px solid #777; padding: 6px 10px; text-align: center;">F17</td>

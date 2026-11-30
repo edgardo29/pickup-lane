@@ -71,6 +71,9 @@ from backend.services.game_service import (
 from backend.services.game_service import (
     list_games as list_games_workflow,
 )
+from backend.services.player_cancellation_return_service import (
+    leaving_returns_value,
+)
 from backend.services.query_pagination import (
     DEFAULT_COLLECTION_LIMIT,
     MAX_COLLECTION_LIMIT,
@@ -111,7 +114,9 @@ def leave_game(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_verified_user_allowing_suspended),
 ) -> GameLeaveRead:
-    return leave_game_roster_workflow(db, game_id, current_user)
+    return leave_game_roster_workflow(
+        db, game_id, current_user, leave_request.relief_choice
+    )
 
 
 @router.post(
@@ -271,10 +276,16 @@ def get_game(
     current_user: User | None = Depends(get_optional_current_app_user),
 ) -> GameDetailRead:
     game = get_public_game_or_404(db, game_id, current_user)
-    if game.public_visibility_status == "hidden":
+    # A signed-in answer carries details for that viewer only.
+    if game.public_visibility_status == "hidden" or current_user is not None:
         response.headers["Cache-Control"] = "private, no-store"
+    now = datetime.now(UTC)
     detail = build_game_detail_read(game, current_user)
-    detail.roster_counts = build_game_roster_counts(db, game, now=datetime.now(UTC))
+    detail.roster_counts = build_game_roster_counts(db, game, now=now)
+    detail.viewer_leaving_returns_money = (
+        current_user is not None
+        and leaving_returns_value(db, game, current_user, now=now)
+    )
     return detail
 
 

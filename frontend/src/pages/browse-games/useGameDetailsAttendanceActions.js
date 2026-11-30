@@ -22,7 +22,7 @@ export function useGameDetailsAttendanceActions({
   setJoinNotice,
   setShareCopied,
 }) {
-  async function handleLeaveGame() {
+  async function handleLeaveGame(reliefChoice = '') {
     if (!game || !currentUser?.id || !firebaseUser || !currentParticipant) {
       setIsLeaveModalOpen(false)
       return
@@ -32,9 +32,10 @@ export function useGameDetailsAttendanceActions({
     setJoinNotice('')
 
     try {
-      await leaveGame(game.id, firebaseUser)
+      const result = await leaveGame(game.id, firebaseUser, reliefChoice)
       await refreshParticipants()
-      setJoinNotice('')
+      // The server says what happens next, such as a refund or game credit.
+      setJoinNotice(result?.message || '')
       setIsLeaveModalOpen(false)
     } catch (requestError) {
       setJoinNotice(
@@ -104,8 +105,9 @@ export function useGameDetailsAttendanceActions({
     setJoinNotice('')
 
     try {
-      await removeGameGuests(game.id, firebaseUser, removeCount)
+      const result = await removeGameGuests(game.id, firebaseUser, removeCount, options.reliefChoice)
       await refreshParticipants()
+      setJoinNotice(result?.message || '')
       setIsLeaveModalOpen(false)
       if (options.closeHostGuestModal) {
         setIsHostGuestModalOpen(false)

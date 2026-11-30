@@ -48,7 +48,8 @@ class Refund(Base):
                 "'player_removal', 'official_game_cancellation', "
                 "'community_publish_fee_refund', 'direct_admin_refund', "
                 "'official_game_checkout', 'pending_checkout_expiration', "
-                "'pending_checkout_cancellation', 'admin_game_update'"
+                "'pending_checkout_cancellation', 'admin_game_update', "
+                "'player_cancellation'"
                 ")"
             ),
             name="ck_refunds_origin_workflow",
