@@ -225,6 +225,14 @@ def _run_worker(
                 )
             return 0
 
+        from backend.services.need_a_sub_job_service import (
+            schedule_existing_sub_post_expiry,
+        )
+
+        with SessionLocal() as db:
+            schedule_existing_sub_post_expiry(db)
+            db.commit()
+
         runner = DurableJobRunner(
             session_factory=SessionLocal,
             registry=registry,

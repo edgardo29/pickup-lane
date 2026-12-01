@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from time import monotonic_ns
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -76,7 +76,9 @@ def ensure_aware(value: datetime) -> datetime:
 
 
 def sub_chat_closes_at(sub_post: SubPost) -> datetime:
-    return ensure_aware(sub_post.ends_at) + timedelta(hours=SUB_CHAT_ACCESS_GRACE_HOURS)
+    return ensure_aware(sub_post.ends_at).astimezone(UTC) + timedelta(
+        hours=SUB_CHAT_ACCESS_GRACE_HOURS
+    )
 
 
 def get_sub_post_chat_or_404(db: Session, chat_id: uuid.UUID) -> SubPostChat:
@@ -503,6 +505,7 @@ def get_latest_visible_sub_chat_messages(
     *,
     limit: int = MAX_SUB_CHAT_MESSAGES_PER_PAGE,
     before_created_at: datetime | None = None,
+    before_message_id: uuid.UUID | None = None,
 ) -> list[SubPostChatMessage]:
     page_limit = max(1, min(limit, MAX_SUB_CHAT_MESSAGES_PER_PAGE))
     statement = select(SubPostChatMessage).where(
@@ -510,7 +513,23 @@ def get_latest_visible_sub_chat_messages(
         SubPostChatMessage.visibility_status == VISIBLE_MESSAGE_STATUS,
     )
 
-    if before_created_at is not None:
+    if before_message_id is not None:
+        anchor = db.get(SubPostChatMessage, before_message_id)
+        if (
+            anchor is None
+            or anchor.chat_id != chat_id
+            or anchor.visibility_status != VISIBLE_MESSAGE_STATUS
+        ):
+            raise HTTPException(status_code=400, detail="Invalid message page anchor.")
+        if before_created_at is not None and ensure_aware(
+            before_created_at
+        ) != ensure_aware(anchor.created_at):
+            raise HTTPException(status_code=400, detail="Invalid message page anchor.")
+        statement = statement.where(
+            tuple_(SubPostChatMessage.created_at, SubPostChatMessage.id)
+            < (anchor.created_at, anchor.id)
+        )
+    elif before_created_at is not None:
         statement = statement.where(
             SubPostChatMessage.created_at < ensure_aware(before_created_at)
         )
@@ -974,7 +993,7 @@ def mark_sub_post_chat_read_workflow(
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc.orig),
+            detail=CHAT_MESSAGE_CONFLICT_DETAIL,
         ) from exc
 
     return SubPostChatReadStateReadSchema(
@@ -992,6 +1011,7 @@ def list_sub_post_chat_messages_workflow(
     current_user: User,
     *,
     before_created_at: datetime | None = None,
+    before_message_id: uuid.UUID | None = None,
     limit: int = 50,
 ) -> list[dict]:
     sub_post, db_chat = get_accessible_sub_post_chat_or_404(
@@ -1004,17 +1024,8 @@ def list_sub_post_chat_messages_workflow(
         db_chat.id,
         limit=limit,
         before_created_at=before_created_at,
+        before_message_id=before_message_id,
     )
-    if before_created_at is None:
-        mark_sub_chat_read(db, db_chat, current_user)
-        try:
-            db.commit()
-        except IntegrityError as exc:
-            db.rollback()
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=str(exc.orig),
-            ) from exc
     return [serialize_sub_chat_message(db, message, sub_post) for message in messages]
 
 

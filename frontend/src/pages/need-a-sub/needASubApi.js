@@ -77,11 +77,12 @@ export async function requestNeedASubSpot(firebaseUser, postId, positionId) {
 }
 
 export async function listNeedASubPostRequests(firebaseUser, postId) {
-  return authenticatedRequest(firebaseUser, `/need-a-sub/posts/${postId}/requests`)
+  return authenticatedRequest(firebaseUser, `/need-a-sub/posts/${postId}/requests?active_only=true&limit=50`)
 }
 
-export async function listMyNeedASubRequests(firebaseUser) {
-  return authenticatedRequest(firebaseUser, '/need-a-sub/my-requests')
+export async function listMyNeedASubRequests(firebaseUser, postId) {
+  const query = postId ? `?sub_post_id=${encodeURIComponent(postId)}` : ''
+  return authenticatedRequest(firebaseUser, `/need-a-sub/my-requests${query}`)
 }
 
 export async function acceptNeedASubRequest(firebaseUser, requestId) {
@@ -131,10 +132,11 @@ export async function ensureNeedASubChat(firebaseUser, postId) {
 export async function listNeedASubChatMessages(
   firebaseUser,
   postId,
-  { beforeCreatedAt = '', limit = 50 } = {},
+  { beforeCreatedAt = '', beforeMessageId = '', limit = 50 } = {},
 ) {
   const params = new URLSearchParams()
 
+  if (beforeMessageId) params.set('before_message_id', beforeMessageId)
   if (beforeCreatedAt) {
     params.set('before_created_at', beforeCreatedAt)
   }

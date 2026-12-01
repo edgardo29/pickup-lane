@@ -115,7 +115,7 @@ def build_sub_chat_message_action(
             "This Need a Sub chat is no longer available.",
         )
 
-    closes_at = ensure_aware_utc(sub_post.ends_at) + timedelta(
+    closes_at = ensure_aware_utc(sub_post.ends_at).astimezone(UTC) + timedelta(
         hours=SUB_CHAT_MESSAGE_ACTION_GRACE_HOURS
     )
     if datetime.now(UTC) > closes_at:
@@ -197,6 +197,12 @@ def build_notification_action(
         )
         if sub_post is None:
             return None
+
+        if sub_post.public_visibility_status != "visible":
+            return build_disabled_action_payload(
+                action_key,
+                "This Need a Sub post is no longer available.",
+            )
 
         if notification.notification_type == "sub_chat_message":
             return build_sub_chat_message_action(

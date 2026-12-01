@@ -1,3 +1,4 @@
+import { useAccessibleModal } from '../../hooks/useDismissibleModal.js'
 import { createPortal } from 'react-dom'
 import {
   CheckCircle2,
@@ -10,11 +11,10 @@ import { formatNeedType } from './needASubFormatters.js'
 import { useNeedASubRequestGroups } from './useNeedASubRequestGroups.js'
 import {
   dismissNeedASubBackdropMouseDown,
-  useNeedASubModalDismiss,
 } from './useNeedASubModalDismiss.js'
 
 export function NeedASubManageRequestsModal({
-  error,
+  error, isPending,
   notice,
   onAcceptRequest,
   onClose,
@@ -23,7 +23,7 @@ export function NeedASubManageRequestsModal({
   post,
   requests,
 }) {
-  useNeedASubModalDismiss(onClose)
+  const dialogRef = useAccessibleModal(onClose)
 
   const {
     activeRequestStatus,
@@ -42,6 +42,8 @@ export function NeedASubManageRequestsModal({
       onMouseDown={(event) => dismissNeedASubBackdropMouseDown(event, onClose)}
     >
       <section
+        ref={dialogRef}
+        tabIndex={-1}
         aria-labelledby="need-sub-manage-requests-title"
         aria-modal="true"
         className="need-sub-manage-requests-modal"
@@ -64,6 +66,7 @@ export function NeedASubManageRequestsModal({
             )}
           </div>
           <button
+            disabled={isPending}
             aria-label="Close manage requests"
             className="need-sub-modal-close need-sub-manage-requests-modal__close"
             type="button"
@@ -74,7 +77,7 @@ export function NeedASubManageRequestsModal({
         </header>
 
         {error && (
-          <div className="need-sub-alert need-sub-alert--error need-sub-manage-requests-modal__alert">
+          <div role="alert" className="need-sub-alert need-sub-alert--error need-sub-manage-requests-modal__alert">
             {error}
           </div>
         )}
@@ -99,6 +102,7 @@ export function NeedASubManageRequestsModal({
 
           {selectedGroup && (
             <NeedASubPlayerPanel
+              disabled={isPending}
               activeStatus={activeRequestStatus}
               group={selectedGroup}
               onAccept={onAcceptRequest}

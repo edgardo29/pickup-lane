@@ -18,6 +18,7 @@ from backend.observability.telemetry import (
 )
 
 PRODUCTION_JOB_TYPES = (
+    "need_a_sub_expiry",
     "stripe_webhook_event",
     "stripe_payment_intent_reconcile",
     "stripe_payment_method_operation_reconcile",

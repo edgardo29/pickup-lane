@@ -6,6 +6,7 @@ import { NeedASubRequestPanel } from './NeedASubRequestPanel.jsx'
 
 function NeedASubDetailContent({
   activeRequest,
+  requestsReady, canCancelRequest,
   canRequest,
   canSubmitRequest,
   canSelectSpot,
@@ -37,12 +38,14 @@ function NeedASubDetailContent({
       post={post}
       postId={post.id}
       requests={ownerRequests}
+      requestsReady={requestsReady}
       onCancelPost={onCancelPost}
       onManageRequests={onManageRequests}
     />
   ) : (
     <NeedASubRequestPanel
       activeRequest={activeRequest}
+      canCancelRequest={canCancelRequest}
       canRequest={canRequest}
       canSubmitRequest={canSubmitRequest}
       canSelectSpot={canSelectSpot}

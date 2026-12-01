@@ -3,7 +3,7 @@
 import uuid
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, or_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
@@ -11,7 +11,7 @@ from backend.models import SubPost, SubPostRequest, User
 from backend.services.need_a_sub_lifecycle_service import (
     add_request_status_history,
     change_request_status,
-    expire_due_posts_and_requests,
+    effective_sub_request_status,
     recalculate_filled_status,
 )
 from backend.services.need_a_sub_notification_service import (
@@ -26,6 +26,7 @@ from backend.services.need_a_sub_post_service import (
     get_sub_post_for_update_or_404,
     get_sub_post_or_404,
     require_owner,
+    user_can_view_private_sub_post,
 )
 from backend.services.need_a_sub_rules import (
     ACTIVE_REQUEST_STATUSES,
@@ -88,7 +89,8 @@ def count_waitlist_ahead(db: Session, sub_request: SubPostRequest) -> int:
             .where(
                 SubPostRequest.sub_post_position_id == sub_request.sub_post_position_id,
                 SubPostRequest.request_status == "sub_waitlist",
-                SubPostRequest.created_at < sub_request.created_at,
+                tuple_(SubPostRequest.created_at, SubPostRequest.id)
+                < (sub_request.created_at, sub_request.id),
             )
         )
         or 0
@@ -118,6 +120,7 @@ def serialize_sub_post_request(
     *,
     requester: User | None = None,
     waitlist_ahead_count: int | None = None,
+    post: SubPost | None = None,
 ) -> dict:
     requester = (
         requester
@@ -125,6 +128,10 @@ def serialize_sub_post_request(
         else db.get(User, sub_request.requester_user_id)
     )
     requester_display_name, requester_initials = build_requester_display(requester)
+    post = (
+        post if post is not None else get_sub_post_or_404(db, sub_request.sub_post_id)
+    )
+    effective_status = effective_sub_request_status(sub_request, post)
 
     return {
         "id": sub_request.id,
@@ -133,12 +140,13 @@ def serialize_sub_post_request(
         "requester_user_id": sub_request.requester_user_id,
         "requester_display_name": requester_display_name,
         "requester_initials": requester_initials,
-        "request_status": sub_request.request_status,
+        "request_status": effective_status,
         "confirmed_at": sub_request.confirmed_at,
         "declined_at": sub_request.declined_at,
         "sub_waitlisted_at": sub_request.sub_waitlisted_at,
         "canceled_at": sub_request.canceled_at,
-        "expired_at": sub_request.expired_at,
+        "expired_at": sub_request.expired_at
+        or (post.expires_at if effective_status == "expired" else None),
         "no_show_reported_at": sub_request.no_show_reported_at,
         "waitlist_ahead_count": (
             waitlist_ahead_count
@@ -223,6 +231,12 @@ def serialize_sub_post_request_page(
     include_waitlist_ahead: bool,
 ) -> list[dict]:
     requesters_by_id = load_requester_users(db, requests)
+    posts_by_id = {
+        post.id: post
+        for post in db.scalars(
+            select(SubPost).where(SubPost.id.in_({row.sub_post_id for row in requests}))
+        ).all()
+    }
     waitlist_ahead_counts = (
         load_waitlist_ahead_counts(db, requests) if include_waitlist_ahead else {}
     )
@@ -233,6 +247,7 @@ def serialize_sub_post_request_page(
             include_waitlist_ahead=include_waitlist_ahead,
             requester=requesters_by_id.get(sub_request.requester_user_id),
             waitlist_ahead_count=waitlist_ahead_counts.get(sub_request.id),
+            post=posts_by_id.get(sub_request.sub_post_id),
         )
         for sub_request in requests
     ]
@@ -245,15 +260,23 @@ def list_owner_sub_post_requests(
     *,
     limit: int = DEFAULT_COLLECTION_LIMIT,
     offset: int = 0,
+    active_only: bool = False,
 ) -> list[dict]:
-    expire_due_posts_and_requests(db)
     sub_post = get_sub_post_or_404(db, sub_post_id)
     require_owner(sub_post, owner)
-    require_live_sub_post(sub_post, "Only active posts can be reviewed.")
+    if not user_can_view_private_sub_post(db, sub_post, owner):
+        raise HTTPException(status_code=404, detail="Need a Sub post not found.")
     requests = list(
         db.scalars(
             select(SubPostRequest)
-            .where(SubPostRequest.sub_post_id == sub_post_id)
+            .where(
+                SubPostRequest.sub_post_id == sub_post_id,
+                *(
+                    [SubPostRequest.request_status.in_(ACTIVE_REQUEST_STATUSES)]
+                    if active_only
+                    else []
+                ),
+            )
             .order_by(SubPostRequest.created_at.asc(), SubPostRequest.id.asc())
             .offset(bounded_collection_offset(offset))
             .limit(bounded_collection_limit(limit, max_limit=MAX_COLLECTION_LIMIT))
@@ -272,12 +295,15 @@ def list_requester_sub_post_requests(
     *,
     limit: int = DEFAULT_COLLECTION_LIMIT,
     offset: int = 0,
+    sub_post_id: uuid.UUID | None = None,
 ) -> list[dict]:
-    expire_due_posts_and_requests(db)
     requests = list(
         db.scalars(
             select(SubPostRequest)
-            .where(SubPostRequest.requester_user_id == requester.id)
+            .where(
+                SubPostRequest.requester_user_id == requester.id,
+                *([SubPostRequest.sub_post_id == sub_post_id] if sub_post_id else []),
+            )
             .order_by(SubPostRequest.created_at.desc(), SubPostRequest.id.desc())
             .offset(bounded_collection_offset(offset))
             .limit(bounded_collection_limit(limit, max_limit=MAX_COLLECTION_LIMIT))
@@ -324,7 +350,6 @@ def create_request(
     sub_post_id: uuid.UUID,
     sub_post_position_id: uuid.UUID,
 ) -> SubPostRequest:
-    expire_due_posts_and_requests(db)
     sub_post = get_sub_post_for_update_or_404(db, sub_post_id)
     position = get_position_or_404(db, sub_post_position_id, lock_for_update=True)
     current_time = now_utc()
@@ -420,7 +445,7 @@ def create_request(
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc.orig),
+            detail="Your request could not be saved. Refresh the post and try again.",
         ) from exc
 
     return new_request
@@ -440,11 +465,13 @@ def promote_next_waitlisted_request(
 
     next_request = db.scalar(
         select(SubPostRequest)
+        .join(User, User.id == SubPostRequest.requester_user_id)
         .where(
+            User.account_status == "active",
             SubPostRequest.sub_post_position_id == sub_post_position_id,
             SubPostRequest.request_status == "sub_waitlist",
         )
-        .order_by(SubPostRequest.created_at.asc())
+        .order_by(SubPostRequest.created_at.asc(), SubPostRequest.id.asc())
     )
 
     if next_request is None:
@@ -464,7 +491,6 @@ def promote_next_waitlisted_request(
 def owner_accept_request(
     db: Session, owner: User, request_id: uuid.UUID
 ) -> SubPostRequest:
-    expire_due_posts_and_requests(db)
     sub_request, sub_post = get_sub_post_request_and_post_for_update(db, request_id)
     position = get_position_or_404(
         db, sub_request.sub_post_position_id, lock_for_update=True
@@ -531,7 +557,6 @@ def owner_accept_request(
 def owner_decline_request(
     db: Session, owner: User, request_id: uuid.UUID, reason: str | None = None
 ) -> SubPostRequest:
-    expire_due_posts_and_requests(db)
     sub_request, sub_post = get_sub_post_request_and_post_for_update(db, request_id)
     require_owner(sub_post, owner)
     require_live_sub_post(sub_post, "Only active posts can be reviewed.")
@@ -596,7 +621,6 @@ def owner_decline_request(
 def requester_cancel_request(
     db: Session, requester: User, request_id: uuid.UUID
 ) -> SubPostRequest:
-    expire_due_posts_and_requests(db)
     sub_request, sub_post = get_sub_post_request_and_post_for_update(db, request_id)
 
     if sub_request.requester_user_id != requester.id:
@@ -679,7 +703,6 @@ def owner_cancel_request(
     request_id: uuid.UUID,
     reason: str | None = None,
 ) -> SubPostRequest:
-    expire_due_posts_and_requests(db)
     sub_request, sub_post = get_sub_post_request_and_post_for_update(db, request_id)
     require_owner(sub_post, owner)
     require_before_post_start(
@@ -743,7 +766,6 @@ def owner_report_no_show(
     request_id: uuid.UUID,
     reason: str | None = None,
 ) -> SubPostRequest:
-    expire_due_posts_and_requests(db)
     sub_request, sub_post = get_sub_post_request_and_post_for_update(db, request_id)
     require_owner(sub_post, owner)
 

@@ -348,7 +348,7 @@ def remove_need_a_sub_post_by_admin(
     admin_user: User,
     payload: AdminNeedASubEnforcementActionCreate,
 ) -> AdminNeedASubEnforcementActionResultRead:
-    expire_due_posts_and_requests(db)
+    expire_due_posts_and_requests(db, commit=False)
     reason, idempotency_key = normalize_enforcement_request(payload)
     existing_action = get_existing_remove_sub_post_action(
         db,

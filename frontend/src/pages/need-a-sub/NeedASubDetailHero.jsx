@@ -15,6 +15,8 @@ import {
 
 export function NeedASubDetailHero({ post }) {
   const [shareCopied, setShareCopied] = useState(false)
+  const [shareError, setShareError] = useState('')
+  const [shareComplete, setShareComplete] = useState(false)
   const shareCopiedTimeoutRef = useRef(null)
 
   useEffect(() => () => {
@@ -46,19 +48,23 @@ export function NeedASubDetailHero({ post }) {
 
     try {
       setShareCopied(false)
+      setShareComplete(false)
+      setShareError('')
 
       if (navigator.share) {
         await navigator.share(shareData)
-        showShareCopied()
+        setShareComplete(true)
         return
       }
 
-      await navigator.clipboard?.writeText(shareUrl)
+      if (!navigator.clipboard?.writeText) throw new Error('Sharing unavailable.')
+      await navigator.clipboard.writeText(shareUrl)
       showShareCopied()
     } catch (shareError) {
       if (shareError?.name === 'AbortError') {
         return
       }
+      setShareError('Unable to share this post. Try again.')
     }
   }
 
@@ -77,10 +83,11 @@ export function NeedASubDetailHero({ post }) {
           <span className="need-sub-detail-share__icon" aria-hidden="true">
             <ShareIcon />
           </span>
-          <span>{shareCopied ? 'Copied' : 'Share Post'}</span>
+          <span aria-live="polite">{shareCopied ? 'Copied' : shareComplete ? 'Shared' : 'Share Post'}</span>
         </button>
       </div>
 
+      {shareError && <p role="alert">{shareError}</p>}
       <div className="need-sub-detail-game-setup" aria-label="Game setup">
         <span className="need-sub-detail-game-setup__label">
           <GameTraitIcon aria-hidden="true" />

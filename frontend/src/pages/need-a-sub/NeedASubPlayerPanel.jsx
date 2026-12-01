@@ -1,8 +1,9 @@
+import { useId, useRef } from 'react'
 import { CheckCircle2, ClipboardList, Clock3, UsersRound } from 'lucide-react'
 import { getRequesterInitials, getRequesterName } from './needASubFormatters.js'
 
 export function NeedASubPlayerPanel({
-  activeStatus,
+  activeStatus, disabled = false,
   group,
   onAccept,
   onDecline,
@@ -10,6 +11,9 @@ export function NeedASubPlayerPanel({
   onStatusChange,
   onViewWaitlist,
 }) {
+  const tabsId = useId()
+  const tabRefs = useRef([])
+  const panelId = `${tabsId}-panel`
   const statusTabs = [
     { id: 'pending', label: 'Pending', count: group.pending.length, Icon: Clock3 },
     { id: 'confirmed', label: 'Confirmed', count: group.confirmed.length, Icon: CheckCircle2 },
@@ -21,6 +25,19 @@ export function NeedASubPlayerPanel({
     waitlist: group.waitlisted,
   }[activeStatus] || []
 
+  function handleTabKeyDown(event, index) {
+    const nextIndex = {
+      ArrowRight: (index + 1) % statusTabs.length,
+      ArrowLeft: (index + statusTabs.length - 1) % statusTabs.length,
+      Home: 0,
+      End: statusTabs.length - 1,
+    }[event.key]
+    if (nextIndex === undefined) return
+    event.preventDefault()
+    onStatusChange(statusTabs[nextIndex].id)
+    tabRefs.current[nextIndex]?.focus()
+  }
+
   return (
     <section className="need-sub-manage-card need-sub-player-panel">
       <header className="need-sub-player-panel__header">
@@ -31,12 +48,17 @@ export function NeedASubPlayerPanel({
       </header>
 
       <div className="need-sub-request-tabs" role="tablist" aria-label="Request status">
-        {statusTabs.map((tab) => {
+        {statusTabs.map((tab, index) => {
           const TabIcon = tab.Icon
 
           return (
             <button
+              ref={(node) => { tabRefs.current[index] = node }}
+              id={`${tabsId}-${tab.id}`}
+              aria-controls={panelId}
               aria-selected={activeStatus === tab.id}
+              tabIndex={activeStatus === tab.id ? 0 : -1}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
               className={activeStatus === tab.id ? 'need-sub-request-tabs__tab--active' : ''}
               key={tab.id}
               role="tab"
@@ -52,6 +74,8 @@ export function NeedASubPlayerPanel({
       </div>
 
       <PlayerSection
+        id={panelId}
+        labelledBy={`${tabsId}-${activeStatus}`}
         onViewWaitlist={onViewWaitlist}
         requests={activeRequests}
         status={activeStatus}
@@ -62,6 +86,7 @@ export function NeedASubPlayerPanel({
               <>
                 <button
                   className="need-sub-manage-request__action need-sub-manage-request__action--primary"
+                  disabled={disabled}
                   type="button"
                   onClick={() => onAccept(request)}
                 >
@@ -69,6 +94,7 @@ export function NeedASubPlayerPanel({
                 </button>
                 <button
                   className="need-sub-manage-request__action need-sub-secondary-action"
+                  disabled={disabled}
                   type="button"
                   onClick={() => onDecline(request)}
                 >
@@ -82,6 +108,7 @@ export function NeedASubPlayerPanel({
             return (
               <button
                 className="need-sub-manage-request__action need-sub-secondary-action"
+                disabled={disabled}
                 type="button"
                 onClick={() => onRemove(request)}
               >
@@ -94,6 +121,7 @@ export function NeedASubPlayerPanel({
             return (
               <button
                 className="need-sub-manage-request__action need-sub-secondary-action"
+                disabled={disabled}
                 type="button"
                 onClick={() => onDecline(request)}
               >
@@ -110,6 +138,8 @@ export function NeedASubPlayerPanel({
 }
 
 function PlayerSection({
+  id,
+  labelledBy,
   onViewWaitlist = null,
   renderActions = null,
   requests,
@@ -125,7 +155,7 @@ function PlayerSection({
 
   if (!requests.length) {
     return (
-      <section className="need-sub-player-section need-sub-player-section--empty">
+      <section id={id} role="tabpanel" aria-labelledby={labelledBy} tabIndex={0} className="need-sub-player-section need-sub-player-section--empty">
         <div className="need-sub-manage-empty need-sub-manage-empty--center">
           {emptyText}
         </div>
@@ -134,7 +164,7 @@ function PlayerSection({
   }
 
   return (
-    <section className="need-sub-player-section">
+    <section id={id} role="tabpanel" aria-labelledby={labelledBy} tabIndex={0} className="need-sub-player-section">
       <div className="need-sub-manage-request-list">
         {requests.map((request) => (
           <PlayerRow

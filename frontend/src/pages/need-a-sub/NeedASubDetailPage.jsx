@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AppPageShell } from '../../components/app/index.js'
 import { useAuth } from '../../hooks/useAuth.js'
@@ -23,6 +23,12 @@ import '../../styles/need-a-sub/NeedASub.css'
 
 function NeedASubDetailPage() {
   const { postId } = useParams()
+  const { appUser, currentUser } = useAuth()
+  return <NeedASubDetailView key={`${postId}:${currentUser?.uid}:${appUser?.id}`} />
+}
+
+function NeedASubDetailView() {
+  const { postId } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
   const { appUser, currentUser } = useAuth()
@@ -32,6 +38,10 @@ function NeedASubDetailPage() {
   const [isManageRequestsOpen, setIsManageRequestsOpen] = useState(false)
   const [selectedPositionId, setSelectedPositionId] = useState('')
   const [notice, setNotice] = useState('')
+  const [now, setNow] = useState(Date.now)
+  const active = useRef(true)
+  const acting = useRef(false)
+  useEffect(() => { active.current = true; return () => { active.current = false } }, [])
   const {
     error,
     isLoading,
@@ -40,7 +50,7 @@ function NeedASubDetailPage() {
     myRequests,
     ownerRequests,
     post,
-    setError,
+    setError, requestsError, requestsReady, requestsLoading, retryRequests,
   } = useNeedASubDetailData({
     appUser,
     currentUser,
@@ -59,15 +69,7 @@ function NeedASubDetailPage() {
     [postRequests],
   )
   const isOwner = Boolean(appUser?.id && post?.owner_user_id === appUser.id)
-  const chatAccess = useMemo(
-    () => getNeedASubChatAccessState({
-      activeRequest,
-      currentUser,
-      isOwner,
-      post,
-    }),
-    [activeRequest, currentUser, isOwner, post],
-  )
+  const chatAccess = getNeedASubChatAccessState({ activeRequest, currentUser, isOwner, post, now })
   const subChat = useNeedASubChat({
     appUser,
     canOpenSubChat: chatAccess.canOpen,
@@ -76,7 +78,7 @@ function NeedASubDetailPage() {
     postId,
   })
   const isUpcomingPost = post?.starts_at
-    ? new Date(post.starts_at) > new Date()
+    ? Date.parse(post.starts_at) > now
     : false
   const canUseOwnerActions = Boolean(
     isOwner &&
@@ -85,15 +87,17 @@ function NeedASubDetailPage() {
   )
   const canCancelPost = canUseOwnerActions
   const canEditPost = canUseOwnerActions
-  const canManageRequests = canUseOwnerActions
+  const canManageRequests = canUseOwnerActions && requestsReady
   const canRequest = Boolean(
     currentUser &&
     post?.post_status === 'active' &&
+    isUpcomingPost && requestsReady && appUser?.account_status !== 'suspended' &&
     !isOwner &&
     !activeRequest,
   )
   const canSelectSpot = Boolean(
     post?.post_status === 'active' &&
+    isUpcomingPost && requestsReady && appUser?.account_status !== 'suspended' &&
     !isOwner &&
     !activeRequest,
   )
@@ -116,7 +120,7 @@ function NeedASubDetailPage() {
     ? notice
     : ''
   const {
-    cancelPost,
+    cancelPost, isPending: isManaging,
     handleAcceptRequest,
     handleDeclineRequest,
     handleRemoveRequest,
@@ -161,18 +165,22 @@ function NeedASubDetailPage() {
   }, [location.pathname, location.state, navigate, post])
 
   async function runAction(action, successMessage) {
+    if (acting.current || !active.current) return
+    acting.current = true
     setIsActing(true)
     setNotice('')
     setError('')
 
     try {
       await action()
+      if (!active.current) return
       setNotice(successMessage)
       await loadDetail()
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Unable to update request.')
+      if (active.current) setError(actionError instanceof Error ? actionError.message : 'Unable to update request.')
     } finally {
-      setIsActing(false)
+      acting.current = false
+      if (active.current) setIsActing(false)
     }
   }
 
@@ -192,9 +200,21 @@ function NeedASubDetailPage() {
     try {
       await cancelPost()
     } finally {
-      setIsCancellingPost(false)
+      if (active.current) setIsCancellingPost(false)
     }
   }
+
+  useEffect(() => {
+    if (!post) return undefined
+    const boundaries = [Date.parse(post.starts_at), Date.parse(post.ends_at) + 24 * 60 * 60 * 1000 + 1]
+    const next = boundaries.filter((deadline) => deadline > now).sort((a, b) => a - b)[0]
+    if (!next) return undefined
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(next - Date.now(), 2147483647))
+    return () => window.clearTimeout(timer)
+  }, [now, post])
+
+  const detailWindowClosed = post && now > Date.parse(post.ends_at) + 24 * 60 * 60 * 1000
+  if (!currentUser) return <Navigate to="/sign-in" replace state={{ from: `/need-a-sub/posts/${postId}` }} />
 
   // Arriving straight from sign-in at a post that is no longer available
   // follows the game-discovery fallback instead of the unavailable message.
@@ -209,14 +229,18 @@ function NeedASubDetailPage() {
         </div>
 
         {(error || ownerNotice) && (
-          <div className={`need-sub-alert ${error ? 'need-sub-alert--error' : ''}`}>
+          <div role={error ? 'alert' : 'status'} className={`need-sub-alert ${error ? 'need-sub-alert--error' : ''}`}>
             {error || ownerNotice}
           </div>
         )}
 
+        {requestsError && <div role="alert" className="need-sub-alert need-sub-alert--error">
+          {requestsError} <button type="button" disabled={requestsLoading} onClick={retryRequests}>Retry requests</button>
+        </div>}
+        {requestsLoading && !requestsError && <p role="status">Loading requests...</p>}
         {isLoading ? (
           <NeedASubDetailSkeleton />
-        ) : isUnavailable ? (
+        ) : isUnavailable || detailWindowClosed ? (
           <div className="need-sub-empty">
             <strong>This post isn't available right now.</strong>
             <span>Browse other Need a Sub posts.</span>
@@ -224,7 +248,7 @@ function NeedASubDetailPage() {
           </div>
         ) : !post ? (
           <div className="need-sub-empty">
-            <strong>Post not found.</strong>
+            <strong>{error ? 'Could not load post.' : 'Post not found.'}</strong>
             <span>Go back to Need a Sub and choose another post.</span>
           </div>
         ) : (
@@ -235,7 +259,9 @@ function NeedASubDetailPage() {
             canSelectSpot={canSelectSpot}
             canCancelPost={canCancelPost}
             canEditPost={canEditPost}
-            canManageRequests={canManageRequests}
+            canManageRequests={canManageRequests && !isManaging}
+            requestsReady={requestsReady}
+            canCancelRequest={requestsReady && isUpcomingPost && post.post_status === 'active'}
             chatSection={chatSection}
             currentUser={currentUser}
             isActing={isActing}
@@ -267,7 +293,7 @@ function NeedASubDetailPage() {
             selectedPositionNeedsWaitlist={selectedPositionNeedsWaitlist}
           />
         )}
-        {subChat.isOpen && (
+        {subChat.isOpen && chatAccess.canOpen && (
           <NeedASubChatModal
             currentUserId={appUser?.id}
             draft={subChat.draft}
@@ -275,6 +301,9 @@ function NeedASubDetailPage() {
             hasMoreMessages={subChat.hasMoreMessages}
             isLoadingOlder={subChat.isLoadingOlder}
             isSending={subChat.isSending}
+            isLoadingMessages={subChat.isLoadingMessages}
+            historyError={subChat.historyError}
+            onRetryMessages={subChat.retryMessages}
             maxLength={subChat.maxLength}
             messages={subChat.messages}
             onChangeDraft={subChat.setDraft}
@@ -283,12 +312,13 @@ function NeedASubDetailPage() {
             onSend={subChat.sendMessage}
           />
         )}
-        {isManageRequestsOpen && post && (
+        {isManageRequestsOpen && post && canUseOwnerActions && (
           <NeedASubManageRequestsModal
             error={error}
+            isPending={isManaging}
             notice={ownerNotice}
             onAcceptRequest={handleAcceptRequest}
-            onClose={() => setIsManageRequestsOpen(false)}
+            onClose={() => { if (!isManaging) setIsManageRequestsOpen(false) }}
             onDeclineRequest={handleDeclineRequest}
             onRemoveRequest={handleRemoveRequest}
             post={post}
@@ -297,7 +327,8 @@ function NeedASubDetailPage() {
         )}
         {isCancelPostModalOpen && (
           <NeedASubCancelPostModal
-            isCancelling={isCancellingPost}
+            error={error}
+            isCancelling={isCancellingPost || isManaging}
             onClose={() => setIsCancelPostModalOpen(false)}
             onConfirm={confirmCancelPost}
           />
@@ -312,7 +343,7 @@ function getNeedASubChatAccessState({
   activeRequest,
   currentUser,
   isOwner,
-  post,
+  post, now,
 }) {
   if (!post || !currentUser) {
     return {
@@ -321,7 +352,7 @@ function getNeedASubChatAccessState({
     }
   }
 
-  if (!isNeedASubChatWindowOpen(post)) {
+  if (!isNeedASubChatWindowOpen(post, now)) {
     return {
       canOpen: false,
       disabledReason: 'Chat closed.',
@@ -341,7 +372,7 @@ function getNeedASubChatAccessState({
   }
 }
 
-function isNeedASubChatWindowOpen(post) {
+function isNeedASubChatWindowOpen(post, now) {
   if (!post || ['cancelled', 'removed'].includes(post.post_status)) {
     return false
   }
@@ -351,8 +382,6 @@ function isNeedASubChatWindowOpen(post) {
     return false
   }
 
-  const closesAt = new Date(endTime)
-  closesAt.setHours(closesAt.getHours() + 24)
-
-  return Date.now() <= closesAt.getTime()
+  const closesAt = Date.parse(endTime) + 24 * 60 * 60 * 1000
+  return now <= closesAt
 }

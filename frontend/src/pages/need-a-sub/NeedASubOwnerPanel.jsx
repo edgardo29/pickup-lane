@@ -16,7 +16,7 @@ export function NeedASubOwnerPanel({
   onManageRequests,
   post,
   postId,
-  requests,
+  requests, requestsReady = true,
 }) {
   const pendingRequests = requests.filter((request) => request.request_status === 'pending')
   const confirmedRequests = requests.filter((request) => request.request_status === 'confirmed')
@@ -52,7 +52,7 @@ export function NeedASubOwnerPanel({
         <strong>{formatOwnerAvailability(spotsOpen)}</strong>
       </div>
 
-      <div className="need-sub-owner-panel__stats" aria-label="Request summary">
+      {requestsReady && <div className="need-sub-owner-panel__stats" aria-label="Request summary">
         <span>
           <strong>{pendingRequests.length}</strong>
           <small>pending</small>
@@ -67,6 +67,7 @@ export function NeedASubOwnerPanel({
         </span>
       </div>
 
+      }
       <div className="need-sub-owner-panel__actions">
         <button
           className="need-sub-owner-panel__action need-sub-owner-panel__action--primary"

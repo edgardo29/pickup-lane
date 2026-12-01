@@ -34,8 +34,12 @@ from backend.services.admin_action_display_service import (
     reason_preview,
 )
 from backend.services.admin_action_service import list_admin_actions
-from backend.services.need_a_sub_lifecycle_service import expire_due_posts_and_requests
+from backend.services.need_a_sub_lifecycle_service import (
+    effective_sub_post_status,
+    effective_sub_request_status,
+)
 from backend.services.need_a_sub_post_service import serialize_sub_post
+from backend.services.need_a_sub_rules import now_utc
 
 NEED_A_SUB_LIST_ASCENDING_VIEWS = {"active", "full"}
 
@@ -260,12 +264,22 @@ def apply_admin_need_a_sub_view_filter(statement, view: str):
     if view in {"active", "full"}:
         full_condition = build_need_a_sub_full_condition()
         if view == "full":
-            return statement.where(full_condition)
+            return statement.where(full_condition, SubPost.expires_at > now_utc())
         return statement.where(
             SubPost.post_status == "active",
+            SubPost.expires_at > now_utc(),
             ~full_condition,
         )
 
+    if view in {"expired", "completed"}:
+        due = and_(SubPost.post_status == "active", SubPost.expires_at <= now_utc())
+        full = build_need_a_sub_full_condition()
+        return statement.where(
+            or_(
+                SubPost.post_status == view,
+                and_(due, full if view == "completed" else ~full),
+            )
+        )
     return statement.where(SubPost.post_status == view)
 
 
@@ -323,12 +337,33 @@ def get_request_count_rows(
         select(
             SubPostRequest.sub_post_id,
             func.count(SubPostRequest.id),
-            func.sum(case((SubPostRequest.request_status == "pending", 1), else_=0)),
+            func.sum(
+                case(
+                    (
+                        and_(
+                            SubPostRequest.request_status == "pending",
+                            SubPost.expires_at > now_utc(),
+                        ),
+                        1,
+                    ),
+                    else_=0,
+                )
+            ),
             func.sum(case((SubPostRequest.request_status == "confirmed", 1), else_=0)),
             func.sum(
-                case((SubPostRequest.request_status == "sub_waitlist", 1), else_=0)
+                case(
+                    (
+                        and_(
+                            SubPostRequest.request_status == "sub_waitlist",
+                            SubPost.expires_at > now_utc(),
+                        ),
+                        1,
+                    ),
+                    else_=0,
+                )
             ),
         )
+        .join(SubPost, SubPost.id == SubPostRequest.sub_post_id)
         .where(SubPostRequest.sub_post_id.in_(post_ids))
         .group_by(SubPostRequest.sub_post_id)
     ).all()
@@ -360,7 +395,6 @@ def list_admin_need_a_sub_posts(
     limit: int = 50,
     cursor: str | None = None,
 ) -> tuple[list[AdminNeedASubPostListItemRead], int, str | None, bool]:
-    expire_due_posts_and_requests(db)
     normalized_query = normalize_search_query(query)
     cursor_payload = decode_admin_need_a_sub_list_cursor(cursor)
     validate_admin_need_a_sub_list_cursor_context(
@@ -369,7 +403,9 @@ def list_admin_need_a_sub_posts(
         view=view,
     )
 
-    statement = select(SubPost, User).join(User, SubPost.owner_user_id == User.id)
+    statement = select(
+        SubPost, User, build_need_a_sub_full_condition().label("is_full")
+    ).join(User, SubPost.owner_user_id == User.id)
     statement = apply_admin_need_a_sub_view_filter(statement, view)
 
     if normalized_query is not None:
@@ -438,12 +474,12 @@ def list_admin_need_a_sub_posts(
     rows = db.execute(statement.limit(limit + 1)).all()
     page_rows = rows[:limit]
     has_more = len(rows) > limit
-    counts_by_post = get_request_count_rows(db, [post.id for post, _ in page_rows])
+    counts_by_post = get_request_count_rows(db, [post.id for post, _, _ in page_rows])
 
     posts = [
         AdminNeedASubPostListItemRead(
             id=post.id,
-            post_status=post.post_status,
+            post_status=effective_sub_post_status(db, post, full=full),
             public_visibility_status=post.public_visibility_status,
             team_name=post.team_name,
             format_label=post.format_label,
@@ -462,7 +498,7 @@ def list_admin_need_a_sub_posts(
             created_at=post.created_at,
             updated_at=post.updated_at,
         )
-        for post, owner in page_rows
+        for post, owner, full in page_rows
     ]
     next_cursor = None
     if has_more and page_rows:
@@ -507,6 +543,7 @@ def serialize_request(
     position: SubPostPosition,
     requester: User,
     status_history: list[AdminNeedASubStatusHistoryRead],
+    post: SubPost,
 ) -> AdminNeedASubRequestRead:
     return AdminNeedASubRequestRead(
         id=request.id,
@@ -514,7 +551,7 @@ def serialize_request(
         position_label=position.position_label,
         player_group=position.player_group,
         requester=serialize_user(requester),
-        request_status=request.request_status,
+        request_status=effective_sub_request_status(request, post),
         confirmed_at=request.confirmed_at,
         declined_at=request.declined_at,
         sub_waitlisted_at=request.sub_waitlisted_at,
@@ -533,7 +570,6 @@ def get_admin_need_a_sub_request_detail(
     request_id: uuid.UUID,
     viewer_user: User,
 ) -> AdminNeedASubRequestDetailRead:
-    expire_due_posts_and_requests(db)
     request = db.get(SubPostRequest, request_id)
     if request is None:
         raise HTTPException(
@@ -582,6 +618,7 @@ def get_admin_need_a_sub_request_detail(
         owner=serialize_user(owner),
         request=serialize_request(
             request=request,
+            post=post,
             position=position,
             requester=requester,
             status_history=status_history,
@@ -599,7 +636,6 @@ def get_admin_need_a_sub_post_detail(
     audit_offset: int = 0,
     audit_limit: int = 50,
 ) -> AdminNeedASubPostDetailRead:
-    expire_due_posts_and_requests(db)
     post = get_admin_need_a_sub_post_or_404(db, post_id)
     owner = db.get(User, post.owner_user_id)
     if owner is None:
@@ -688,6 +724,7 @@ def get_admin_need_a_sub_post_detail(
         serialized_requests.append(
             serialize_request(
                 request=request,
+                post=post,
                 position=position,
                 requester=requester,
                 status_history=histories_by_request.get(request.id, []),
