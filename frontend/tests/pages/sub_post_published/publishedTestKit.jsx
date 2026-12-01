@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react'
+import userEvent from '@testing-library/user-event'
 import { act, render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, vi } from 'vitest'
@@ -26,6 +28,17 @@ export const PATH = `/need-a-sub/posts/${POST}`
 export const DETAIL = 'GET /need-a-sub/posts/{sub_post_id}'
 export const state = {}
 let auth
+const authListeners = new Set()
+function useTestAuth() {
+  return useSyncExternalStore(listener => {
+    authListeners.add(listener)
+    return () => authListeners.delete(listener)
+  }, () => auth)
+}
+function updateAuth() {
+  vi.mocked(useAuth).mockImplementation(useTestAuth)
+  authListeners.forEach(listener => listener())
+}
 
 export function need(extra = {}) {
   return {
@@ -117,7 +130,7 @@ export function signIn(extra = {}) {
     },
     isLoading: false
   };
-  vi.mocked(useAuth).mockImplementation(() => auth);
+  updateAuth();
   return auth;
 }
 export function owner(extra = {}) {
@@ -129,6 +142,12 @@ export function owner(extra = {}) {
     ...extra
   });
 }
+export function signOut() {
+  auth = { appUser: null, currentUser: null, isLoading: false }
+  updateAuth()
+}
+export const user = () => userEvent.setup()
+
 export function deferred() {
   let resolve, reject;
   const promise = new Promise((yes, no) => {
@@ -148,11 +167,15 @@ export async function settle(d, value, reject = false) {
 export function error(message, status) {
   return new ApiRequestError(message, {
     status,
-    code: status === 404 ? 'API.NOT_FOUND' : 'API.SERVICE_UNAVAILABLE',
+    detail: message,
+    code: { 401: 'AUTH.UNAUTHENTICATED', 403: 'APP_CHECK.REQUIRED', 404: 'API.NOT_FOUND', 503: 'API.SERVICE_UNAVAILABLE' }[status],
   })
 }
 function endpoint(path, options = {}) {
   return `${options.method || 'GET'} ${new URL(path, 'http://test.local').pathname.replace(/\/posts\/[^/]+/, '/posts/{sub_post_id}')}`
+}
+export function requests() {
+  return vi.mocked(apiRequest).mock.calls.map(([path, options]) => [path, options?.method || 'GET'])
 }
 export function count(key) {
   return vi.mocked(apiRequest).mock.calls.filter(([path, options]) => endpoint(path, options) === key).length
@@ -167,6 +190,8 @@ export function fakeApi(answers = {}) {
 }
 export function renderPublished(entry) {
   const router = createMemoryRouter([
+    { path: '/need-a-sub', element: <h1>Need a Sub</h1> },
+    { path: '/sign-in', element: <h1>Sign In</h1> },
     { path: '/need-a-sub/posts/:postId', element: <h1>Post Detail</h1> },
     { path: '*', element: <AppRoutes /> },
   ], { initialEntries: [entry] })

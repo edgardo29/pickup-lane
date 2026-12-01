@@ -26,6 +26,10 @@ The create flow opens this page only after the signed-in owner successfully publ
 
 The route requires a signed-in account. Post data must be available to show a truthful summary. Without confirmed publication context, an available post opens in Post Detail; an unavailable post shows an unavailable state, and a failed load shows a load error. Neither state claims publication success.
 
+### 4.3. Dates and Time Zone
+
+The success summary shows the post's game date and times in the Pickup Lane market time zone, America/Chicago at launch, matching [Create Sub Post, Section 4.1](F21-create-sub-post-spec.md#41-eligibility-and-posting-limits) and [Need a Sub Post Detail, Section 4.5](F22-need-a-sub-post-detail-spec.md#45-dates-and-time-zone). The viewer's device time zone does not change the displayed date or times.
+
 ## 5. Tests & Edge Cases
 
 These scenarios are for future verification; none are marked complete.
@@ -45,6 +49,7 @@ These scenarios are for future verification; none are marked complete.
 | 4 | ☐ | Open the success URL while signed out. | The route requires sign-in before private success content is shown. |
 | 5 | ☐ | Fail to load a post on a direct visit. | A load error appears without publication success or an invented post summary. |
 | 6 | ☐ | Open a success URL for another owner's available post, or an inactive or missing post. | An available post opens in Post Detail; an unavailable post shows its unavailable state; neither claims that this visitor published it. |
+| 7 | ☐ | Open the success summary on a device using a different time zone than the market. | The game date and times remain in the market time zone and match Create Sub Post and Post Detail. |
 
 ## 6. Open Items to Resolve
 

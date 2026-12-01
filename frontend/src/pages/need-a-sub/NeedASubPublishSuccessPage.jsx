@@ -22,27 +22,29 @@ import '../../styles/need-a-sub/NeedASub.css'
 function NeedASubPublishSuccessPage() {
   const { postId } = useParams()
   const location = useLocation()
-  const [openedAt] = useState(() => Date.now())
   const { appUser, currentUser } = useAuth()
-  const routedPost = location.state?.post
-  const publishedPost = routedPost?.id === postId
-    && routedPost.owner_user_id === appUser?.id
-    && routedPost.post_status === 'active'
-    && routedPost.public_visibility_status === 'visible'
-    && Date.parse(routedPost.starts_at) > openedAt
-    ? routedPost : null
 
   return (
     <PublicationResult
       key={`${postId}:${currentUser?.uid}:${appUser?.id}:${location.key}`}
       postId={postId}
       currentUser={currentUser}
-      publishedPost={publishedPost}
+      appUserId={appUser?.id}
+      routedPost={location.state?.post}
     />
   )
 }
 
-function PublicationResult({ postId, currentUser, publishedPost }) {
+function PublicationResult({ postId, currentUser, appUserId, routedPost }) {
+  // The route key gives each destination its own opening time and load state.
+  const [openedAt] = useState(() => Date.now())
+  const publishedPost = routedPost?.id === postId
+    && routedPost.owner_user_id === appUserId
+    && routedPost.post_status === 'active'
+    && routedPost.public_visibility_status === 'visible'
+    && Date.parse(routedPost.starts_at) > openedAt
+    ? routedPost : null
+
   const navigate = useNavigate()
   const [result, setResult] = useState({ status: 'loading', message: '' })
 
