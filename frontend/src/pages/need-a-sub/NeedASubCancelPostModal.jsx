@@ -1,10 +1,11 @@
+import { useAccessibleModal } from '../../hooks/useDismissibleModal.js'
 import { createPortal } from 'react-dom'
 import {
   dismissNeedASubBackdropMouseDown,
-  useNeedASubModalDismiss,
 } from './useNeedASubModalDismiss.js'
 
 export function NeedASubCancelPostModal({
+  error,
   isCancelling,
   onClose,
   onConfirm,
@@ -15,7 +16,7 @@ export function NeedASubCancelPostModal({
     }
   }
 
-  useNeedASubModalDismiss(requestClose)
+  const dialogRef = useAccessibleModal(requestClose)
 
   return createPortal(
     <div
@@ -24,6 +25,8 @@ export function NeedASubCancelPostModal({
       onMouseDown={(event) => dismissNeedASubBackdropMouseDown(event, requestClose)}
     >
       <section
+        ref={dialogRef}
+        tabIndex={-1}
         aria-labelledby="need-sub-cancel-post-title"
         aria-modal="true"
         className="need-sub-cancel-post-modal"
@@ -34,6 +37,8 @@ export function NeedASubCancelPostModal({
           <h2 id="need-sub-cancel-post-title">Cancel post?</h2>
           <p>This will cancel the sub post and close any active requests.</p>
         </div>
+
+        {error && <div role="alert" className="need-sub-alert need-sub-alert--error">{error}</div>}
 
         <div className="need-sub-cancel-post-modal__actions">
           <button

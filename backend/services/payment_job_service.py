@@ -145,6 +145,7 @@ def _handle_payment_method_reconcile(db: Session, job: DurableJob) -> HandlerRes
 
 
 def build_production_job_registry() -> DurableJobRegistry:
+    from backend.services.need_a_sub_job_service import EXPIRY_JOB_DEFINITION
     from backend.services.refund_fulfillment_service import (
         REFUND_JOB_MAXIMUM_ATTEMPTS,
         REFUND_JOB_PAYLOAD_VERSION,
@@ -156,6 +157,7 @@ def build_production_job_registry() -> DurableJobRegistry:
 
     return DurableJobRegistry(
         (
+            EXPIRY_JOB_DEFINITION,
             JobDefinition(
                 job_type=STRIPE_WEBHOOK_EVENT_JOB,
                 payload_version=PAYMENT_JOB_PAYLOAD_VERSION,

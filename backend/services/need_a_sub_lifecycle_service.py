@@ -281,7 +281,9 @@ def list_sub_post_request_status_history(
     )
 
 
-def expire_due_posts_and_requests(db: Session) -> dict[str, int]:
+def expire_due_posts_and_requests(
+    db: Session, *, sub_post_id: uuid.UUID | None = None, commit: bool = True
+) -> dict[str, int]:
     current_time = now_utc()
     expired_posts_count = 0
     completed_posts_count = 0
@@ -292,6 +294,7 @@ def expire_due_posts_and_requests(db: Session) -> dict[str, int]:
         .where(
             SubPost.post_status.in_(ACTIVE_VISIBLE_POST_STATUSES),
             SubPost.expires_at <= current_time,
+            *([SubPost.id == sub_post_id] if sub_post_id else []),
         )
         .with_for_update()
     ).all()
@@ -339,6 +342,7 @@ def expire_due_posts_and_requests(db: Session) -> dict[str, int]:
         .join(SubPost, SubPostRequest.sub_post_id == SubPost.id)
         .where(
             SubPost.expires_at <= current_time,
+            *([SubPost.id == sub_post_id] if sub_post_id else []),
             SubPostRequest.request_status.in_(EXPIRABLE_REQUEST_STATUSES),
         )
     ).all()
@@ -364,9 +368,32 @@ def expire_due_posts_and_requests(db: Session) -> dict[str, int]:
                 )
         expired_requests_count += 1
 
-    db.commit()
+    if commit:
+        db.commit()
     return {
         "posts_completed": completed_posts_count,
         "posts_expired": expired_posts_count,
         "requests_expired": expired_requests_count,
     }
+
+
+def effective_sub_post_status(
+    db: Session, post: SubPost, *, full: bool | None = None
+) -> str:
+    """Show a due post's outcome without writing business state during a read."""
+    if post.post_status == "active" and ensure_aware(post.expires_at) <= now_utc():
+        return (
+            "completed"
+            if (sub_post_is_full(db, post) if full is None else full)
+            else "expired"
+        )
+    return post.post_status
+
+
+def effective_sub_request_status(request: SubPostRequest, post: SubPost) -> str:
+    if (
+        request.request_status in EXPIRABLE_REQUEST_STATUSES
+        and ensure_aware(post.expires_at) <= now_utc()
+    ):
+        return "expired"
+    return request.request_status

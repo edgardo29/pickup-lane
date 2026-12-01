@@ -1,7 +1,7 @@
 """Need a Sub post, position, visibility, and moderation workflows."""
 
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import and_, exists, func, or_, select
@@ -40,10 +40,11 @@ from backend.services.admin_review_service import (
 from backend.services.admin_target_notice_service import create_admin_target_notice
 from backend.services.auth_service import require_active_admin_user
 from backend.services.moderation_surfacing_service import surface_need_a_sub_post_text
+from backend.services.need_a_sub_job_service import schedule_sub_post_expiry
 from backend.services.need_a_sub_lifecycle_service import (
     add_post_status_history,
     change_request_status,
-    expire_due_posts_and_requests,
+    effective_sub_post_status,
     recalculate_filled_status,
 )
 from backend.services.need_a_sub_notification_service import (
@@ -342,7 +343,6 @@ def validate_owner_live_post_date_limit(
 
 
 def create_sub_post(db: Session, owner: User, post_create: SubPostCreate) -> SubPost:
-    expire_due_posts_and_requests(db)
     validate_post_creation(post_create)
     post_data = post_create.model_dump(exclude={"positions"})
     post_data["starts_at"] = ensure_aware(post_create.starts_at)
@@ -385,6 +385,7 @@ def create_sub_post(db: Session, owner: User, post_create: SubPostCreate) -> Sub
             changed_by_user_id=owner.id,
             change_source="owner",
         )
+        schedule_sub_post_expiry(db, new_post)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -410,8 +411,17 @@ def count_position_requests(db: Session, position_id: uuid.UUID) -> dict[str, in
     return {status_value: count for status_value, count in rows}
 
 
+def effective_request_counts(counts: dict[str, int], post: SubPost) -> dict[str, int]:
+    """Mirror request read statuses while the durable expiry job is pending."""
+    if ensure_aware(post.expires_at) <= now_utc():
+        return {**counts, "pending": 0, "sub_waitlist": 0}
+    return counts
+
+
 def serialize_sub_post_position(db: Session, position: SubPostPosition) -> dict:
-    counts = count_position_requests(db, position.id)
+    counts = effective_request_counts(
+        count_position_requests(db, position.id), db.get(SubPost, position.sub_post_id)
+    )
     return {
         "id": position.id,
         "sub_post_id": position.sub_post_id,
@@ -680,6 +690,7 @@ def update_sub_post(
         )
 
     try:
+        schedule_sub_post_expiry(db, sub_post)
         db.commit()
         db.refresh(sub_post)
     except IntegrityError as exc:
@@ -703,7 +714,16 @@ def count_requests_by_status(db: Session, sub_post_id: uuid.UUID) -> dict[str, i
 
 
 def serialize_sub_post(db: Session, sub_post: SubPost) -> dict:
-    counts = count_requests_by_status(db, sub_post.id)
+    counts = effective_request_counts(
+        count_requests_by_status(db, sub_post.id), sub_post
+    )
+    positions = [
+        serialize_sub_post_position(db, position)
+        for position in list_positions(db, sub_post.id)
+    ]
+    full = bool(positions) and all(
+        row["confirmed_count"] >= row["spots_needed"] for row in positions
+    )
     return {
         **{
             field: getattr(sub_post, field)
@@ -745,10 +765,8 @@ def serialize_sub_post(db: Session, sub_post: SubPost) -> dict:
                 "updated_at",
             )
         },
-        "positions": [
-            serialize_sub_post_position(db, position)
-            for position in list_positions(db, sub_post.id)
-        ],
+        "post_status": effective_sub_post_status(db, sub_post, full=full),
+        "positions": positions,
         "pending_count": counts.get("pending", 0),
         "confirmed_count": counts.get("confirmed", 0),
         "sub_waitlist_count": counts.get("sub_waitlist", 0),
@@ -756,7 +774,9 @@ def serialize_sub_post(db: Session, sub_post: SubPost) -> dict:
 
 
 def serialize_public_sub_post(db: Session, sub_post: SubPost) -> dict:
-    counts = count_requests_by_status(db, sub_post.id)
+    counts = effective_request_counts(
+        count_requests_by_status(db, sub_post.id), sub_post
+    )
     return {
         **{
             field: getattr(sub_post, field)
@@ -803,7 +823,7 @@ def user_can_view_private_sub_post(
     sub_post: SubPost,
     user: User | None,
 ) -> bool:
-    if user is None:
+    if user is None or sub_post.public_visibility_status != "visible":
         return False
 
     if is_publicly_visible_sub_post(sub_post):
@@ -812,9 +832,9 @@ def user_can_view_private_sub_post(
     if sub_post.post_status in {"cancelled", "removed"}:
         return False
 
-    detail_access_closes_at = ensure_aware(sub_post.ends_at) + timedelta(
-        hours=MY_NEED_A_SUB_DETAIL_ACCESS_HOURS
-    )
+    detail_access_closes_at = ensure_aware(sub_post.ends_at).astimezone(
+        UTC
+    ) + timedelta(hours=MY_NEED_A_SUB_DETAIL_ACCESS_HOURS)
     if now_utc() > detail_access_closes_at:
         return False
 
@@ -930,7 +950,6 @@ def list_sub_post_cards(
     limit: int = SUB_POST_CARD_DEFAULT_LIMIT,
     cursor: str | None = None,
 ) -> SubPostListRead:
-    expire_due_posts_and_requests(db)
 
     if view not in SUB_POST_CARD_VALID_VIEWS:
         raise HTTPException(
@@ -1000,7 +1019,6 @@ def list_my_need_a_sub_cards(
     limit: int = MY_NEED_A_SUB_CARD_DEFAULT_LIMIT,
     cursor: str | None = None,
 ) -> MyNeedASubListRead:
-    expire_due_posts_and_requests(db)
 
     normalized_view = view.strip().lower()
     if normalized_view not in MY_NEED_A_SUB_VALID_VIEWS:
@@ -1390,6 +1408,7 @@ def _load_sub_post_list_related_data(
         return {}, {}
 
     post_ids = [post.id for post in posts]
+    posts_by_id = {post.id: post for post in posts}
     request_counts_by_post: dict[uuid.UUID, dict[str, int]] = {}
     request_counts_by_position: dict[uuid.UUID, dict[str, int]] = {}
     positions_by_post: dict[uuid.UUID, list[dict]] = {}
@@ -1435,8 +1454,16 @@ def _load_sub_post_list_related_data(
                 count
             )
 
+    for post in posts:
+        request_counts_by_post[post.id] = effective_request_counts(
+            request_counts_by_post.get(post.id, {}), post
+        )
+
     for position in positions:
-        counts = request_counts_by_position.get(position.id, {})
+        counts = effective_request_counts(
+            request_counts_by_position.get(position.id, {}),
+            posts_by_id[position.sub_post_id],
+        )
         positions_by_post.setdefault(position.sub_post_id, []).append(
             {
                 "id": position.id,
@@ -1496,6 +1523,15 @@ def serialize_public_sub_posts_for_list(
                         "updated_at",
                     )
                 },
+                "post_status": effective_sub_post_status(
+                    db,
+                    post,
+                    full=bool(positions_by_post.get(post.id))
+                    and all(
+                        row["confirmed_count"] >= row["spots_needed"]
+                        for row in positions_by_post.get(post.id, [])
+                    ),
+                ),
                 "positions": positions_by_post.get(post.id, []),
                 "pending_count": counts.get("pending", 0),
                 "confirmed_count": counts.get("confirmed", 0),
@@ -1560,6 +1596,15 @@ def serialize_sub_posts_for_list(
                         "updated_at",
                     )
                 },
+                "post_status": effective_sub_post_status(
+                    db,
+                    post,
+                    full=bool(positions_by_post.get(post.id))
+                    and all(
+                        row["confirmed_count"] >= row["spots_needed"]
+                        for row in positions_by_post.get(post.id, [])
+                    ),
+                ),
                 "positions": positions_by_post.get(post.id, []),
                 "pending_count": counts.get("pending", 0),
                 "confirmed_count": counts.get("confirmed", 0),
@@ -1593,7 +1638,6 @@ def list_visible_sub_posts(
     limit: int = DEFAULT_COLLECTION_LIMIT,
     offset: int = 0,
 ) -> list[dict]:
-    expire_due_posts_and_requests(db)
     posts = query_visible_posts(
         db,
         city=city,
@@ -1618,7 +1662,6 @@ def list_owner_sub_posts(
     limit: int = DEFAULT_COLLECTION_LIMIT,
     offset: int = 0,
 ) -> list[dict]:
-    expire_due_posts_and_requests(db)
     posts = query_owner_posts(db, owner, limit=limit, offset=offset)
     return serialize_sub_posts_for_list(db, posts)
 
@@ -1628,7 +1671,6 @@ def get_visible_sub_post_detail(
     sub_post_id: uuid.UUID,
     current_user: User | None,
 ) -> dict:
-    expire_due_posts_and_requests(db)
     sub_post = get_sub_post_or_404(db, sub_post_id)
 
     if user_can_view_private_sub_post(db, sub_post, current_user):
@@ -1649,7 +1691,6 @@ def update_sub_post_workflow(
     sub_post_id: uuid.UUID,
     post_update: SubPostUpdate,
 ) -> dict:
-    expire_due_posts_and_requests(db)
     return serialize_sub_post(db, update_sub_post(db, owner, sub_post_id, post_update))
 
 
@@ -1754,7 +1795,6 @@ def cancel_sub_post_workflow(
     sub_post_id: uuid.UUID,
     reason: str | None = None,
 ) -> dict:
-    expire_due_posts_and_requests(db)
     return serialize_sub_post(db, cancel_sub_post(db, owner, sub_post_id, reason))
 
 
@@ -2059,7 +2099,6 @@ def remove_sub_post_workflow(
     reason: str | None = None,
     idempotency_key_value: str | None = None,
 ) -> dict:
-    expire_due_posts_and_requests(db)
     return serialize_sub_post(
         db,
         remove_sub_post(
@@ -2079,7 +2118,6 @@ def list_public_sub_post_positions(
     limit: int = DEFAULT_COLLECTION_LIMIT,
     offset: int = 0,
 ) -> list[dict]:
-    expire_due_posts_and_requests(db)
     sub_post = get_sub_post_or_404(db, sub_post_id)
 
     if sub_post.post_status not in ACTIVE_VISIBLE_POST_STATUSES:

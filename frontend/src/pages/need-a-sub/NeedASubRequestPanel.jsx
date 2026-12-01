@@ -9,6 +9,7 @@ import { NeedASubStatusChip } from './NeedASubStatusChip.jsx'
 
 export function NeedASubRequestPanel({
   activeRequest,
+  canCancelRequest,
   canRequest,
   canSubmitRequest,
   canSelectSpot,
@@ -32,15 +33,13 @@ export function NeedASubRequestPanel({
           <span>{activeRequest ? getRequestHeader(activeRequest) : 'Request a Spot'}</span>
         </span>
         {requestNotice && (
-          <NeedASubStatusChip>
-            {requestNotice}
-          </NeedASubStatusChip>
+          <span role="status"><NeedASubStatusChip>{requestNotice}</NeedASubStatusChip></span>
         )}
       </div>
 
       {activeRequest ? (
         <RequestStatusCard
-          isActing={isActing}
+          isActing={isActing || !canCancelRequest}
           request={activeRequest}
           onCancel={onCancelRequest}
         />

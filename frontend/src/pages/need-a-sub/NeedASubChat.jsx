@@ -1,8 +1,8 @@
+import { useAccessibleModal } from '../../hooks/useDismissibleModal.js'
 import { createPortal } from 'react-dom'
 import { MessageSquareText, Send, X } from 'lucide-react'
 import {
   dismissNeedASubBackdropMouseDown,
-  useNeedASubModalDismiss,
 } from './useNeedASubModalDismiss.js'
 
 export function NeedASubChatSection({
@@ -55,7 +55,7 @@ export function NeedASubChatModal({
   error,
   hasMoreMessages,
   isLoadingOlder,
-  isSending,
+  isSending, isLoadingMessages, historyError, onRetryMessages,
   maxLength,
   messages,
   onChangeDraft,
@@ -65,7 +65,7 @@ export function NeedASubChatModal({
 }) {
   const remainingCharacters = maxLength - draft.length
 
-  useNeedASubModalDismiss(onClose)
+  const dialogRef = useAccessibleModal(onClose)
 
   return createPortal(
     <div
@@ -74,6 +74,8 @@ export function NeedASubChatModal({
       onMouseDown={(event) => dismissNeedASubBackdropMouseDown(event, onClose)}
     >
       <section
+        ref={dialogRef}
+        tabIndex={-1}
         aria-labelledby="need-sub-chat-title"
         aria-modal="true"
         className="need-sub-chat-modal"
@@ -90,6 +92,7 @@ export function NeedASubChatModal({
           <button
             className="need-sub-modal-close need-sub-chat-modal__close"
             type="button"
+            disabled={isSending}
             aria-label="Close chat"
             onClick={onClose}
           >
@@ -114,7 +117,9 @@ export function NeedASubChatModal({
             </button>
           )}
 
-          {messages.length > 0 ? (
+          {isLoadingMessages ? <p role="status">Loading messages...</p> : historyError ? (
+            <div role="alert">{historyError}<button type="button" onClick={onRetryMessages}>Retry messages</button></div>
+          ) : messages.length > 0 ? (
             messages.map((message) => (
               <NeedASubChatMessage
                 currentUserId={currentUserId}
@@ -146,7 +151,7 @@ export function NeedASubChatModal({
               {isSending ? 'Sending...' : 'Send'}
             </button>
           </div>
-          {error && <p className="need-sub-chat-error">{error}</p>}
+          {error && <p role="alert" className="need-sub-chat-error">{error}</p>}
         </form>
       </section>
     </div>,

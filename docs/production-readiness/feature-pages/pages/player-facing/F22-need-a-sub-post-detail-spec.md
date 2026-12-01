@@ -22,7 +22,7 @@ This page explains one outside-game substitute need to authenticated visitors. E
 
 - A nonowner selects one specified need. Available needs offer **Request Spot**; a full need offers **Join Waitlist** unless the post waitlist is full.
 - The page shows the viewer's current pending, confirmed, or waitlisted status and allows cancellation while the post is still open.
-- Signed-out visitors are directed to Sign In or Create Account with the post return path. Request and waitlist lifecycle rules are established in the Need a Sub feature notes.
+- Signed-out visitors are directed to Sign In or Create Account with the post return path. Request and waitlist lifecycle rules are defined in Section 4.2.
 
 ### 3.3. Owner Actions and Chat
 
@@ -34,7 +34,7 @@ This page explains one outside-game substitute need to authenticated visitors. E
 
 ### 4.1. Public and Connected Access
 
-The backend requires authentication for full post detail. Public summary cards remain available on [Need a Sub](F20-need-a-sub-spec.md). An owner or connected requester may retain private detail after public discovery closes. Cancelled, removed, or inaccessible posts do not expose active request controls. A verified email is required to create or cancel a request, make owner changes, create post chat, or send chat messages. Permitted signed-in reads do not require email verification. Need a Sub is separate from Pickup Lane game bookings and payments.
+The backend requires authentication for full post detail. Public summary cards remain available on [Need a Sub](F20-need-a-sub-spec.md). After public discovery closes because the game has started, the owner and a currently confirmed requester retain private detail through 24 hours after the game ends, including the exact 24-hour boundary. After that point the detail is unavailable. A staff-hidden post remains unavailable to players, including its owner and confirmed requesters; new requests and acceptances remain blocked under [Need a Sub Post (Admin), Section 4.2](../admin/F35-need-a-sub-post-detail-spec.md#42-hidden-posts). Cancelling or removing a post makes its detail unavailable immediately, including to the owner and previously confirmed requesters; My Games may retain its historical card without a detail link. Cancelled, removed, or inaccessible posts do not expose active request controls. A verified email is required to create or cancel a request, make owner changes, create post chat, or send chat messages. Permitted signed-in reads do not require email verification. Need a Sub is separate from Pickup Lane game bookings and payments.
 
 ### 4.2. Request and Availability Rules
 
@@ -47,6 +47,10 @@ Only the owner and currently confirmed requesters can read or send post chat unt
 ### 4.4. Loading and Feedback
 
 The page shows a loading skeleton, an unavailable/not-found result, or an error alert as appropriate. Successful request or owner actions refresh the detail; failed actions report an error without changing the confirmed state. A successfully loaded empty viewer or owner request list is distinct from a failed load. If either request list fails, the affected request information shows a clear error and Retry option; the page does not present it as a confirmed empty result.
+
+### 4.5. Dates and Time Zone
+
+Post dates and times use the Pickup Lane market time zone, America/Chicago at launch, matching [Need a Sub browse](F20-need-a-sub-spec.md#31-find-posts) and [Create Sub Post](F21-create-sub-post-spec.md#41-eligibility-and-posting-limits). The viewer's device time zone does not change the displayed game date or times.
 
 ## 5. Tests & Edge Cases
 
@@ -71,7 +75,7 @@ These scenarios are for future verification; none are marked complete.
 
 | # | Done | Scenario | Expected result |
 |---:|:---:|---|---|
-| 11 | ☐ | Open a missing, removed, or otherwise inaccessible post. | The page shows an unavailable/not-found state and no request or manage action. |
+| 11 | ☐ | Open a missing, staff-hidden, removed, or otherwise inaccessible post. | The page shows an unavailable/not-found state and no request or manage action. |
 | 12 | ☐ | Reach the post waitlist cap. | A full need no longer accepts another waitlist request; the page shows Waitlist Full. |
 | 13 | ☐ | Race another request into the last review slot or change post status before submitting. | The backend applies current capacity/status, rejects an ineligible action, and the page shows an error rather than a false success. |
 | 14 | ☐ | Attempt a request, cancellation, or owner review at or after game start. | The action is unavailable or rejected; the earlier request/confirmation state remains intact. |
@@ -84,6 +88,9 @@ These scenarios are for future verification; none are marked complete.
 | 21 | ☐ | Request post detail directly from the backend without authentication. | The response cannot expose full post fields; any returned information is limited to the public summary, while private detail requires authentication. |
 | 22 | ☐ | Follow a post card as a guest and complete authentication. | The selected post opens if still available; an unavailable post is not disclosed and uses the established fallback. |
 | 23 | ☐ | Open an existing accepted Need a Sub arrangement while suspended, then attempt a new request. | Existing access, permitted coordination, owner management, and withdrawal remain available; the new request is blocked. |
+| 24 | ☐ | Open an ended post as its owner or a currently confirmed requester before, exactly at, and after 24 hours from game end. | Private detail remains accessible through the exact 24-hour boundary and is unavailable afterward; an unrelated, pending, waitlisted, or former requester does not gain that access. |
+| 25 | ☐ | Cancel or remove a post, then open its detail as the owner or a previously confirmed requester. | Detail is unavailable immediately and offers no request, management, or chat actions; a qualifying My Games history card may remain without a detail link. |
+| 26 | ☐ | Open Post Detail on a device using a different time zone than the market. | The game date and times remain in the market time zone and match Need a Sub browse and creation. |
 
 ## 6. Open Items to Resolve
 

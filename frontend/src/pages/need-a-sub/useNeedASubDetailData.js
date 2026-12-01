@@ -1,73 +1,82 @@
-import { useCallback, useEffect, useState } from 'react'
-import {
-  getNeedASubPost,
-  listMyNeedASubRequests,
-  listNeedASubPostRequests,
-} from './needASubApi.js'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { getNeedASubPost, listMyNeedASubRequests, listNeedASubPostRequests } from './needASubApi.js'
 import { ApiRequestError } from '../../lib/apiClient.js'
 
-export function useNeedASubDetailData({
-  appUser,
-  currentUser,
-  postId,
-}) {
+export function useNeedASubDetailData({ appUser, currentUser, postId }) {
   const [post, setPost] = useState(null)
   const [myRequests, setMyRequests] = useState([])
   const [ownerRequests, setOwnerRequests] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [isUnavailable, setIsUnavailable] = useState(false)
   const [error, setError] = useState('')
+  const [requestsError, setRequestsError] = useState('')
+  const [requestsReady, setRequestsReady] = useState(false)
+  const [requestsLoading, setRequestsLoading] = useState(false)
+  const generation = useRef(0)
+  const postRef = useRef(null)
+  const ownerId = appUser?.id
+
+  const loadRequests = useCallback(async (record, attempt) => {
+    setRequestsLoading(true)
+    setRequestsError('')
+    setRequestsReady(false)
+    try {
+      const isOwner = ownerId === record.owner_user_id
+      const rows = isOwner
+        ? await listNeedASubPostRequests(currentUser, postId)
+        : await listMyNeedASubRequests(currentUser, postId)
+      if (attempt !== generation.current) return
+      setMyRequests(isOwner ? [] : rows)
+      setOwnerRequests(isOwner ? rows : [])
+      setRequestsReady(true)
+    } catch (failure) {
+      if (attempt !== generation.current) return
+      setRequestsError(failure instanceof Error ? failure.message : 'Unable to load requests.')
+    } finally {
+      if (attempt === generation.current) setRequestsLoading(false)
+    }
+  }, [currentUser, ownerId, postId])
 
   const loadDetail = useCallback(async () => {
-    setIsLoading(true)
+    if (!currentUser) return
+    const attempt = ++generation.current
+    if (!postRef.current) setIsLoading(true)
     setIsUnavailable(false)
     setError('')
-
+    setRequestsReady(false)
     try {
-      const postResponse = await getNeedASubPost(postId, currentUser)
-      const isPostOwner = appUser?.id === postResponse.owner_user_id
-      const [requestResponse, ownerRequestResponse] = await Promise.all([
-        currentUser && !isPostOwner
-          ? listMyNeedASubRequests(currentUser).catch(() => [])
-          : Promise.resolve([]),
-        currentUser && isPostOwner
-          ? listNeedASubPostRequests(currentUser, postId).catch(() => [])
-          : Promise.resolve([]),
-      ])
-      setPost(postResponse)
-      setMyRequests(requestResponse)
-      setOwnerRequests(ownerRequestResponse)
-    } catch (loadError) {
-      if (loadError instanceof ApiRequestError && loadError.status === 404) {
+      const record = await getNeedASubPost(postId, currentUser)
+      if (attempt !== generation.current) return
+      postRef.current = record
+      setPost(record)
+      setIsLoading(false)
+      await loadRequests(record, attempt)
+    } catch (failure) {
+      if (attempt !== generation.current) return
+      if (failure instanceof ApiRequestError && failure.status === 404) {
+        postRef.current = null
         setPost(null)
         setMyRequests([])
         setOwnerRequests([])
         setIsUnavailable(true)
-        return
+      } else {
+        setError(failure instanceof Error ? failure.message : 'Unable to load post.')
       }
-
-      setError(loadError instanceof Error ? loadError.message : 'Unable to load post.')
     } finally {
-      setIsLoading(false)
+      if (attempt === generation.current) setIsLoading(false)
     }
-  }, [appUser, currentUser, postId])
+  }, [currentUser, loadRequests, postId])
+
+  const retryRequests = useCallback(() => {
+    if (postRef.current) return loadRequests(postRef.current, ++generation.current)
+    return undefined
+  }, [loadRequests])
 
   useEffect(() => {
-    const timerId = window.setTimeout(() => {
-      loadDetail()
-    }, 0)
-
-    return () => window.clearTimeout(timerId)
+    const timer = window.setTimeout(() => { loadDetail() }, 0)
+    return () => { window.clearTimeout(timer); generation.current += 1 }
   }, [loadDetail])
 
-  return {
-    error,
-    isLoading,
-    isUnavailable,
-    loadDetail,
-    myRequests,
-    ownerRequests,
-    post,
-    setError,
-  }
+  return { error, isLoading, isUnavailable, loadDetail, myRequests, ownerRequests,
+    post, setError, requestsError, requestsReady, requestsLoading, retryRequests }
 }

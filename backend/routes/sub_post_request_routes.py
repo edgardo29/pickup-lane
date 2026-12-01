@@ -10,7 +10,11 @@ from backend.schemas import (
     SubPostRequestCreate,
     SubPostRequestRead,
 )
-from backend.services.auth_service import require_active_user, require_verified_user
+from backend.services.auth_service import (
+    require_active_or_suspended_user,
+    require_verified_user,
+    require_verified_user_allowing_suspended,
+)
 from backend.services.need_a_sub_request_service import (
     create_request,
     list_owner_sub_post_requests,
@@ -52,8 +56,9 @@ def list_need_a_sub_post_requests(
     sub_post_id: uuid.UUID,
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=DEFAULT_COLLECTION_LIMIT, ge=1, le=MAX_COLLECTION_LIMIT),
+    active_only: bool = False,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_active_user),
+    current_user: User = Depends(require_active_or_suspended_user),
 ) -> list[dict]:
     return list_owner_sub_post_requests(
         db,
@@ -61,6 +66,7 @@ def list_need_a_sub_post_requests(
         current_user,
         limit=limit,
         offset=offset,
+        active_only=active_only,
     )
 
 
@@ -70,16 +76,18 @@ def list_need_a_sub_post_requests(
     status_code=status.HTTP_200_OK,
 )
 def list_my_need_a_sub_requests(
+    sub_post_id: uuid.UUID | None = None,
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=DEFAULT_COLLECTION_LIMIT, ge=1, le=MAX_COLLECTION_LIMIT),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_active_user),
+    current_user: User = Depends(require_active_or_suspended_user),
 ) -> list[dict]:
     return list_requester_sub_post_requests(
         db,
         current_user,
         limit=limit,
         offset=offset,
+        sub_post_id=sub_post_id,
     )
 
 
@@ -91,7 +99,7 @@ def list_my_need_a_sub_requests(
 def accept_need_a_sub_request(
     request_id: uuid.UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_verified_user),
+    current_user: User = Depends(require_verified_user_allowing_suspended),
 ) -> SubPostRequest:
     return owner_accept_request(db, current_user, request_id)
 
@@ -105,7 +113,7 @@ def decline_need_a_sub_request(
     request_id: uuid.UUID,
     payload: SubPostRequestAction,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_verified_user),
+    current_user: User = Depends(require_verified_user_allowing_suspended),
 ) -> SubPostRequest:
     return owner_decline_request(db, current_user, request_id, payload.reason)
 
@@ -118,7 +126,7 @@ def decline_need_a_sub_request(
 def cancel_my_need_a_sub_request(
     request_id: uuid.UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_verified_user),
+    current_user: User = Depends(require_verified_user_allowing_suspended),
 ) -> SubPostRequest:
     return requester_cancel_request(db, current_user, request_id)
 
@@ -132,7 +140,7 @@ def cancel_need_a_sub_request_by_owner(
     request_id: uuid.UUID,
     payload: SubPostRequestAction,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_verified_user),
+    current_user: User = Depends(require_verified_user_allowing_suspended),
 ) -> SubPostRequest:
     return owner_cancel_request(db, current_user, request_id, payload.reason)
 

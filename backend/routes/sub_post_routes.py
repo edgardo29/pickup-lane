@@ -23,8 +23,10 @@ from backend.schemas import (
 from backend.services.auth_service import (
     get_optional_current_app_user,
     require_active_admin,
+    require_active_or_suspended_user,
     require_active_user,
     require_verified_user,
+    require_verified_user_allowing_suspended,
 )
 from backend.services.need_a_sub_post_service import (
     cancel_sub_post_workflow,
@@ -133,7 +135,7 @@ def ensure_need_a_sub_chat(
     sub_post_id: uuid.UUID,
     payload: SubPostChatEnsureCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_verified_user),
+    current_user: User = Depends(require_verified_user_allowing_suspended),
 ) -> SubPostChatRead:
     return ensure_sub_post_chat_workflow(db, sub_post_id, payload, current_user)
 
@@ -146,7 +148,7 @@ def ensure_need_a_sub_chat(
 def get_need_a_sub_chat(
     sub_post_id: uuid.UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_active_user),
+    current_user: User = Depends(require_active_or_suspended_user),
 ) -> SubPostChatRead:
     return get_sub_post_chat_workflow(db, sub_post_id, current_user)
 
@@ -159,7 +161,7 @@ def get_need_a_sub_chat(
 def get_need_a_sub_chat_read_state(
     sub_post_id: uuid.UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_active_user),
+    current_user: User = Depends(require_active_or_suspended_user),
 ) -> SubPostChatReadStateRead:
     return get_sub_post_chat_read_state_workflow(db, sub_post_id, current_user)
 
@@ -173,7 +175,7 @@ def mark_need_a_sub_chat_read(
     sub_post_id: uuid.UUID,
     payload: SubPostChatEnsureCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_active_user),
+    current_user: User = Depends(require_active_or_suspended_user),
 ) -> SubPostChatReadStateRead:
     return mark_sub_post_chat_read_workflow(db, sub_post_id, payload, current_user)
 
@@ -186,9 +188,10 @@ def mark_need_a_sub_chat_read(
 def list_need_a_sub_chat_messages(
     sub_post_id: uuid.UUID,
     before_created_at: datetime | None = Query(default=None),
+    before_message_id: uuid.UUID | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=50),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_active_user),
+    current_user: User = Depends(require_active_or_suspended_user),
 ) -> list[dict]:
     return list_sub_post_chat_messages_workflow(
         db,
@@ -196,6 +199,7 @@ def list_need_a_sub_chat_messages(
         current_user,
         limit=limit,
         before_created_at=before_created_at,
+        before_message_id=before_message_id,
     )
 
 
@@ -208,7 +212,7 @@ def create_need_a_sub_chat_message(
     sub_post_id: uuid.UUID,
     payload: SubPostChatMessageCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_verified_user),
+    current_user: User = Depends(require_verified_user_allowing_suspended),
 ) -> dict:
     return create_sub_post_chat_message_workflow(
         db,
@@ -238,7 +242,7 @@ def update_need_a_sub_post(
     sub_post_id: uuid.UUID,
     payload: SubPostUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_verified_user),
+    current_user: User = Depends(require_verified_user_allowing_suspended),
 ) -> dict:
     return update_sub_post_workflow(db, current_user, sub_post_id, payload)
 
@@ -252,7 +256,7 @@ def cancel_need_a_sub_post(
     sub_post_id: uuid.UUID,
     payload: SubPostCancel,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_verified_user),
+    current_user: User = Depends(require_verified_user_allowing_suspended),
 ) -> dict:
     return cancel_sub_post_workflow(
         db,

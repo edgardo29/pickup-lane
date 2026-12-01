@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AppPageShell } from '../../components/app/index.js'
 import {
   AddressIcon,
@@ -21,80 +21,86 @@ import '../../styles/need-a-sub/NeedASub.css'
 
 function NeedASubPublishSuccessPage() {
   const { postId } = useParams()
-  const { state } = useLocation()
-  const { currentUser, isLoading: isAuthLoading } = useAuth()
-  const routedPost = state?.post || null
-  const [post, setPost] = useState(routedPost)
-  const [isLoading, setIsLoading] = useState(!routedPost)
-  const [error, setError] = useState('')
+  const location = useLocation()
+  const [openedAt] = useState(() => Date.now())
+  const { appUser, currentUser } = useAuth()
+  const routedPost = location.state?.post
+  const publishedPost = routedPost?.id === postId
+    && routedPost.owner_user_id === appUser?.id
+    && routedPost.post_status === 'active'
+    && routedPost.public_visibility_status === 'visible'
+    && Date.parse(routedPost.starts_at) > openedAt
+    ? routedPost : null
+
+  return (
+    <PublicationResult
+      key={`${postId}:${currentUser?.uid}:${appUser?.id}:${location.key}`}
+      postId={postId}
+      currentUser={currentUser}
+      publishedPost={publishedPost}
+    />
+  )
+}
+
+function PublicationResult({ postId, currentUser, publishedPost }) {
+  const navigate = useNavigate()
+  const [result, setResult] = useState({ status: 'loading', message: '' })
 
   useEffect(() => {
-    if (isAuthLoading || !postId || post?.id === postId) {
-      return undefined
-    }
+    if (publishedPost || !currentUser || !postId) return undefined
+    let ignore = false
 
-    let isMounted = true
+    getNeedASubPost(postId, currentUser).then(() => {
+      // A readable post does not establish that this visitor published it.
+      if (!ignore) navigate(`/need-a-sub/posts/${postId}`, { replace: true })
+    }).catch((loadError) => {
+      if (ignore) return
+      const unavailable = [401, 403, 404].includes(loadError?.status)
+      setResult({
+        status: unavailable ? 'unavailable' : 'error',
+        message: unavailable ? 'This post is no longer available.'
+          : loadError instanceof Error ? loadError.message : 'Unable to load the post.',
+      })
+    })
 
-    async function loadPost() {
-      setIsLoading(true)
-      setError('')
-
-      try {
-        const response = await getNeedASubPost(postId, currentUser)
-
-        if (isMounted) {
-          setPost(response)
-        }
-      } catch (loadError) {
-        if (isMounted) {
-          setError(loadError instanceof Error ? loadError.message : 'Unable to load the published post.')
-        }
-      } finally {
-        if (isMounted) {
-          setIsLoading(false)
-        }
-      }
-    }
-
-    loadPost()
-
-    return () => {
-      isMounted = false
-    }
-  }, [currentUser, isAuthLoading, post?.id, postId])
+    return () => { ignore = true }
+  }, [currentUser, navigate, postId, publishedPost])
 
   return (
     <AppPageShell className="need-sub-page" mainClassName="need-sub-shell need-sub-success-shell">
       <section className="need-sub-publish-success" aria-labelledby="need-sub-publish-success-title">
-        <div className="need-sub-publish-success__mark" aria-hidden="true">
-          <GameStatusIcon />
-        </div>
-
-        <div className="need-sub-publish-success__copy">
-          <span>Post published</span>
-          <h1 id="need-sub-publish-success-title">Sub post published</h1>
-          <p>Your sub post is live. Players can now request the spot.</p>
-        </div>
-
-        {error && (
-          <div className="need-sub-alert need-sub-alert--error need-sub-publish-success__alert">
-            {error}
+        {publishedPost ? (
+          <>
+            <div className="need-sub-publish-success__mark" aria-hidden="true">
+              <GameStatusIcon />
+            </div>
+            <div className="need-sub-publish-success__copy">
+              <span>Post published</span>
+              <h1 id="need-sub-publish-success-title">Sub post published</h1>
+              <p>Your sub post is live. Players can now request the spot.</p>
+            </div>
+            <SuccessSummary post={publishedPost} />
+          </>
+        ) : (
+          <div className="need-sub-publish-success__copy">
+            <h1 id="need-sub-publish-success-title">
+              {result.status === 'unavailable' ? 'Post unavailable'
+                : result.status === 'error' ? 'Unable to load post' : 'Opening post'}
+            </h1>
+            {result.status === 'loading' ? <p role="status">Loading post...</p> : (
+              <div role="alert" className="need-sub-alert need-sub-alert--error need-sub-publish-success__alert">
+                {result.message}
+              </div>
+            )}
           </div>
         )}
-
-        {isLoading && !post ? (
-          <div className="need-sub-publish-success__summary">
-            <strong>Loading post...</strong>
-          </div>
-        ) : post ? (
-          <SuccessSummary post={post} />
-        ) : null}
-
         <div className="need-sub-publish-success__actions">
-          <Link className="need-sub-primary" to={`/need-a-sub/posts/${postId}`}>
-            View Post
-            <span aria-hidden="true">→</span>
-          </Link>
+          {publishedPost && (
+            <Link className="need-sub-primary" to={`/need-a-sub/posts/${postId}`}>
+              View Post
+              <span aria-hidden="true">→</span>
+            </Link>
+          )}
           <Link className="need-sub-create-secondary" to="/need-a-sub">
             Back to Need a Sub
           </Link>
