@@ -1,0 +1,322 @@
+{
+  "$defs": {
+    "AdminCommunityGameEnforcementStateRead": {
+      "properties": {
+        "cancellation_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancellation Source"
+        },
+        "game_status": {
+          "default": "active",
+          "title": "Game Status",
+          "type": "string"
+        },
+        "join_enforcement_status": {
+          "default": "open",
+          "title": "Join Enforcement Status",
+          "type": "string"
+        },
+        "public_visibility_status": {
+          "default": "visible",
+          "title": "Public Visibility Status",
+          "type": "string"
+        }
+      },
+      "title": "AdminCommunityGameEnforcementStateRead",
+      "type": "object"
+    },
+    "AdminCommunityGameHostRead": {
+      "properties": {
+        "account_status": {
+          "title": "Account Status",
+          "type": "string"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "hosting_status": {
+          "title": "Hosting Status",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "display_name",
+        "account_status",
+        "hosting_status"
+      ],
+      "title": "AdminCommunityGameHostRead",
+      "type": "object"
+    },
+    "AdminCommunityGameListItemRead": {
+      "properties": {
+        "city": {
+          "title": "City",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "ends_at": {
+          "format": "date-time",
+          "title": "Ends At",
+          "type": "string"
+        },
+        "enforcement_state": {
+          "$ref": "#/$defs/AdminCommunityGameEnforcementStateRead"
+        },
+        "game_status": {
+          "title": "Game Status",
+          "type": "string"
+        },
+        "host": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AdminCommunityGameHostRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "moderation_state": {
+          "$ref": "#/$defs/AdminCommunityGameModerationStateRead"
+        },
+        "participant_summary": {
+          "$ref": "#/$defs/AdminCommunityGameParticipantSummaryRead"
+        },
+        "payment_collection_type": {
+          "title": "Payment Collection Type",
+          "type": "string"
+        },
+        "price_per_player_cents": {
+          "title": "Price Per Player Cents",
+          "type": "integer"
+        },
+        "publish_status": {
+          "title": "Publish Status",
+          "type": "string"
+        },
+        "starts_at": {
+          "format": "date-time",
+          "title": "Starts At",
+          "type": "string"
+        },
+        "starts_on_local": {
+          "format": "date",
+          "title": "Starts On Local",
+          "type": "string"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "timezone": {
+          "title": "Timezone",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "total_spots": {
+          "title": "Total Spots",
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "venue_name": {
+          "title": "Venue Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "publish_status",
+        "game_status",
+        "payment_collection_type",
+        "starts_at",
+        "ends_at",
+        "starts_on_local",
+        "timezone",
+        "venue_name",
+        "city",
+        "state",
+        "price_per_player_cents",
+        "total_spots",
+        "participant_summary",
+        "moderation_state",
+        "enforcement_state",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "AdminCommunityGameListItemRead",
+      "type": "object"
+    },
+    "AdminCommunityGameListRead": {
+      "properties": {
+        "games": {
+          "items": {
+            "$ref": "#/$defs/AdminCommunityGameListItemRead"
+          },
+          "title": "Games",
+          "type": "array"
+        },
+        "has_more": {
+          "default": false,
+          "title": "Has More",
+          "type": "boolean"
+        },
+        "limit": {
+          "default": 24,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        },
+        "total_count": {
+          "default": 0,
+          "title": "Total Count",
+          "type": "integer"
+        }
+      },
+      "title": "AdminCommunityGameListRead",
+      "type": "object"
+    },
+    "AdminCommunityGameModerationStateRead": {
+      "properties": {
+        "host_payment_snapshot_present": {
+          "default": false,
+          "title": "Host Payment Snapshot Present",
+          "type": "boolean"
+        },
+        "payment_text_hidden_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Payment Text Hidden At"
+        },
+        "payment_text_hidden_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Payment Text Hidden By User Id"
+        },
+        "payment_text_hidden_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Payment Text Hidden Reason"
+        },
+        "review_flag_status": {
+          "default": "not_flagged",
+          "title": "Review Flag Status",
+          "type": "string"
+        },
+        "unsafe_payment_text_hidden": {
+          "default": false,
+          "title": "Unsafe Payment Text Hidden",
+          "type": "boolean"
+        }
+      },
+      "title": "AdminCommunityGameModerationStateRead",
+      "type": "object"
+    },
+    "AdminCommunityGameParticipantSummaryRead": {
+      "properties": {
+        "confirmed_count": {
+          "default": 0,
+          "title": "Confirmed Count",
+          "type": "integer"
+        },
+        "guest_count": {
+          "default": 0,
+          "title": "Guest Count",
+          "type": "integer"
+        },
+        "inactive_count": {
+          "default": 0,
+          "title": "Inactive Count",
+          "type": "integer"
+        },
+        "pending_payment_count": {
+          "default": 0,
+          "title": "Pending Payment Count",
+          "type": "integer"
+        },
+        "registered_user_count": {
+          "default": 0,
+          "title": "Registered User Count",
+          "type": "integer"
+        },
+        "total_count": {
+          "default": 0,
+          "title": "Total Count",
+          "type": "integer"
+        },
+        "waitlisted_count": {
+          "default": 0,
+          "title": "Waitlisted Count",
+          "type": "integer"
+        }
+      },
+      "title": "AdminCommunityGameParticipantSummaryRead",
+      "type": "object"
+    }
+  },
+  "endpoints": {
+    "GET /admin/community-games": {
+      "$ref": "#/$defs/AdminCommunityGameListRead"
+    }
+  }
+}

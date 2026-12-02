@@ -161,8 +161,7 @@ class AdminCommunityGameListItemRead(BaseModel):
 class AdminCommunityGameListRead(BaseModel):
     games: list[AdminCommunityGameListItemRead] = Field(default_factory=list)
     total_count: int = 0
-    offset: int = 0
-    limit: int = 50
+    limit: int = 24
     next_cursor: str | None = None
     has_more: bool = False
 

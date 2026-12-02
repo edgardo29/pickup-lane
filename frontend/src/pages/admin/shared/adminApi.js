@@ -112,9 +112,6 @@ export async function closeAdminReviewCase({
 export async function listAdminCommunityGames({
   cursor = '',
   firebaseUser,
-  limit = 50,
-  offset = 0,
-  publishStatus = '',
   query = '',
   view = 'active',
 } = {}) {
@@ -126,15 +123,8 @@ export async function listAdminCommunityGames({
   if (view) {
     searchParams.set('view', view)
   }
-  if (publishStatus) {
-    searchParams.set('publish_status', publishStatus)
-  }
-
-  searchParams.set('limit', String(limit))
   if (cursor) {
     searchParams.set('cursor', cursor)
-  } else {
-    searchParams.set('offset', String(offset))
   }
 
   return apiRequest(`/admin/community-games?${searchParams.toString()}`, {
