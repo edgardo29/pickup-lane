@@ -4,6 +4,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 
 from fastapi import HTTPException, status
+from pydantic import ValidationError
 from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
@@ -139,6 +140,7 @@ def get_position_or_404(
         position = db.scalar(
             select(SubPostPosition)
             .where(SubPostPosition.id == position_id)
+            .execution_options(populate_existing=True)
             .with_for_update()
         )
     else:
@@ -455,7 +457,10 @@ def list_positions(db: Session, sub_post_id: uuid.UUID) -> list[SubPostPosition]
     return list(
         db.scalars(
             select(SubPostPosition)
-            .where(SubPostPosition.sub_post_id == sub_post_id)
+            .where(
+                SubPostPosition.sub_post_id == sub_post_id,
+                SubPostPosition.retired_at.is_(None),
+            )
             .order_by(
                 SubPostPosition.sort_order.asc(),
                 SubPostPosition.created_at.asc(),
@@ -606,7 +611,11 @@ def apply_position_updates(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Sub requirements with active requests cannot be removed.",
                 )
-            db.delete(existing_position)
+            # Finished requests retain their original position/group and FK.
+            # Only current needs contribute to availability or accept requests.
+            existing_position.retired_at = now_utc()
+            existing_position.updated_at = now_utc()
+            db.add(existing_position)
 
     for sort_order, position_update in enumerate(new_positions):
         key = (position_update.position_label, position_update.player_group)
@@ -637,6 +646,11 @@ def update_sub_post(
     post_update: SubPostUpdate,
 ) -> SubPost:
     sub_post = get_sub_post_for_update_or_404(db, sub_post_id)
+    if sub_post.public_visibility_status != "visible":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Need a Sub post not found.",
+        )
     require_owner(sub_post, owner)
 
     if sub_post.post_status != "active":
@@ -648,7 +662,13 @@ def update_sub_post(
     require_before_post_start(sub_post, "Posts cannot be edited after the game starts.")
     validate_edit_keeps_post_date(sub_post, post_update)
 
-    effective_post = build_effective_post_create(db, sub_post, post_update)
+    try:
+        effective_post = build_effective_post_create(db, sub_post, post_update)
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Post update contains invalid fields.",
+        ) from exc
     validate_post_creation(effective_post)
     next_starts_on_local = get_local_date(
         effective_post.starts_at,
@@ -665,40 +685,47 @@ def update_sub_post(
         post_update.positions if "positions" in post_update.model_fields_set else None
     )
 
-    current_time = now_utc()
-    structural_snapshot_before = capture_sub_post_structural_snapshot(sub_post)
-    for field_name, field_value in update_data.items():
-        setattr(sub_post, field_name, field_value)
-
-    if new_positions is not None:
-        sub_post.subs_needed = sum(position.spots_needed for position in new_positions)
-        apply_position_updates(db, sub_post, new_positions)
-
-    sub_post.starts_at = ensure_aware(sub_post.starts_at)
-    sub_post.ends_at = ensure_aware(sub_post.ends_at)
-    sub_post.starts_on_local = next_starts_on_local
-    sub_post.expires_at = sub_post.starts_at
-    sub_post.updated_at = current_time
-    db.add(sub_post)
-    recalculate_filled_status(db, sub_post, owner.id, "owner")
-    if sub_post_structural_snapshot_changed(structural_snapshot_before, sub_post):
-        notify_active_requesters_sub_post_updated(
-            db,
-            sub_post=sub_post,
-            actor_user_id=owner.id,
-            event_at=current_time,
-        )
-
     try:
+        current_time = now_utc()
+        structural_snapshot_before = capture_sub_post_structural_snapshot(sub_post)
+        for field_name, field_value in update_data.items():
+            setattr(sub_post, field_name, field_value)
+
+        if new_positions is not None:
+            sub_post.subs_needed = sum(
+                position.spots_needed for position in new_positions
+            )
+            apply_position_updates(db, sub_post, new_positions)
+
+        sub_post.starts_at = ensure_aware(sub_post.starts_at)
+        sub_post.ends_at = ensure_aware(sub_post.ends_at)
+        sub_post.starts_on_local = next_starts_on_local
+        sub_post.expires_at = sub_post.starts_at
+        sub_post.updated_at = current_time
+        db.add(sub_post)
+        recalculate_filled_status(db, sub_post, owner.id, "owner")
+        if sub_post_structural_snapshot_changed(structural_snapshot_before, sub_post):
+            notify_active_requesters_sub_post_updated(
+                db,
+                sub_post=sub_post,
+                actor_user_id=owner.id,
+                event_at=current_time,
+            )
+
         schedule_sub_post_expiry(db, sub_post)
         db.commit()
         db.refresh(sub_post)
     except IntegrityError as exc:
         db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc.orig),
-        ) from exc
+        if integrity_error_matches_constraint(exc, SUB_POST_OWNER_DATE_INDEX):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=SUB_POST_DATE_CONFLICT_DETAIL,
+            ) from exc
+        raise
+    except Exception:
+        db.rollback()
+        raise
 
     surface_need_a_sub_post_text(db, sub_post_id=sub_post.id)
     return sub_post
@@ -1427,7 +1454,10 @@ def _load_sub_post_list_related_data(
     positions = list(
         db.scalars(
             select(SubPostPosition)
-            .where(SubPostPosition.sub_post_id.in_(post_ids))
+            .where(
+                SubPostPosition.sub_post_id.in_(post_ids),
+                SubPostPosition.retired_at.is_(None),
+            )
             .order_by(
                 SubPostPosition.sub_post_id.asc(),
                 SubPostPosition.sort_order.asc(),

@@ -36,11 +36,13 @@ class SubPostPosition(Base):
             "sort_order >= 0",
             name="ck_sub_post_positions_sort_order_non_negative",
         ),
-        UniqueConstraint(
+        Index(
+            "uq_sub_post_positions_current_post_position_group",
             "sub_post_id",
             "position_label",
             "player_group",
-            name="uq_sub_post_positions_post_position_group",
+            unique=True,
+            postgresql_where=text("retired_at IS NULL"),
         ),
         UniqueConstraint(
             "id",
@@ -66,6 +68,7 @@ class SubPostPosition(Base):
     sort_order: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text("0")
     )
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )

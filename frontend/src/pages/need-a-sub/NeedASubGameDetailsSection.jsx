@@ -10,6 +10,20 @@ import {
 } from './needASubData.js'
 import { NeedASubFormField } from './NeedASubFormField.jsx'
 
+function timeOptionsWithSavedValue(value) {
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value) || TIME_OPTIONS.some(option => option.value === value)) {
+    return TIME_OPTIONS
+  }
+
+  const label = new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  }).format(new Date(`2026-01-01T${value}:00Z`))
+
+  return [...TIME_OPTIONS, { value, label }].sort((a, b) => a.value.localeCompare(b.value))
+}
+
 export function NeedASubGameDetailsSection({
   form,
   hideHeading = false,
@@ -19,6 +33,9 @@ export function NeedASubGameDetailsSection({
   onUpdateGamePlayerGroup,
   splitTimeFields = false,
 }) {
+  const startTimeOptions = timeOptionsWithSavedValue(form.startTime)
+  const endTimeOptions = timeOptionsWithSavedValue(form.endTime)
+
   return (
     <section className="need-sub-form-section">
       {!hideHeading && (
@@ -38,8 +55,8 @@ export function NeedASubGameDetailsSection({
             aria-describedby="need-sub-date-hint"
             disabled={isDateLocked}
             id="need-sub-date"
-            max={getLatestScheduleDate()}
-            min={getTodayDate()}
+            max={getLatestScheduleDate(form.timezone)}
+            min={getTodayDate(form.timezone)}
             type="date"
             value={form.date}
             onChange={(event) => onUpdateField('date', event.target.value)}
@@ -54,7 +71,7 @@ export function NeedASubGameDetailsSection({
                 value={form.startTime}
                 onChange={(event) => onUpdateField('startTime', event.target.value)}
               >
-                {TIME_OPTIONS.map((option) => (
+                {startTimeOptions.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>
@@ -65,7 +82,7 @@ export function NeedASubGameDetailsSection({
                 value={form.endTime}
                 onChange={(event) => onUpdateField('endTime', event.target.value)}
               >
-                {TIME_OPTIONS.map((option) => (
+                {endTimeOptions.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>
@@ -80,7 +97,7 @@ export function NeedASubGameDetailsSection({
                 value={form.startTime}
                 onChange={(event) => onUpdateField('startTime', event.target.value)}
               >
-                {TIME_OPTIONS.map((option) => (
+                {startTimeOptions.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>
@@ -89,7 +106,7 @@ export function NeedASubGameDetailsSection({
                 value={form.endTime}
                 onChange={(event) => onUpdateField('endTime', event.target.value)}
               >
-                {TIME_OPTIONS.map((option) => (
+                {endTimeOptions.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>

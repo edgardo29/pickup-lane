@@ -1,5 +1,122 @@
 {
   "$defs": {
+    "SubPostChatRead": {
+      "properties": {
+        "chat_status": {
+          "title": "Chat Status",
+          "type": "string"
+        },
+        "closed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Closed At"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_read_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Read At"
+        },
+        "latest_message_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latest Message At"
+        },
+        "latest_message_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latest Message Id"
+        },
+        "latest_message_preview": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latest Message Preview"
+        },
+        "message_count": {
+          "default": 0,
+          "title": "Message Count",
+          "type": "integer"
+        },
+        "needs_review_count": {
+          "default": 0,
+          "title": "Needs Review Count",
+          "type": "integer"
+        },
+        "removed_count": {
+          "default": 0,
+          "title": "Removed Count",
+          "type": "integer"
+        },
+        "sub_post_id": {
+          "format": "uuid",
+          "title": "Sub Post Id",
+          "type": "string"
+        },
+        "unread_count": {
+          "default": 0,
+          "title": "Unread Count",
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "sub_post_id",
+        "chat_status",
+        "created_at",
+        "updated_at",
+        "closed_at"
+      ],
+      "title": "SubPostChatRead",
+      "type": "object"
+    },
     "SubPostPositionRead": {
       "properties": {
         "confirmed_count": {
@@ -508,9 +625,176 @@
       ],
       "title": "SubPostRead",
       "type": "object"
+    },
+    "SubPostRequestRead": {
+      "properties": {
+        "canceled_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Canceled At"
+        },
+        "confirmed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confirmed At"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "declined_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Declined At"
+        },
+        "expired_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expired At"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "no_show_reported_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "No Show Reported At"
+        },
+        "request_status": {
+          "title": "Request Status",
+          "type": "string"
+        },
+        "requester_display_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Requester Display Name"
+        },
+        "requester_initials": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Requester Initials"
+        },
+        "requester_user_id": {
+          "format": "uuid",
+          "title": "Requester User Id",
+          "type": "string"
+        },
+        "sub_post_id": {
+          "format": "uuid",
+          "title": "Sub Post Id",
+          "type": "string"
+        },
+        "sub_post_position_id": {
+          "format": "uuid",
+          "title": "Sub Post Position Id",
+          "type": "string"
+        },
+        "sub_waitlisted_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sub Waitlisted At"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "waitlist_ahead_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Waitlist Ahead Count"
+        }
+      },
+      "required": [
+        "id",
+        "sub_post_id",
+        "sub_post_position_id",
+        "requester_user_id",
+        "request_status",
+        "confirmed_at",
+        "declined_at",
+        "sub_waitlisted_at",
+        "canceled_at",
+        "expired_at",
+        "no_show_reported_at",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "SubPostRequestRead",
+      "type": "object"
     }
   },
   "endpoints": {
+    "GET /need-a-sub/my-requests": {
+      "items": {
+        "$ref": "#/$defs/SubPostRequestRead"
+      },
+      "title": "Response List My Need A Sub Requests Need A Sub My Requests Get",
+      "type": "array"
+    },
     "GET /need-a-sub/posts/{sub_post_id}": {
       "anyOf": [
         {
@@ -521,6 +805,16 @@
         }
       ],
       "title": "Response Get Need A Sub Post Need A Sub Posts  Sub Post Id  Get"
+    },
+    "GET /need-a-sub/posts/{sub_post_id}/chat": {
+      "$ref": "#/$defs/SubPostChatRead"
+    },
+    "GET /need-a-sub/posts/{sub_post_id}/requests": {
+      "items": {
+        "$ref": "#/$defs/SubPostRequestRead"
+      },
+      "title": "Response List Need A Sub Post Requests Need A Sub Posts  Sub Post Id  Requests Get",
+      "type": "array"
     },
     "PATCH /need-a-sub/posts/{sub_post_id}": {
       "$ref": "#/$defs/SubPostRead"

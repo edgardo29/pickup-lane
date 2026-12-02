@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { updateNeedASubPost } from './needASubApi.js'
 import {
   buildAddedPositions,
@@ -21,6 +21,12 @@ export function useNeedASubEditForm({
   const [editForm, setEditForm] = useState(() => initialEditForm)
   const [baselineForm] = useState(() => initialEditForm)
   const [editError, setEditError] = useState('')
+  const active = useRef(true)
+  const saving = useRef(false)
+  useEffect(() => {
+    active.current = true
+    return () => { active.current = false }
+  }, [])
 
   const totalEditSpotsNeeded = useMemo(
     () => (editForm?.positions || []).reduce((sum, position) => sum + Number(position.spots_needed || 0), 0),
@@ -105,6 +111,9 @@ export function useNeedASubEditForm({
 
   async function submitEdit(event) {
     event?.preventDefault?.()
+    if (!active.current || saving.current) {
+      return
+    }
 
     const validationError = validateNeedASubForm(editForm)
     if (validationError) {
@@ -112,16 +121,25 @@ export function useNeedASubEditForm({
       return
     }
 
+    saving.current = true
     setIsSavingEdit(true)
     try {
       const payload = buildNeedASubPayload(editForm, totalEditSpotsNeeded)
       const updatedPost = await updateNeedASubPost(currentUser, post.id, payload)
+      if (!active.current) {
+        return
+      }
       setEditError('')
       onSaved?.(updatedPost)
     } catch (editSubmitError) {
-      setEditError(editSubmitError instanceof Error ? editSubmitError.message : 'Unable to update post.')
+      if (active.current) {
+        setEditError(editSubmitError instanceof Error ? editSubmitError.message : 'Unable to update post.')
+      }
     } finally {
-      setIsSavingEdit(false)
+      saving.current = false
+      if (active.current) {
+        setIsSavingEdit(false)
+      }
     }
   }
 

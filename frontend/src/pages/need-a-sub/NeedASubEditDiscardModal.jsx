@@ -1,10 +1,10 @@
 import {
   dismissNeedASubBackdropMouseDown,
-  useNeedASubModalDismiss,
 } from './useNeedASubModalDismiss.js'
+import { useAccessibleModal } from '../../hooks/useDismissibleModal.js'
 
 export function NeedASubEditDiscardModal({ onClose, onDiscard }) {
-  useNeedASubModalDismiss(onClose)
+  const dialogRef = useAccessibleModal(onClose)
 
   return (
     <div
@@ -13,6 +13,8 @@ export function NeedASubEditDiscardModal({ onClose, onDiscard }) {
       onMouseDown={(event) => dismissNeedASubBackdropMouseDown(event, onClose)}
     >
       <section
+        ref={dialogRef}
+        tabIndex={-1}
         aria-labelledby="need-sub-edit-discard-title"
         aria-modal="true"
         className="need-sub-edit-discard-modal"

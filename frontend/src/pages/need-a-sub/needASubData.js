@@ -79,12 +79,12 @@ export function buildInitialNeedASubForm() {
 
 export const TIME_OPTIONS = buildTimeOptions()
 
-export function getTodayDate() {
-  return getGameTodayDate(NEED_A_SUB_TIME_ZONE)
+export function getTodayDate(timeZone = NEED_A_SUB_TIME_ZONE) {
+  return getGameTodayDate(timeZone)
 }
 
-export function getLatestScheduleDate() {
-  return addDaysToDateValue(getTodayDate(), MAX_SCHEDULE_DAYS_AHEAD)
+export function getLatestScheduleDate(timeZone = NEED_A_SUB_TIME_ZONE) {
+  return addDaysToDateValue(getTodayDate(timeZone), MAX_SCHEDULE_DAYS_AHEAD)
 }
 
 export function getDefaultDate() {

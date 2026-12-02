@@ -11,16 +11,24 @@ import '../../styles/need-a-sub/NeedASub.css'
 
 function NeedASubEditPage() {
   const { postId } = useParams()
+  const { appUser, currentUser } = useAuth()
+  return <NeedASubEditView key={`${postId}:${currentUser?.uid}:${appUser?.id}`} />
+}
+
+function NeedASubEditView() {
+  const { postId } = useParams()
   const navigate = useNavigate()
   const { appUser, currentUser, isLoading: isAuthLoading } = useAuth()
   const [post, setPost] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [isUnavailable, setIsUnavailable] = useState(false)
   const detailPath = `/need-a-sub/posts/${postId}`
   const isOwner = Boolean(appUser?.id && post?.owner_user_id === appUser.id)
   const canEditPost = Boolean(
     post &&
     post.post_status === 'active' &&
+    post.public_visibility_status === 'visible' &&
     new Date(post.starts_at) > new Date(),
   )
 
@@ -50,6 +58,7 @@ function NeedASubEditPage() {
       } catch (error) {
         if (!ignore) {
           setLoadError(error instanceof Error ? error.message : 'Unable to load post.')
+          setIsUnavailable(error?.status === 404)
         }
       } finally {
         if (!ignore) {
@@ -79,14 +88,16 @@ function NeedASubEditPage() {
         <>
           <NeedASubEditHeader onBack={() => navigate(detailPath)} />
           {loadError && (
-            <div className="need-sub-alert need-sub-alert--error">
+            <div role="alert" className="need-sub-alert need-sub-alert--error">
               {loadError}
             </div>
           )}
-          <div className="need-sub-empty">
-            <strong>Post not found.</strong>
-            <span>Go back to Need a Sub and choose another post.</span>
-          </div>
+          {isUnavailable && (
+            <div className="need-sub-empty">
+              <strong>Post not found.</strong>
+              <span>Go back to Need a Sub and choose another post.</span>
+            </div>
+          )}
         </>
       ) : !isOwner ? (
         <>

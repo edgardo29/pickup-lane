@@ -1706,7 +1706,7 @@ Need a Sub listing, owner, schedule, and lifecycle. Sources: [model](../../backe
 
 ### `sub_post_positions`
 
-Requested openings within a Need a Sub post. Sources: [model](../../backend/models/sub_post_position_model.py), [canonical migration](../../backend/alembic/versions/0017_create_sub_post_positions_table.py#L14).
+Requested openings within a Need a Sub post. Retired openings retain their original position and player group for request history; current availability and new requests use only rows with no `retired_at`. Sources: [model](../../backend/models/sub_post_position_model.py), [canonical migration](../../backend/alembic/versions/0017_create_sub_post_positions_table.py#L14).
 
 | Column | PostgreSQL type | Null | Default | Flags / references |
 |---|---|:---:|---|---|
@@ -1716,20 +1716,22 @@ Requested openings within a Need a Sub post. Sources: [model](../../backend/mode
 | `player_group` | `VARCHAR(30)` | No | server `'open'` | — |
 | `spots_needed` | `INTEGER` | No | server `1` | — |
 | `sort_order` | `INTEGER` | No | server `0` | — |
+| `retired_at` | `TIMESTAMP WITH TIME ZONE` | Yes | — | Removed from current needs; retained for request history |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | No | server `now()` | — |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | No | server `now()` | — |
 
 - **Primary key:** `id`.
 - **Foreign keys:** `sub_post_id` → `sub_posts.id` (ON DELETE CASCADE).
-- **Unique constraints:** `uq_sub_post_positions_id_sub_post_id`: `id, sub_post_id`; `uq_sub_post_positions_post_position_group`: `sub_post_id, position_label, player_group`.
+- **Unique constraints:** `uq_sub_post_positions_id_sub_post_id`: `id, sub_post_id`.
 - **Other table relationships:** Referenced by `sub_post_requests`. Outbound references are listed under foreign keys.
-- **Lifecycle/value fields:** No status, outcome, type, kind, role, mode, category, or visibility column.
+- **Lifecycle/value fields:** `retired_at` marks an opening removed from the current needs.
 - **CHECK constraints:**
   - `ck_sub_post_positions_player_group`: `player_group IN ('open', 'men', 'women')`
   - `ck_sub_post_positions_position_label`: `position_label IN ('field_player', 'goalkeeper')`
   - `ck_sub_post_positions_sort_order_non_negative`: `sort_order >= 0`
   - `ck_sub_post_positions_spots_needed_positive`: `spots_needed > 0`
 - **Indexes:**
+  - `uq_sub_post_positions_current_post_position_group`: UNIQUE `sub_post_id, position_label, player_group` WHERE `retired_at IS NULL`
   - `ix_sub_post_positions_sub_post_id`: `sub_post_positions.sub_post_id`
 
 ### `sub_post_requests`
