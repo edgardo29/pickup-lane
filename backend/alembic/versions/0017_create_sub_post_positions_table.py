@@ -28,6 +28,7 @@ def upgrade() -> None:
         sa.Column(
             "sort_order", sa.Integer(), nullable=False, server_default=sa.text("0")
         ),
+        sa.Column("retired_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
@@ -59,12 +60,13 @@ def upgrade() -> None:
         sa.UniqueConstraint(
             "id", "sub_post_id", name="uq_sub_post_positions_id_sub_post_id"
         ),
-        sa.UniqueConstraint(
-            "sub_post_id",
-            "position_label",
-            "player_group",
-            name="uq_sub_post_positions_post_position_group",
-        ),
+    )
+    op.create_index(
+        "uq_sub_post_positions_current_post_position_group",
+        "sub_post_positions",
+        ["sub_post_id", "position_label", "player_group"],
+        unique=True,
+        postgresql_where=sa.text("retired_at IS NULL"),
     )
     op.create_index(
         "ix_sub_post_positions_sub_post_id",

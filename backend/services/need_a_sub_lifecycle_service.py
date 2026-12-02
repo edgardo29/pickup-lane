@@ -130,7 +130,10 @@ def list_lifecycle_positions(
     return list(
         db.scalars(
             select(SubPostPosition)
-            .where(SubPostPosition.sub_post_id == sub_post_id)
+            .where(
+                SubPostPosition.sub_post_id == sub_post_id,
+                SubPostPosition.retired_at.is_(None),
+            )
             .order_by(
                 SubPostPosition.sort_order.asc(), SubPostPosition.created_at.asc()
             )

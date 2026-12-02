@@ -163,6 +163,9 @@ PAGE_ENDPOINTS = {
     "edit_sub_post": [
         "GET /need-a-sub/posts/{sub_post_id}",
         "PATCH /need-a-sub/posts/{sub_post_id}",
+        "GET /need-a-sub/posts/{sub_post_id}/requests",
+        "GET /need-a-sub/my-requests",
+        "GET /need-a-sub/posts/{sub_post_id}/chat",
     ],
     "payment_methods": [
         "GET /user-payment-methods",

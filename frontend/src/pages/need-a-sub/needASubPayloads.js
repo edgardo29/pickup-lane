@@ -4,6 +4,27 @@ import {
 } from '../../features/game-schedule/gameDateTime.js'
 import { NEED_A_SUB_TIME_ZONE } from './needASubData.js'
 
+function buildScheduledInstant(date, time, timeZone, savedInstant, savedTimeZone) {
+  if (savedInstant && timeZone === savedTimeZone) {
+    const saved = getGameDateTimeInputs(savedInstant, timeZone)
+    if (date === saved.date && time === saved.time) {
+      return savedInstant
+    }
+  }
+
+  return buildGameIsoDateTime(date, time, timeZone)
+}
+
+export function buildNeedASubSchedule(form) {
+  const timeZone = form.timezone || NEED_A_SUB_TIME_ZONE
+  const saved = form.savedSchedule
+  return {
+    timezone: timeZone,
+    starts_at: buildScheduledInstant(form.date, form.startTime, timeZone, saved?.startsAt, saved?.timeZone),
+    ends_at: buildScheduledInstant(form.endDate || form.date, form.endTime, timeZone, saved?.endsAt, saved?.timeZone),
+  }
+}
+
 export function buildNeedASubPayload(form, totalSpotsNeeded) {
   return {
     sport_type: 'soccer',
@@ -12,9 +33,7 @@ export function buildNeedASubPayload(form, totalSpotsNeeded) {
     skill_level: form.skillLevel,
     game_player_group: form.gamePlayerGroup,
     team_name: null,
-    starts_at: buildGameIsoDateTime(form.date, form.startTime, NEED_A_SUB_TIME_ZONE),
-    ends_at: buildGameIsoDateTime(form.date, form.endTime, NEED_A_SUB_TIME_ZONE),
-    timezone: NEED_A_SUB_TIME_ZONE,
+    ...buildNeedASubSchedule(form),
     location_name: form.locationName.trim(),
     address_line_1: form.addressLine1.trim(),
     city: form.city.trim(),
@@ -38,12 +57,21 @@ export function buildNeedASubPayload(form, totalSpotsNeeded) {
 
 export function hydrateNeedASubForm(post) {
   // Saved times load in the post's time zone, so an unchanged save keeps them.
-  const startsAt = getGameDateTimeInputs(post.starts_at, NEED_A_SUB_TIME_ZONE)
+  const timeZone = post.timezone || NEED_A_SUB_TIME_ZONE
+  const startsAt = getGameDateTimeInputs(post.starts_at, timeZone)
+  const endsAt = getGameDateTimeInputs(post.ends_at, timeZone)
 
   return {
+    savedSchedule: {
+      startsAt: post.starts_at,
+      endsAt: post.ends_at,
+      timeZone,
+    },
     date: startsAt.date,
+    timezone: timeZone,
     startTime: startsAt.time,
-    endTime: getGameDateTimeInputs(post.ends_at, NEED_A_SUB_TIME_ZONE).time,
+    endTime: endsAt.time,
+    endDate: endsAt.date,
     formatLabel: post.format_label,
     environment: post.environment_type || '',
     skillLevel: post.skill_level,

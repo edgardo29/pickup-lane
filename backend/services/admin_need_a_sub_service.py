@@ -236,7 +236,10 @@ def get_admin_need_a_sub_list_sort(view: str) -> str:
 def build_need_a_sub_full_condition():
     position_exists = (
         select(SubPostPosition.id)
-        .where(SubPostPosition.sub_post_id == SubPost.id)
+        .where(
+            SubPostPosition.sub_post_id == SubPost.id,
+            SubPostPosition.retired_at.is_(None),
+        )
         .exists()
     )
     unfilled_position_exists = (
@@ -248,7 +251,10 @@ def build_need_a_sub_full_condition():
                 SubPostRequest.request_status == "confirmed",
             ),
         )
-        .where(SubPostPosition.sub_post_id == SubPost.id)
+        .where(
+            SubPostPosition.sub_post_id == SubPost.id,
+            SubPostPosition.retired_at.is_(None),
+        )
         .group_by(SubPostPosition.id, SubPostPosition.spots_needed)
         .having(func.count(SubPostRequest.id) < SubPostPosition.spots_needed)
         .exists()
@@ -651,6 +657,7 @@ def get_admin_need_a_sub_post_detail(
             .order_by(SubPostPosition.sort_order.asc(), SubPostPosition.id.asc())
         ).all()
     )
+    # Retired needs remain available for historical request labels.
     position_by_id = {position.id: position for position in positions}
     request_total_count = int(
         db.scalar(

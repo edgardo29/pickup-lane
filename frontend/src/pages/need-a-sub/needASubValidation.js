@@ -1,4 +1,4 @@
-import { buildGameIsoDateTime } from '../../features/game-schedule/gameDateTime.js'
+import { buildNeedASubSchedule } from './needASubPayloads.js'
 import {
   ENVIRONMENT_OPTIONS,
   FORMAT_OPTIONS,
@@ -95,13 +95,20 @@ function validateGameStep(form) {
     return missingMessage
   }
 
-  const startsAt = new Date(buildGameIsoDateTime(form.date, form.startTime, NEED_A_SUB_TIME_ZONE))
-  const endsAt = new Date(buildGameIsoDateTime(form.date, form.endTime, NEED_A_SUB_TIME_ZONE))
+  const timeZone = form.timezone || NEED_A_SUB_TIME_ZONE
+  let startsAt, endsAt
+  try {
+    const schedule = buildNeedASubSchedule(form)
+    startsAt = new Date(schedule.starts_at)
+    endsAt = new Date(schedule.ends_at)
+  } catch (error) {
+    return error.message
+  }
 
   if (startsAt <= new Date()) {
     return 'Choose a future date and time.'
   }
-  if (form.date > getLatestScheduleDate()) {
+  if (form.date > getLatestScheduleDate(timeZone)) {
     return `Choose a date no more than ${MAX_SCHEDULE_DAYS_AHEAD} days ahead.`
   }
   if (endsAt <= startsAt) {

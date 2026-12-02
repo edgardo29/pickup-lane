@@ -352,6 +352,11 @@ def create_request(
 ) -> SubPostRequest:
     sub_post = get_sub_post_for_update_or_404(db, sub_post_id)
     position = get_position_or_404(db, sub_post_position_id, lock_for_update=True)
+    if position.retired_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Need a Sub position not found.",
+        )
     current_time = now_utc()
 
     if sub_post.post_status != "active":
