@@ -1,8 +1,5 @@
 import uuid
-from base64 import urlsafe_b64decode, urlsafe_b64encode
-from binascii import Error as BinasciiError
-from datetime import date, datetime
-from json import JSONDecodeError, dumps, loads
+from datetime import UTC, date, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy import and_, func, or_, select
@@ -25,8 +22,13 @@ from backend.schemas.admin_official_game_schema import (
     AdminOfficialGameListRead,
     AdminOfficialGameMoneyRead,
 )
-from backend.services.game_participant_rules import ACTIVE_ROSTER_PARTICIPANT_STATUSES
+from backend.services.game_service import build_capacity_holding_participant_condition
 from backend.services.official_game_service import get_official_game_or_404
+from backend.services.pagination_cursor import (
+    CURSOR_INVALID_DETAIL,
+    decode_signed_cursor,
+    encode_signed_cursor,
+)
 from backend.services.query_pagination import (
     DEFAULT_COLLECTION_LIMIT,
     MAX_COLLECTION_LIMIT,
@@ -42,8 +44,7 @@ from backend.services.r2_storage_service import (
     create_object_read_url,
 )
 
-OFFICIAL_GAME_LIST_DEFAULT_LIMIT = 24
-OFFICIAL_GAME_LIST_MAX_LIMIT = 100
+OFFICIAL_GAME_LIST_BATCH_SIZE = 24
 OFFICIAL_GAME_LIST_VALID_VIEWS = {
     "active",
     "full",
@@ -61,28 +62,87 @@ OFFICIAL_GAME_LIST_VIEW_STATUSES = {
 OFFICIAL_GAME_LIST_ASCENDING_VIEWS = {"active", "full"}
 OFFICIAL_GAME_LIST_ISSUE_MISSING_HOST = "missing_host"
 OFFICIAL_GAME_LIST_ISSUE_MISSING_PHOTO = "missing_photo"
+# Official game venues store the two-letter state code the create form offers;
+# staff search a state by its name.
+US_STATE_NAMES_BY_CODE = {
+    "AL": "Alabama",
+    "AK": "Alaska",
+    "AZ": "Arizona",
+    "AR": "Arkansas",
+    "CA": "California",
+    "CO": "Colorado",
+    "CT": "Connecticut",
+    "DE": "Delaware",
+    "FL": "Florida",
+    "GA": "Georgia",
+    "HI": "Hawaii",
+    "ID": "Idaho",
+    "IL": "Illinois",
+    "IN": "Indiana",
+    "IA": "Iowa",
+    "KS": "Kansas",
+    "KY": "Kentucky",
+    "LA": "Louisiana",
+    "ME": "Maine",
+    "MD": "Maryland",
+    "MA": "Massachusetts",
+    "MI": "Michigan",
+    "MN": "Minnesota",
+    "MS": "Mississippi",
+    "MO": "Missouri",
+    "MT": "Montana",
+    "NE": "Nebraska",
+    "NV": "Nevada",
+    "NH": "New Hampshire",
+    "NJ": "New Jersey",
+    "NM": "New Mexico",
+    "NY": "New York",
+    "NC": "North Carolina",
+    "ND": "North Dakota",
+    "OH": "Ohio",
+    "OK": "Oklahoma",
+    "OR": "Oregon",
+    "PA": "Pennsylvania",
+    "RI": "Rhode Island",
+    "SC": "South Carolina",
+    "SD": "South Dakota",
+    "TN": "Tennessee",
+    "TX": "Texas",
+    "UT": "Utah",
+    "VT": "Vermont",
+    "VA": "Virginia",
+    "WA": "Washington",
+    "WV": "West Virginia",
+    "WI": "Wisconsin",
+    "WY": "Wyoming",
+    "DC": "District of Columbia",
+}
 
 
 def list_official_games(
     db: Session,
     *,
+    viewer_user_id: uuid.UUID,
     view: str = "active",
     search: str | None = None,
     starts_on: date | None = None,
-    limit: int = OFFICIAL_GAME_LIST_DEFAULT_LIMIT,
     cursor: str | None = None,
 ) -> AdminOfficialGameListRead:
     normalized_view = normalize_official_game_list_view(view)
     normalized_search = normalize_official_game_list_search(search)
-    effective_limit = min(limit, OFFICIAL_GAME_LIST_MAX_LIMIT)
     sort_direction = get_official_game_list_sort_direction(normalized_view)
-    cursor_payload = decode_official_game_list_cursor(cursor) if cursor else None
-    validate_official_game_list_cursor_context(
-        cursor_payload,
+    now = datetime.now(UTC)
+    cursor_context = official_game_list_cursor_context(
         view=normalized_view,
         search=normalized_search,
         starts_on=starts_on,
         sort_direction=sort_direction,
+        viewer_user_id=viewer_user_id,
+    )
+    cursor_payload = (
+        decode_official_game_list_cursor(cursor, context=cursor_context)
+        if cursor
+        else None
     )
 
     statement = select(Game).where(
@@ -90,7 +150,9 @@ def list_official_games(
         Game.publish_status == "published",
         Game.deleted_at.is_(None),
     )
-    statement = apply_official_game_list_view_filter(statement, normalized_view)
+    statement = apply_official_game_list_view_filter(
+        statement, normalized_view, now=now
+    )
 
     if starts_on is not None:
         statement = statement.where(Game.starts_on_local == starts_on)
@@ -103,6 +165,7 @@ def list_official_games(
                 Game.venue_name_snapshot.ilike(search_pattern, escape="\\"),
                 Game.city_snapshot.ilike(search_pattern, escape="\\"),
                 Game.state_snapshot.ilike(search_pattern, escape="\\"),
+                Game.state_snapshot.in_(find_state_codes_by_name(normalized_search)),
             )
         )
 
@@ -127,13 +190,13 @@ def list_official_games(
             Game.id.desc(),
         )
 
-    rows = list(db.scalars(statement.limit(effective_limit + 1)).all())
-    page_games = rows[:effective_limit]
-    has_more = len(rows) > effective_limit
+    rows = list(db.scalars(statement.limit(OFFICIAL_GAME_LIST_BATCH_SIZE + 1)).all())
+    page_games = rows[:OFFICIAL_GAME_LIST_BATCH_SIZE]
+    has_more = len(rows) > OFFICIAL_GAME_LIST_BATCH_SIZE
     (
         booked_spots_by_game_id,
         primary_venue_image_object_key_by_venue_id,
-    ) = load_official_game_list_card_data(db, page_games)
+    ) = load_official_game_list_card_data(db, page_games, now=now)
 
     games = [
         build_official_game_card_read(
@@ -149,26 +212,24 @@ def list_official_games(
 
     next_cursor = None
     if has_more and page_games:
-        last_game = page_games[-1]
         next_cursor = encode_official_game_list_cursor(
-            game=last_game,
-            view=normalized_view,
-            search=normalized_search,
-            starts_on=starts_on,
-            sort_direction=sort_direction,
+            game=page_games[-1],
+            context=cursor_context,
         )
 
     return AdminOfficialGameListRead(
         games=games,
         next_cursor=next_cursor,
         has_more=has_more,
-        limit=effective_limit,
+        limit=OFFICIAL_GAME_LIST_BATCH_SIZE,
     )
 
 
 def load_official_game_list_card_data(
     db: Session,
     games: list[Game],
+    *,
+    now: datetime,
 ) -> tuple[dict[uuid.UUID, int], dict[uuid.UUID, R2ObjectReference]]:
     if not games:
         return {}, {}
@@ -180,9 +241,10 @@ def load_official_game_list_card_data(
 
     for game_id, booked_spots in db.execute(
         select(GameParticipant.game_id, func.count(GameParticipant.id))
+        .outerjoin(Booking, GameParticipant.booking_id == Booking.id)
         .where(
             GameParticipant.game_id.in_(game_ids),
-            GameParticipant.participant_status.in_(ACTIVE_ROSTER_PARTICIPANT_STATUSES),
+            build_capacity_holding_participant_condition(now),
         )
         .group_by(GameParticipant.game_id)
     ).all():
@@ -220,23 +282,23 @@ def load_official_game_list_card_data(
     return booked_spots_by_game_id, primary_venue_image_object_key_by_venue_id
 
 
-def build_official_game_active_roster_count_subquery():
+def build_official_game_booked_spots_subquery(now: datetime):
+    """Booked spots as Browse Games counts them: confirmed plus active holds."""
     return (
         select(
             GameParticipant.game_id.label("game_id"),
             func.count(GameParticipant.id).label("booked_spots"),
         )
-        .where(
-            GameParticipant.participant_status.in_(ACTIVE_ROSTER_PARTICIPANT_STATUSES),
-        )
+        .outerjoin(Booking, GameParticipant.booking_id == Booking.id)
+        .where(build_capacity_holding_participant_condition(now))
         .group_by(GameParticipant.game_id)
         .subquery()
     )
 
 
-def apply_official_game_list_view_filter(statement, view: str):
+def apply_official_game_list_view_filter(statement, view: str, *, now: datetime):
     if view in {"active", "full"}:
-        roster_counts = build_official_game_active_roster_count_subquery()
+        roster_counts = build_official_game_booked_spots_subquery(now)
         booked_spots = func.coalesce(roster_counts.c.booked_spots, 0)
         statement = statement.outerjoin(
             roster_counts,
@@ -271,6 +333,16 @@ def normalize_official_game_list_search(search: str | None) -> str | None:
     return normalized_search or None
 
 
+def find_state_codes_by_name(search: str) -> list[str]:
+    """The codes of the states whose name contains ``search``, ignoring case."""
+    lowered_search = search.casefold()
+    return [
+        code
+        for code, name in US_STATE_NAMES_BY_CODE.items()
+        if lowered_search in name.casefold()
+    ]
+
+
 def get_official_game_list_sort_direction(view: str) -> str:
     return "asc" if view in OFFICIAL_GAME_LIST_ASCENDING_VIEWS else "desc"
 
@@ -279,86 +351,49 @@ def escape_like_search(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def encode_official_game_list_cursor(
+def official_game_list_cursor_context(
     *,
-    game: Game,
     view: str,
     search: str | None,
     starts_on: date | None,
     sort_direction: str,
-) -> str:
-    payload = {
+    viewer_user_id: uuid.UUID,
+) -> dict[str, str]:
+    """A cursor works only for the same list, tab, search, date, order, and viewer."""
+    return {
+        "endpoint": "admin.official-games.list",
         "view": view,
-        "search": search,
-        "starts_on": starts_on.isoformat() if starts_on is not None else None,
-        "sort_direction": sort_direction,
-        "starts_at": game.starts_at.isoformat(),
-        "created_at": game.created_at.isoformat(),
-        "id": str(game.id),
+        "search": search or "",
+        "starts_on": starts_on.isoformat() if starts_on is not None else "",
+        "sort": f"starts_at,created_at,id:{sort_direction}",
+        "viewer_user_id": str(viewer_user_id),
     }
-    serialized = dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    return urlsafe_b64encode(serialized).decode("ascii")
 
 
-def decode_official_game_list_cursor(cursor: str | None) -> dict[str, object] | None:
-    if cursor is None:
-        return None
+def encode_official_game_list_cursor(*, game: Game, context: dict[str, str]) -> str:
+    return encode_signed_cursor(
+        {
+            "starts_at": game.starts_at.isoformat(),
+            "created_at": game.created_at.isoformat(),
+            "id": str(game.id),
+        },
+        context=context,
+    )
 
-    try:
-        decoded = urlsafe_b64decode(cursor.encode("ascii"))
-        payload = loads(decoded.decode("utf-8"))
-    except (BinasciiError, UnicodeDecodeError, ValueError, JSONDecodeError) as exc:
+
+def decode_official_game_list_cursor(
+    cursor: str,
+    *,
+    context: dict[str, str],
+) -> dict[str, object]:
+    payload = decode_signed_cursor(cursor, context=context)
+    if not {"starts_at", "created_at", "id"}.issubset(payload.keys()):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
-        ) from exc
-
-    if not isinstance(payload, dict):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
-        )
-
-    required_keys = {
-        "view",
-        "search",
-        "starts_on",
-        "sort_direction",
-        "starts_at",
-        "created_at",
-        "id",
-    }
-    if not required_keys.issubset(payload):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
+            detail=CURSOR_INVALID_DETAIL,
         )
 
     return payload
-
-
-def validate_official_game_list_cursor_context(
-    cursor_payload: dict[str, object] | None,
-    *,
-    view: str,
-    search: str | None,
-    starts_on: date | None,
-    sort_direction: str,
-) -> None:
-    if cursor_payload is None:
-        return
-
-    expected_starts_on = starts_on.isoformat() if starts_on is not None else None
-    if (
-        cursor_payload["view"] != view
-        or cursor_payload["search"] != search
-        or cursor_payload["starts_on"] != expected_starts_on
-        or cursor_payload["sort_direction"] != sort_direction
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor does not match the current query.",
-        )
 
 
 def parse_official_game_list_cursor_datetime(
@@ -369,7 +404,7 @@ def parse_official_game_list_cursor_datetime(
     if not isinstance(value, str):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
+            detail=CURSOR_INVALID_DETAIL,
         )
 
     try:
@@ -377,7 +412,7 @@ def parse_official_game_list_cursor_datetime(
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
+            detail=CURSOR_INVALID_DETAIL,
         ) from exc
 
 
@@ -388,7 +423,7 @@ def parse_official_game_list_cursor_uuid(
     if not isinstance(value, str):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
+            detail=CURSOR_INVALID_DETAIL,
         )
 
     try:
@@ -396,7 +431,7 @@ def parse_official_game_list_cursor_uuid(
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
+            detail=CURSOR_INVALID_DETAIL,
         ) from exc
 
 

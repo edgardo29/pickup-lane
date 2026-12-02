@@ -21,8 +21,10 @@ Full shows active games at capacity. Changing the tab reloads the list.
 
 ### 3.2. Search and Date
 
-- Search by title, venue, city, or state. Search runs after at least three
-  characters and a short pause. **Clear search** returns to the unsearched list.
+- Search by title, venue, city, or state. A state is found by its name: three
+  or more letters of a state's name, such as "Illinois" or "illin", find the
+  games in that state. Search runs after at least three characters and a short
+  pause. **Clear search** returns to the unsearched list.
 - Choose a single date to show only games on that local game date.
 
 ### 3.3. Date-Grouped Cards
@@ -72,7 +74,7 @@ These scenarios are for future verification; none are marked complete.
 |---:|:---:|---|---|
 | 1 | ☐ | Open Official Games. | Active official games with open spots appear, soonest first, grouped by date. |
 | 2 | ☐ | Open each other tab. | Each tab shows only official games in that state in the documented order. |
-| 3 | ☐ | Search by title, venue, and city. | Matching games appear in the current tab. |
+| 3 | ☐ | Search by title, venue, city, and part of a state's name. | Matching games appear in the current tab. |
 | 4 | ☐ | Choose a date. | Only games on that local date appear; clearing it restores all dates. |
 | 5 | ☐ | View an active game without a host. | The card shows Missing host. |
 | 6 | ☐ | Load more than 24 games. | The next games append without duplicates. |

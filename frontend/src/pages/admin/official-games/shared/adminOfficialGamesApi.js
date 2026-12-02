@@ -15,7 +15,6 @@ async function getAdminHeaders(firebaseUser, includeJson = false) {
 export async function listAdminOfficialGames({
   cursor = '',
   firebaseUser,
-  limit = 24,
   search = '',
   startsOn = '',
   view = 'active',
@@ -32,10 +31,6 @@ export async function listAdminOfficialGames({
 
   if (startsOn) {
     searchParams.set('starts_on', startsOn)
-  }
-
-  if (limit) {
-    searchParams.set('limit', String(limit))
   }
 
   if (cursor) {
