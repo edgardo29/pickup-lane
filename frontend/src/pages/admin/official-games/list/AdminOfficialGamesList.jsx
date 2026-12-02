@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Trophy } from 'lucide-react'
 import {
@@ -126,21 +127,27 @@ function getSpotsClass(game) {
 }
 
 function AdminOfficialGameThumbnail({ game }) {
+  const [failedImageUrl, setFailedImageUrl] = useState(null)
   const hasMissingHost = game.issues?.includes('missing_host')
+  const imageUrl = game.primary_venue_image_url
+  const missingHostBadge = hasMissingHost && (
+    <span className="admin-official-game-card__issue-badge">Missing host</span>
+  )
 
-  if (game.primary_venue_image_url) {
+  // A photo that fails to load falls back to the placeholder, like a game with no photo.
+  if (imageUrl && imageUrl !== failedImageUrl) {
     return (
       <div className="admin-official-game-card__thumb">
-        <img alt="" src={game.primary_venue_image_url} />
-        {hasMissingHost && <span className="admin-official-game-card__issue-badge">Missing host</span>}
+        <img alt="" onError={() => setFailedImageUrl(imageUrl)} src={imageUrl} />
+        {missingHostBadge}
       </div>
     )
   }
 
   return (
-    <div className="admin-official-game-card__thumb admin-official-game-card__thumb--fallback" aria-hidden="true">
+    <div className="admin-official-game-card__thumb admin-official-game-card__thumb--fallback">
       <GameTraitIcon />
-      {hasMissingHost && <span className="admin-official-game-card__issue-badge">Missing host</span>}
+      {missingHostBadge}
     </div>
   )
 }

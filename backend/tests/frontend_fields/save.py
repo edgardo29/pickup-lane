@@ -31,6 +31,9 @@ PAGE_ENDPOINTS = {
         "GET /admin/me",
         "GET /auth/me",
     ],
+    "official_games": [
+        "GET /admin/official-games",
+    ],
     "profile": [
         "GET /auth/me",
         "GET /users/me",

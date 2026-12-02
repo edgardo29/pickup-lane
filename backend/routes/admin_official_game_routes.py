@@ -88,18 +88,16 @@ def list_admin_official_games(
     view: str = Query(default="active"),
     search: str | None = Query(default=None, max_length=120),
     starts_on: date | None = Query(default=None),
-    limit: int = Query(default=24, ge=1),
     cursor: str | None = Query(default=None, max_length=2000),
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_active_admin),
 ) -> AdminOfficialGameListRead:
-    del current_admin
     return list_official_games(
         db,
+        viewer_user_id=current_admin.id,
         view=view,
         search=search,
         starts_on=starts_on,
-        limit=limit,
         cursor=cursor,
     )
 

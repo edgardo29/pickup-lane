@@ -108,7 +108,6 @@ function AdminOfficialGamesPage() {
 
       listAdminOfficialGames({
         firebaseUser: currentUser,
-        limit: OFFICIAL_GAMES_LIST_LIMIT,
         search: activeSearch,
         startsOn: selectedDate,
         view: activeView,
@@ -191,7 +190,6 @@ function AdminOfficialGamesPage() {
     listAdminOfficialGames({
       cursor: nextCursor,
       firebaseUser: currentUser,
-      limit: OFFICIAL_GAMES_LIST_LIMIT,
       search: activeSearch,
       startsOn: selectedDate,
       view: activeView,
@@ -318,7 +316,7 @@ function AdminOfficialGamesPage() {
                   onClick={loadMoreGames}
                   type="button"
                 >
-                  {isLoadingMore ? 'Loading...' : 'Load more'}
+                  {isLoadingMore ? 'Loading...' : 'Load More'}
                 </button>
               </div>
             )}
