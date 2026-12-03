@@ -274,7 +274,16 @@ arrange the actual space. Use one shared lookup and creation routine for
 official, community, edit, and direct-creation paths. Match conservatively on
 normalized facility **name and full address**, accounting consistently for
 case, spacing, and conservative address-format variants; an address alone
-does not prove identity. Reuse one unambiguous active, nondeleted facility
+does not prove identity. Punctuation is ignored, except that "#" marks a unit
+number. The address-format variants are the standard US
+abbreviations for a street type and a direction, applied only where they
+occur in a street address. Any suite or unit part at the end of the street
+address is set aside first; then a street type is abbreviated as the street's
+last word or when only a direction follows it, and a direction just after the
+house number or as the street's last word. A word elsewhere is left
+unchanged, so "St" at the start of a street name is not read as "Street", and
+the venue name is never abbreviated. The comparison values are computed during
+the lookup, not stored. Reuse one unambiguous active, nondeleted facility
 without changing its approval status. Inactive, soft-deleted, duplicate, or
 ambiguous candidates require explicit administrative resolution.
 
@@ -283,7 +292,11 @@ official-game creation, community publishing, host editing, and direct venue
 creation. It reuses a matching facility whatever its approval status and
 refuses an inactive, soft-deleted, or duplicated match for staff to resolve,
 without silently reactivating, merging, replacing, or creating a duplicate
-facility. Check existing duplicate candidates before rollout.
+facility. Check existing duplicate candidates before rollout. When staff
+select a saved venue in Create Official Game instead of entering a location,
+the backend applies the same rule to that record: it is used whatever its
+approval status and without change, and refused if it is inactive or
+soft-deleted.
 
 Before rechecking and inserting, writers using the shared routine acquire a
 transaction-level advisory lock on a normalized location bucket based on

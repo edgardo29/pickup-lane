@@ -11,13 +11,13 @@ import {
 import {
   clampDate,
   getDefaultDate,
+  getLatestScheduleDate,
   getTodayDate,
-  toDateInputValue,
+  OFFICIAL_SCHEDULE_DAYS_AHEAD,
 } from '../shared/adminOfficialGameSchedule.js'
-import { getGameDateTimeInputs } from '../../../../features/game-schedule/gameDateTime.js'
 
 export { US_STATE_OPTIONS } from '../../../../data/usStates.js'
-export { clampDate, getTodayDate, toDateInputValue }
+export { clampDate, getLatestScheduleDate, getTodayDate, OFFICIAL_SCHEDULE_DAYS_AHEAD }
 
 export const adminCreateOfficialGameSteps = [
   { id: 1, label: 'Game' },
@@ -32,8 +32,47 @@ export const adminOfficialCreateFieldLimits = {
   city: createGameFieldLimits.city,
   postalCode: createGameFieldLimits.zip,
   neighborhood: createGameFieldLimits.neighborhood,
-  parkingNotes: createGameFieldLimits.parkingNote,
+  // Create and Edit Official Game allow a parking note of up to 160 characters.
+  parkingNotes: 160,
 }
+
+// A venue holds at most three photos, in places 0 to 2. A photo waiting for
+// its upload holds a place too, as the backend counts it.
+export const MAX_VENUE_PHOTOS = 3
+const VENUE_PHOTO_PLACES = [0, 1, 2]
+const PLACE_HOLDING_PHOTO_STATUSES = new Set(['pending_upload', 'active'])
+
+export function getPlaceHoldingVenuePhotos(images) {
+  return images.filter((image) => PLACE_HOLDING_PHOTO_STATUSES.has(image.image_status))
+}
+
+// The places new photos take among a venue's saved photos: its free places in
+// order, and primary only when the venue has no primary photo. A photo with no
+// free place left gets none, and is never the primary photo.
+export function placeNewVenuePhotos(photos, savedPhotos) {
+  const takenPlaces = new Set(savedPhotos.map((image) => image.sort_order))
+  const freePlaces = VENUE_PHOTO_PLACES
+    .filter((place) => !takenPlaces.has(place))
+    .slice(0, Math.max(MAX_VENUE_PHOTOS - savedPhotos.length, 0))
+  const hasPrimary = savedPhotos.some(
+    (image) => image.is_primary && image.image_status === 'active',
+  )
+
+  return photos.map((photo, index) => {
+    const sortOrder = freePlaces[index] ?? null
+    return {
+      ...photo,
+      isPrimary: !hasPrimary && index === 0 && sortOrder !== null,
+      sortOrder,
+    }
+  })
+}
+
+// How staff choose the location: searching saved venues, a selected saved
+// venue, or a new venue they enter.
+export const VENUE_MODE_SEARCH = 'search'
+export const VENUE_MODE_SELECTED = 'selected'
+export const VENUE_MODE_NEW = 'new'
 
 export const adminOfficialFormatOptions = formatOptions
 export const adminOfficialEnvironmentOptions = environmentOptions
@@ -48,6 +87,8 @@ export const initialAdminOfficialGameForm = {
   startTime: '19:00',
   endTime: '20:00',
   timezone: 'America/Chicago',
+  venueMode: VENUE_MODE_SEARCH,
+  selectedVenueId: '',
   venueName: '',
   addressLine1: '',
   city: '',
@@ -69,52 +110,40 @@ export const initialAdminOfficialGameForm = {
   reason: '',
 }
 
-function centsToMoney(value) {
-  return Number(((Number(value) || 0) / 100).toFixed(2))
-}
-
-function getGameDateParts(game) {
-  const timeZone = game?.timezone || initialAdminOfficialGameForm.timezone
-
-  try {
-    const startsAt = game?.starts_at
-      ? getGameDateTimeInputs(game.starts_at, timeZone)
-      : null
-    const endsAt = game?.ends_at
-      ? getGameDateTimeInputs(game.ends_at, timeZone)
-      : null
-
-    return {
-      date: startsAt?.date || initialAdminOfficialGameForm.date,
-      startTime: startsAt?.time || initialAdminOfficialGameForm.startTime,
-      endTime: endsAt?.time || initialAdminOfficialGameForm.endTime,
-    }
-  } catch {
-    return {
-      date: initialAdminOfficialGameForm.date,
-      startTime: initialAdminOfficialGameForm.startTime,
-      endTime: initialAdminOfficialGameForm.endTime,
-    }
-  }
-}
-
-export function buildAdminOfficialReplacementForm(sourceGame) {
-  const dateParts = getGameDateParts(sourceGame)
-
+// A new create form, with the default date read from the game's calendar now.
+export function buildInitialAdminOfficialGameForm() {
   return {
     ...initialAdminOfficialGameForm,
-    ...dateParts,
-    timezone: sourceGame.timezone || initialAdminOfficialGameForm.timezone,
-    formatLabel: sourceGame.format_label || initialAdminOfficialGameForm.formatLabel,
-    gamePlayerGroup: sourceGame.game_player_group || initialAdminOfficialGameForm.gamePlayerGroup,
-    skillLevel: sourceGame.skill_level || initialAdminOfficialGameForm.skillLevel,
-    environmentType: sourceGame.environment_type || initialAdminOfficialGameForm.environmentType,
-    totalSpots: sourceGame.total_spots ?? initialAdminOfficialGameForm.totalSpots,
-    price: centsToMoney(sourceGame.price_per_player_cents),
-    allowGuests: Boolean(sourceGame.allow_guests),
-    maxGuestsPerBooking: sourceGame.max_guests_per_booking ?? initialAdminOfficialGameForm.maxGuestsPerBooking,
-    waitlistEnabled: Boolean(sourceGame.waitlist_enabled),
-    isChatEnabled: Boolean(sourceGame.is_chat_enabled),
-    reason: `Replacement for official game ${sourceGame.id}.`,
+    date: getDefaultDate(initialAdminOfficialGameForm.timezone),
   }
+}
+
+const EMPTY_LOCATION = {
+  selectedVenueId: '',
+  venueName: '',
+  addressLine1: '',
+  city: '',
+  state: '',
+  postalCode: '',
+  neighborhood: '',
+}
+
+// The form's location after staff select a saved venue: its saved location.
+export function withSelectedVenue(form, venue) {
+  return {
+    ...form,
+    venueMode: VENUE_MODE_SELECTED,
+    selectedVenueId: venue.id,
+    venueName: venue.name,
+    addressLine1: venue.address_line_1,
+    city: venue.city,
+    state: venue.state,
+    postalCode: venue.postal_code,
+    neighborhood: venue.neighborhood || '',
+  }
+}
+
+// The form's location after staff go back to searching or start a new venue.
+export function withVenueMode(form, venueMode) {
+  return { ...form, ...EMPTY_LOCATION, venueMode }
 }

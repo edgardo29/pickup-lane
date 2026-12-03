@@ -32,6 +32,7 @@ from backend.services.game_rules import (
     build_game_conflict_detail,
     normalize_game_lifecycle_fields,
     normalize_official_game_invariants,
+    require_official_start_within_schedule_window,
     validate_game_business_rules,
 )
 from backend.services.game_service import sync_game_capacity_status
@@ -94,19 +95,26 @@ def clean_required_text(value: str, field_name: str) -> str:
     return cleaned
 
 
-def get_active_venue_or_404(db: Session, venue_id: uuid.UUID) -> Venue:
+# The length of the games title column.
+GAME_TITLE_MAX_LENGTH = 150
+
+SELECTED_VENUE_UNAVAILABLE_DETAIL = (
+    "This venue is no longer available. Search again or create a new venue."
+)
+
+
+def get_selected_venue_or_404(db: Session, venue_id: uuid.UUID) -> Venue:
+    """A saved venue staff selected, used whatever its approval status.
+
+    It follows the shared facility routine's rule: an inactive or deleted venue
+    is refused (database architecture, Section 3.6).
+    """
     venue = db.get(Venue, venue_id)
 
     if venue is None or venue.deleted_at is not None or not venue.is_active:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Venue not found.",
-        )
-
-    if venue.venue_status != "approved":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Official games require an approved venue.",
+            detail=SELECTED_VENUE_UNAVAILABLE_DETAIL,
         )
 
     return venue
@@ -132,7 +140,7 @@ def get_or_create_admin_venue_from_sources(
         )
 
     if venue_id is not None:
-        return get_active_venue_or_404(db, venue_id)
+        return get_selected_venue_or_404(db, venue_id)
 
     assert venue_request is not None
     venue_data = venue_request.model_dump()
@@ -190,7 +198,12 @@ def build_official_game_data(
     create_request: AdminOfficialGameCreate,
     venue: Venue,
 ) -> dict[str, object]:
-    title = create_request.title or f"{venue.name} {create_request.format_label}"
+    # The title is the venue's own name and the format (Create Official Game,
+    # Section 4.1), so a reused facility's saved name is used. A typed name
+    # always fits; a saved name too long for the title column is shortened so
+    # the format still fits.
+    name_length = GAME_TITLE_MAX_LENGTH - len(f" {create_request.format_label}")
+    title = f"{venue.name[:name_length].rstrip()} {create_request.format_label}"
 
     return {
         "game_type": "official",
@@ -246,32 +259,8 @@ def build_official_game_data(
     }
 
 
-def get_replacement_source_official_game(
-    db: Session,
-    replacement_for_game_id: uuid.UUID | None,
-) -> Game | None:
-    if replacement_for_game_id is None:
-        return None
-
-    source_game = db.get(Game, replacement_for_game_id)
-    if (
-        source_game is None
-        or source_game.deleted_at is not None
-        or source_game.game_type != "official"
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="replacement_for_game_id must reference an existing official game.",
-        )
-
-    return source_game
-
-
-def build_create_official_game_metadata(
-    game: Game,
-    source_game: Game | None,
-) -> dict[str, Any]:
-    metadata: dict[str, Any] = {
+def build_create_official_game_metadata(game: Game) -> dict[str, Any]:
+    return {
         "game": {
             "title": game.title,
             "starts_at": game.starts_at,
@@ -283,15 +272,6 @@ def build_create_official_game_metadata(
             "currency": game.currency,
         },
     }
-
-    if source_game is not None:
-        metadata["replacement"] = {
-            "replacement_for_game_id": str(source_game.id),
-            "replacement_for_game_title": source_game.title,
-            "replacement_for_game_status": source_game.game_status,
-        }
-
-    return metadata
 
 
 def count_confirmed_roster_players(db: Session, game_id: uuid.UUID) -> int:
@@ -314,10 +294,6 @@ def create_official_game(
     admin_user: User,
     create_request: AdminOfficialGameCreate,
 ) -> Game:
-    source_game = get_replacement_source_official_game(
-        db,
-        create_request.replacement_for_game_id,
-    )
     venue = get_or_create_admin_venue(
         db,
         admin_user_id=admin_user.id,
@@ -334,23 +310,28 @@ def create_official_game(
         is_create=True,
     )
     validate_game_business_rules(game_data)
-
-    game = Game(id=uuid.uuid4(), **game_data)
-    db.add(game)
-    db.flush()
-
-    record_admin_action(
-        db,
-        admin_user_id=admin_user.id,
-        action_type="create_official_game",
-        outcome="succeeded",
-        target_game_id=game.id,
-        target_venue_id=venue.id,
-        reason=create_request.reason,
-        metadata=build_create_official_game_metadata(game, source_game),
+    require_official_start_within_schedule_window(
+        game_data["starts_at"], game_data["timezone"], datetime.now(UTC)
     )
 
+    # The database can refuse the game when it is first written or at the
+    # commit; either way the caller gets the shared conflict message.
     try:
+        game = Game(id=uuid.uuid4(), **game_data)
+        db.add(game)
+        db.flush()
+
+        record_admin_action(
+            db,
+            admin_user_id=admin_user.id,
+            action_type="create_official_game",
+            outcome="succeeded",
+            target_game_id=game.id,
+            target_venue_id=venue.id,
+            reason=create_request.reason,
+            metadata=build_create_official_game_metadata(game),
+        )
+
         db.commit()
         db.refresh(game)
         return game
@@ -358,7 +339,7 @@ def create_official_game(
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc.orig),
+            detail=build_game_conflict_detail(exc),
         ) from exc
 
 

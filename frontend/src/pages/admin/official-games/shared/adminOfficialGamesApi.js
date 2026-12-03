@@ -52,6 +52,14 @@ export async function createAdminOfficialGame({ firebaseUser, payload }) {
   })
 }
 
+export async function searchAdminVenues({ firebaseUser, search }) {
+  const searchParams = new URLSearchParams({ search })
+
+  return apiRequest(`/admin/venues?${searchParams.toString()}`, {
+    headers: await getAdminHeaders(firebaseUser),
+  })
+}
+
 export async function assertAdminVenueImageUploadsReady({ firebaseUser }) {
   return apiRequest('/admin/venue-images/upload-readiness', {
     headers: await getAdminHeaders(firebaseUser),
@@ -132,21 +140,29 @@ export async function uploadAdminVenueImage({
   })
 }
 
+// Each photo carries the place it takes among the venue's photos: its sort
+// order and whether it is the primary photo.
 export async function uploadAdminVenueImagesSequentially({
   firebaseUser,
   photos,
   uploadImage = uploadAdminVenueImage,
   venueId,
 }) {
-  for (const [index, photo] of photos.entries()) {
+  for (const photo of photos) {
     await uploadImage({
       file: photo.file,
       firebaseUser,
-      isPrimary: index === 0,
-      sortOrder: index,
+      isPrimary: photo.isPrimary,
+      sortOrder: photo.sortOrder,
       venueId,
     })
   }
+}
+
+export async function listAdminVenueImages({ firebaseUser, venueId }) {
+  return apiRequest(`/admin/venues/${encodeURIComponent(venueId)}/images`, {
+    headers: await getAdminHeaders(firebaseUser),
+  })
 }
 
 export async function getAdminOfficialGame({ firebaseUser, gameId }) {

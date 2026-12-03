@@ -192,7 +192,6 @@ METADATA_TOP_LEVEL_KEYS_BY_BUILDER: dict[str, frozenset[str] | None] = {
     "official_game": frozenset(
         {
             "game",
-            "replacement",
             "changed_fields",
             "checkout_sensitive_changed_fields",
             "expired_pending_booking_count",

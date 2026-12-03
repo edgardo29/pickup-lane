@@ -1,5 +1,5 @@
 import { UsersIcon } from '../../../../components/BrowseIcons.jsx'
-import { formatAdminGameMoney } from '../shared/adminOfficialGameForm.js'
+import { formatAdminMoney } from '../../shared/adminMoneyFormatters.js'
 import AdminOfficialGameEmptyState from './AdminOfficialGameEmptyState.jsx'
 import {
   formatAdminDateTime,
@@ -84,7 +84,7 @@ function AdminOfficialGameWaitlistTab({
             <div>
               <span>Authorized</span>
               <strong>
-                {authorizedEntryCount} / {formatAdminGameMoney(authorizedAmountCents, game.currency)}
+                {authorizedEntryCount} / {formatAdminMoney(authorizedAmountCents, game.currency)}
               </strong>
             </div>
           </div>
@@ -132,7 +132,7 @@ function AdminOfficialGameWaitlistTab({
                     <strong>
                       {entry.authorized_amount_cents == null
                         ? 'None'
-                        : formatAdminGameMoney(entry.authorized_amount_cents, game.currency)}
+                        : formatAdminMoney(entry.authorized_amount_cents, game.currency)}
                     </strong>
                     <span>
                       {entry.auto_charge_consent_at

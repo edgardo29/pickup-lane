@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import {
   AddressIcon,
   GameDateIcon,
@@ -83,12 +84,13 @@ function ReviewSection({ children, icon, title, variant = '' }) {
     'admin-create-review-section',
     variant ? `admin-create-review-section--${variant}` : '',
   ].filter(Boolean).join(' ')
+  const headingId = useId()
 
   return (
-    <section className={className}>
+    <section className={className} aria-labelledby={headingId}>
       <header className="admin-create-review-section__heading">
         <span aria-hidden="true">{icon}</span>
-        <h3>{title}</h3>
+        <h3 id={headingId}>{title}</h3>
       </header>
       <div className="admin-create-review-section__rows">
         {children}

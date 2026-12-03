@@ -1,8 +1,6 @@
 import { buildGameIsoDateTime, getGameDateTimeInputs } from '../../../../features/game-schedule/gameDateTime.js'
-import {
-  adminOfficialCreateFieldLimits,
-  initialAdminOfficialGameForm,
-} from '../create/adminCreateOfficialGameData.js'
+import { initialAdminOfficialGameForm } from '../create/adminCreateOfficialGameData.js'
+import { buildAdminOfficialGeneratedTitle } from '../create/adminCreateOfficialGameFormatters.js'
 import {
   getMinimumAdminOfficialSpots,
   validateAdminOfficialCreateStep,
@@ -103,7 +101,7 @@ function parseAddressSnapshot(addressSnapshot) {
 export function buildAdminOfficialEditPayload(form) {
   const timeZone = cleanText(form.timezone) || 'America/Chicago'
   const payload = {
-    title: `${cleanText(form.venueName) || 'Official'} ${form.formatLabel}`.trim(),
+    title: buildAdminOfficialGeneratedTitle(form),
     starts_at: buildGameIsoDateTime(form.date, form.startTime, timeZone),
     ends_at: buildGameIsoDateTime(form.date, form.endTime, timeZone),
     timezone: timeZone,
@@ -148,7 +146,6 @@ export function validateAdminOfficialEditStep(step, form) {
       ['Player instructions', form.playerInstructions, adminEditOfficialGameFieldLimits.playerInstructions],
       ['Parking note', form.parkingNotes, adminEditOfficialGameFieldLimits.parkingNotes],
       ['Internal reason', form.reason, adminEditOfficialGameFieldLimits.reason],
-      ['Venue name', form.venueName, adminOfficialCreateFieldLimits.venueName],
     ])
     if (lengthError) {
       return lengthError

@@ -76,3 +76,21 @@ class VenueUpdate(BaseModel):
     approved_by_user_id: UUID | None = None
     approved_at: datetime | None = None
     is_active: bool | None = None
+
+
+# A saved venue offered by the staff venue search, with the location staff see
+# before choosing it (Create Official Game, Section 3.2).
+class AdminVenueSearchResultRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    name: str
+    address_line_1: str
+    city: str
+    state: str
+    postal_code: str
+    neighborhood: str | None
+
+
+class AdminVenueSearchRead(BaseModel):
+    venues: list[AdminVenueSearchResultRead]

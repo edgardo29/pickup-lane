@@ -152,6 +152,18 @@ PAGE_ENDPOINTS = {
         "POST /need-a-sub/posts/{sub_post_id}/chat/read",
     ],
     "sub_post_published": ["GET /need-a-sub/posts/{sub_post_id}"],
+    "create_official_game": [
+        "GET /admin/venues",
+        "GET /admin/venues/{venue_id}/images",
+        "GET /admin/venue-images/upload-readiness",
+        "POST /admin/official-games",
+        "POST /admin/venues/{venue_id}/images/upload-url",
+        "POST /admin/venue-images/{venue_image_id}/complete",
+    ],
+    "edit_official_game": [
+        "GET /admin/official-games/{game_id}",
+        "PATCH /admin/official-games/{game_id}",
+    ],
     "create_sub_post": [
         "GET /need-a-sub/posts/cards",
         "POST /need-a-sub/posts",

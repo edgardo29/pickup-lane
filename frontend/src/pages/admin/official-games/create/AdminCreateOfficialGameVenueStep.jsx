@@ -1,6 +1,8 @@
 import { useRef } from 'react'
 import { MapPinIcon, PlusCircleIcon } from '../../../../components/BrowseIcons.jsx'
 import { FormErrorMessage } from '../../../../components/FormErrorMessage.jsx'
+import VenuePicker from '../../../../features/venue-picker/VenuePicker.jsx'
+import { formatVenueAddress } from '../../../../features/venue-picker/venuePickerFormatters.js'
 import {
   AdminCreateSelectInput,
   AdminCreateStepHeading,
@@ -10,35 +12,36 @@ import {
 import {
   adminOfficialCreateFieldLimits,
   US_STATE_OPTIONS,
+  VENUE_MODE_NEW,
+  VENUE_MODE_SEARCH,
+  VENUE_MODE_SELECTED,
 } from './adminCreateOfficialGameData.js'
 
-function AdminCreateOfficialGameVenueStep({
-  form,
-  onPhotoAdd,
-  onPhotoRemove,
-  photoError,
-  photos,
-  updateField,
-}) {
-  const photoInputRef = useRef(null)
-  const canAddPhotos = photos.length < 3
-
-  function openPhotoPicker() {
-    photoInputRef.current?.click()
-  }
-
-  function handlePhotoChange(event) {
-    onPhotoAdd(event.target.files)
-    event.target.value = ''
-  }
+function SelectedVenue({ form, onChangeVenue }) {
+  const address = formatVenueAddress({
+    address_line_1: form.addressLine1,
+    city: form.city,
+    postal_code: form.postalCode,
+    state: form.state,
+  })
 
   return (
-    <>
-      <AdminCreateStepHeading
-        title="Where will you play?"
-        text="Add the venue details players will see on the official game page."
-      />
+    <div className="admin-create-selected-venue" aria-label="Selected venue" role="group">
+      <div>
+        <strong>{form.venueName}</strong>
+        <span>{address}</span>
+        {form.neighborhood && <span>{form.neighborhood}</span>}
+      </div>
+      <button className="admin-create-secondary" type="button" onClick={onChangeVenue}>
+        Change venue
+      </button>
+    </div>
+  )
+}
 
+function NewVenueFields({ form, onSearchVenues, updateField }) {
+  return (
+    <>
       <div className="admin-create-location-fields">
         <div className="admin-create-location-field admin-create-location-field--venue">
           <AdminCreateTextInput
@@ -95,6 +98,66 @@ function AdminCreateOfficialGameVenueStep({
           />
         </div>
       </div>
+      <button className="admin-create-secondary admin-create-venue-switch" type="button" onClick={onSearchVenues}>
+        Search saved venues instead
+      </button>
+    </>
+  )
+}
+
+function AdminCreateOfficialGameVenueStep({
+  canAddPhotos,
+  form,
+  onPhotoAdd,
+  onPhotoRemove,
+  onSearchVenues,
+  onVenueModeChange,
+  onVenueSelect,
+  photoError,
+  photos,
+  savedPhotos,
+  updateField,
+}) {
+  const photoInputRef = useRef(null)
+  // Only photos that have a place count toward the venue's three.
+  const usedPhotoPlaces = savedPhotos.images.length
+    + photos.filter((photo) => photo.sortOrder !== null).length
+
+  function openPhotoPicker() {
+    photoInputRef.current?.click()
+  }
+
+  function handlePhotoChange(event) {
+    onPhotoAdd(event.target.files)
+    event.target.value = ''
+  }
+
+  return (
+    <>
+      <AdminCreateStepHeading
+        title="Where will you play?"
+        text="Search saved venues first, or create a new venue when none fits."
+      />
+
+      {form.venueMode === VENUE_MODE_SEARCH && (
+        <VenuePicker
+          searchVenues={onSearchVenues}
+          onCreateNew={() => onVenueModeChange(VENUE_MODE_NEW)}
+          onSelect={onVenueSelect}
+        />
+      )}
+
+      {form.venueMode === VENUE_MODE_SELECTED && (
+        <SelectedVenue form={form} onChangeVenue={() => onVenueModeChange(VENUE_MODE_SEARCH)} />
+      )}
+
+      {form.venueMode === VENUE_MODE_NEW && (
+        <NewVenueFields
+          form={form}
+          updateField={updateField}
+          onSearchVenues={() => onVenueModeChange(VENUE_MODE_SEARCH)}
+        />
+      )}
 
       <div className="admin-create-location-note">
         <AdminCreateTextarea
@@ -107,12 +170,12 @@ function AdminCreateOfficialGameVenueStep({
         />
       </div>
 
-      <div className="admin-create-photo-panel" aria-label="Venue photos">
+      <div className="admin-create-photo-panel" aria-label="Venue photos" role="group">
         <div>
           <MapPinIcon />
           <div>
             <h3>Venue photos</h3>
-            <p>{photos.length ? `${photos.length}/3 selected` : 'No venue photos added yet.'}</p>
+            <p>{usedPhotoPlaces ? `${usedPhotoPlaces}/3 photos` : 'No venue photos added yet.'}</p>
           </div>
         </div>
         <button type="button" disabled={!canAddPhotos} onClick={openPhotoPicker}>
@@ -122,26 +185,50 @@ function AdminCreateOfficialGameVenueStep({
         <input
           ref={photoInputRef}
           accept="image/jpeg,image/png,image/webp"
+          aria-label="Choose venue photos"
           className="admin-create-photo-input"
+          disabled={!canAddPhotos}
           multiple
           type="file"
           onChange={handlePhotoChange}
         />
       </div>
 
+      {savedPhotos.status === 'loading' && (
+        <p className="admin-create-photo-status" role="status">Loading venue photos...</p>
+      )}
+      <FormErrorMessage>{savedPhotos.error}</FormErrorMessage>
       <FormErrorMessage>{photoError}</FormErrorMessage>
 
+      {savedPhotos.images.length > 0 && (
+        <div className="admin-create-photo-grid" aria-label="Saved venue photos" role="group">
+          {savedPhotos.images.map((image) => (
+            <figure className="admin-create-photo-thumb" key={image.id}>
+              {image.image_url ? (
+                <img src={image.image_url} alt="" />
+              ) : (
+                // An upload that was never finished still holds its place.
+                <div className="admin-create-photo-thumb__unfinished">Upload not finished</div>
+              )}
+              <figcaption>
+                <span>{describeSavedPhotoPlace(image)}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+
       {photos.length > 0 && (
-        <div className="admin-create-photo-grid" aria-label="Selected venue photos">
-          {photos.map((photo, index) => (
+        <div className="admin-create-photo-grid" aria-label="Selected venue photos" role="group">
+          {photos.map((photo) => (
             <figure className="admin-create-photo-thumb" key={photo.id}>
               <img src={photo.previewUrl} alt="" />
               <figcaption>
-                <span>{index === 0 ? 'Primary' : `Gallery ${index}`}</span>
+                <span>{describePhotoPlace(photo)}</span>
                 <button
                   className="admin-create-photo-remove"
                   type="button"
-                  aria-label={`Remove ${index === 0 ? 'primary photo' : `gallery photo ${index}`}`}
+                  aria-label={describePhotoRemoval(photo)}
                   title="Remove photo"
                   onClick={() => onPhotoRemove(photo.id)}
                 >
@@ -154,6 +241,34 @@ function AdminCreateOfficialGameVenueStep({
       )}
     </>
   )
+}
+
+// A saved photo's place, with places 0 to 2 shown as photos 1 to 3. Only a
+// finished upload is the venue's primary photo, as the backend counts it.
+function describeSavedPhotoPlace(image) {
+  return image.is_primary && image.image_status === 'active'
+    ? 'Primary'
+    : `Photo ${image.sort_order + 1}`
+}
+
+// A new photo's place among the venue's photos; "No room" when the venue has
+// no free place left for it.
+function describePhotoPlace(photo) {
+  if (photo.isPrimary) {
+    return 'Primary'
+  }
+
+  return photo.sortOrder === null ? 'No room' : `Photo ${photo.sortOrder + 1}`
+}
+
+function describePhotoRemoval(photo) {
+  if (photo.isPrimary) {
+    return 'Remove primary photo'
+  }
+
+  return photo.sortOrder === null
+    ? 'Remove photo with no room'
+    : `Remove photo ${photo.sortOrder + 1}`
 }
 
 export default AdminCreateOfficialGameVenueStep

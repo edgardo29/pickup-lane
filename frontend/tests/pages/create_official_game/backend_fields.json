@@ -1,0 +1,690 @@
+{
+  "$defs": {
+    "AdminOfficialGameRead": {
+      "properties": {
+        "game": {
+          "$ref": "#/$defs/GameRead"
+        }
+      },
+      "required": [
+        "game"
+      ],
+      "title": "AdminOfficialGameRead",
+      "type": "object"
+    },
+    "AdminVenueSearchRead": {
+      "properties": {
+        "venues": {
+          "items": {
+            "$ref": "#/$defs/AdminVenueSearchResultRead"
+          },
+          "title": "Venues",
+          "type": "array"
+        }
+      },
+      "required": [
+        "venues"
+      ],
+      "title": "AdminVenueSearchRead",
+      "type": "object"
+    },
+    "AdminVenueSearchResultRead": {
+      "properties": {
+        "address_line_1": {
+          "title": "Address Line 1",
+          "type": "string"
+        },
+        "city": {
+          "title": "City",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "neighborhood": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Neighborhood"
+        },
+        "postal_code": {
+          "title": "Postal Code",
+          "type": "string"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "address_line_1",
+        "city",
+        "state",
+        "postal_code",
+        "neighborhood"
+      ],
+      "title": "AdminVenueSearchResultRead",
+      "type": "object"
+    },
+    "GameRead": {
+      "properties": {
+        "address_snapshot": {
+          "title": "Address Snapshot",
+          "type": "string"
+        },
+        "allow_guests": {
+          "title": "Allow Guests",
+          "type": "boolean"
+        },
+        "cancel_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancel Reason"
+        },
+        "cancellation_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancellation Source"
+        },
+        "cancelled_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancelled At"
+        },
+        "cancelled_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancelled By User Id"
+        },
+        "city_snapshot": {
+          "title": "City Snapshot",
+          "type": "string"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed At"
+        },
+        "completed_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed By User Id"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "created_by_user_id": {
+          "format": "uuid",
+          "title": "Created By User Id",
+          "type": "string"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "custom_cancellation_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Custom Cancellation Text"
+        },
+        "custom_rules_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Custom Rules Text"
+        },
+        "deleted_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Deleted At"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Description"
+        },
+        "ends_at": {
+          "format": "date-time",
+          "title": "Ends At",
+          "type": "string"
+        },
+        "environment_type": {
+          "title": "Environment Type",
+          "type": "string"
+        },
+        "format_label": {
+          "title": "Format Label",
+          "type": "string"
+        },
+        "game_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Game Notes"
+        },
+        "game_player_group": {
+          "title": "Game Player Group",
+          "type": "string"
+        },
+        "game_status": {
+          "title": "Game Status",
+          "type": "string"
+        },
+        "game_type": {
+          "title": "Game Type",
+          "type": "string"
+        },
+        "host_guest_max": {
+          "title": "Host Guest Max",
+          "type": "integer"
+        },
+        "host_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Host User Id"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_chat_enabled": {
+          "title": "Is Chat Enabled",
+          "type": "boolean"
+        },
+        "join_enforcement_status": {
+          "title": "Join Enforcement Status",
+          "type": "string"
+        },
+        "max_guests_per_booking": {
+          "title": "Max Guests Per Booking",
+          "type": "integer"
+        },
+        "neighborhood_snapshot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Neighborhood Snapshot"
+        },
+        "parking_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parking Notes"
+        },
+        "payment_collection_type": {
+          "title": "Payment Collection Type",
+          "type": "string"
+        },
+        "policy_mode": {
+          "title": "Policy Mode",
+          "type": "string"
+        },
+        "price_per_player_cents": {
+          "title": "Price Per Player Cents",
+          "type": "integer"
+        },
+        "public_visibility_status": {
+          "title": "Public Visibility Status",
+          "type": "string"
+        },
+        "publish_status": {
+          "title": "Publish Status",
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "skill_level": {
+          "title": "Skill Level",
+          "type": "string"
+        },
+        "sport_type": {
+          "title": "Sport Type",
+          "type": "string"
+        },
+        "starts_at": {
+          "format": "date-time",
+          "title": "Starts At",
+          "type": "string"
+        },
+        "starts_on_local": {
+          "format": "date",
+          "title": "Starts On Local",
+          "type": "string"
+        },
+        "state_snapshot": {
+          "title": "State Snapshot",
+          "type": "string"
+        },
+        "timezone": {
+          "title": "Timezone",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "total_spots": {
+          "title": "Total Spots",
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "venue_id": {
+          "format": "uuid",
+          "title": "Venue Id",
+          "type": "string"
+        },
+        "venue_name_snapshot": {
+          "title": "Venue Name Snapshot",
+          "type": "string"
+        },
+        "waitlist_enabled": {
+          "title": "Waitlist Enabled",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "game_type",
+        "payment_collection_type",
+        "publish_status",
+        "game_status",
+        "public_visibility_status",
+        "join_enforcement_status",
+        "title",
+        "description",
+        "venue_id",
+        "venue_name_snapshot",
+        "address_snapshot",
+        "city_snapshot",
+        "state_snapshot",
+        "neighborhood_snapshot",
+        "host_user_id",
+        "created_by_user_id",
+        "starts_at",
+        "ends_at",
+        "starts_on_local",
+        "timezone",
+        "sport_type",
+        "format_label",
+        "game_player_group",
+        "skill_level",
+        "environment_type",
+        "total_spots",
+        "price_per_player_cents",
+        "currency",
+        "allow_guests",
+        "max_guests_per_booking",
+        "host_guest_max",
+        "waitlist_enabled",
+        "is_chat_enabled",
+        "policy_mode",
+        "custom_rules_text",
+        "custom_cancellation_text",
+        "game_notes",
+        "parking_notes",
+        "published_at",
+        "cancelled_at",
+        "cancelled_by_user_id",
+        "cancellation_source",
+        "cancel_reason",
+        "completed_at",
+        "completed_by_user_id",
+        "created_at",
+        "updated_at",
+        "deleted_at"
+      ],
+      "title": "GameRead",
+      "type": "object"
+    },
+    "VenueImageAdminRead": {
+      "properties": {
+        "alt_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Alt Text"
+        },
+        "caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Caption"
+        },
+        "content_type": {
+          "title": "Content Type",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "deleted_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Deleted At"
+        },
+        "etag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Etag"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "image_role": {
+          "title": "Image Role",
+          "type": "string"
+        },
+        "image_status": {
+          "title": "Image Status",
+          "type": "string"
+        },
+        "image_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Image Url"
+        },
+        "is_primary": {
+          "title": "Is Primary",
+          "type": "boolean"
+        },
+        "size_bytes": {
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "sort_order": {
+          "title": "Sort Order",
+          "type": "integer"
+        },
+        "storage_account_id": {
+          "title": "Storage Account Id",
+          "type": "string"
+        },
+        "storage_bucket": {
+          "title": "Storage Bucket",
+          "type": "string"
+        },
+        "storage_object_key": {
+          "title": "Storage Object Key",
+          "type": "string"
+        },
+        "storage_provider": {
+          "title": "Storage Provider",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "upload_completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Upload Completed At"
+        },
+        "upload_requested_at": {
+          "format": "date-time",
+          "title": "Upload Requested At",
+          "type": "string"
+        },
+        "uploaded_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Uploaded By User Id"
+        },
+        "venue_id": {
+          "format": "uuid",
+          "title": "Venue Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "venue_id",
+        "uploaded_by_user_id",
+        "image_url",
+        "storage_provider",
+        "storage_object_key",
+        "storage_bucket",
+        "storage_account_id",
+        "content_type",
+        "size_bytes",
+        "etag",
+        "image_role",
+        "image_status",
+        "is_primary",
+        "sort_order",
+        "alt_text",
+        "caption",
+        "upload_requested_at",
+        "upload_completed_at",
+        "created_at",
+        "updated_at",
+        "deleted_at"
+      ],
+      "title": "VenueImageAdminRead",
+      "type": "object"
+    },
+    "VenueImageUploadRead": {
+      "properties": {
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "image": {
+          "$ref": "#/$defs/VenueImageAdminRead"
+        },
+        "upload_headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Upload Headers",
+          "type": "object"
+        },
+        "upload_url": {
+          "title": "Upload Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "image",
+        "upload_url",
+        "upload_headers",
+        "expires_at"
+      ],
+      "title": "VenueImageUploadRead",
+      "type": "object"
+    }
+  },
+  "endpoints": {
+    "GET /admin/venue-images/upload-readiness": {
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "title": "Response Check Admin Venue Image Upload Readiness Admin Venue Images Upload Readiness Get",
+      "type": "object"
+    },
+    "GET /admin/venues": {
+      "$ref": "#/$defs/AdminVenueSearchRead"
+    },
+    "GET /admin/venues/{venue_id}/images": {
+      "items": {
+        "$ref": "#/$defs/VenueImageAdminRead"
+      },
+      "title": "Response List Admin Venue Images Admin Venues  Venue Id  Images Get",
+      "type": "array"
+    },
+    "POST /admin/official-games": {
+      "$ref": "#/$defs/AdminOfficialGameRead"
+    },
+    "POST /admin/venue-images/{venue_image_id}/complete": {
+      "$ref": "#/$defs/VenueImageAdminRead"
+    },
+    "POST /admin/venues/{venue_id}/images/upload-url": {
+      "$ref": "#/$defs/VenueImageUploadRead"
+    }
+  }
+}

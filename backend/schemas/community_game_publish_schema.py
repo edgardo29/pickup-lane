@@ -32,7 +32,9 @@ def _location_text(max_length: int, *, required: bool = True):
 
 
 # Required location fields refuse blank text; lengths match the venue columns.
-VenueName = _location_text(150)
+# A venue name is also the start of the game's title ("<venue> 11v11"), so it
+# leaves room for the longest format in the 150-character title column.
+VenueName = _location_text(144)
 VenueStreet = _location_text(200)
 VenueCity = _location_text(100)
 VenueState = _location_text(100)

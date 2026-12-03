@@ -151,13 +151,12 @@
   padding: clamp(16px, 1.25vw, 22px);
 }
 
-.admin-create-replacement-note {
+.admin-create-selected-venue {
   min-width: 0;
-  margin-bottom: 16px;
+  margin-top: 16px;
   padding: 12px 14px;
   border: 1px solid rgba(184, 255, 36, 0.2);
   border-radius: 10px;
-  color: var(--admin-create-text-helper);
   background:
     linear-gradient(115deg, rgba(184, 255, 36, 0.045), transparent 60%),
     var(--admin-create-surface-soft);
@@ -167,35 +166,44 @@
   justify-content: space-between;
 }
 
-.admin-create-replacement-note strong,
-.admin-create-replacement-note span {
+.admin-create-selected-venue > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-create-selected-venue strong,
+.admin-create-selected-venue span {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.admin-create-replacement-note strong {
-  color: var(--lime);
-  font-size: 0.7rem;
-  font-weight: 950;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.admin-create-selected-venue strong {
+  color: var(--admin-create-text);
+  font-size: 0.95rem;
+  font-weight: 900;
 }
 
-.admin-create-replacement-note span {
-  color: var(--admin-create-text-value);
+.admin-create-selected-venue span {
+  color: var(--admin-create-text-helper);
   font-size: 0.86rem;
   font-weight: 700;
 }
 
-.admin-create-replacement-error {
+.admin-create-venue-switch {
+  margin-top: 12px;
+}
+
+.admin-create-created-game {
   display: grid;
   justify-items: start;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-top: 16px;
+  color: var(--admin-create-text-value);
 }
 
-.admin-create-replacement-error .form-error-message {
-  margin-top: 0;
+.admin-create-created-game p {
+  margin: 0;
 }
 
 .admin-create-heading {
@@ -691,6 +699,12 @@
   display: none;
 }
 
+.admin-create-photo-status {
+  margin: 10px 0 0;
+  color: var(--admin-create-text-helper);
+  font-size: 0.8rem;
+}
+
 .admin-create-photo-grid {
   margin-top: 12px;
   display: grid;
@@ -714,6 +728,18 @@
   display: block;
   object-fit: cover;
   background: #010409;
+}
+
+.admin-create-photo-thumb__unfinished {
+  aspect-ratio: 16 / 10;
+  padding: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--admin-create-text-helper);
+  background: #010409;
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-align: center;
 }
 
 .admin-create-photo-thumb figcaption {
@@ -1416,7 +1442,7 @@
     display: inline;
   }
 
-  .admin-create-replacement-note {
+  .admin-create-selected-venue {
     align-items: flex-start;
     flex-direction: column;
   }

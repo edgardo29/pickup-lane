@@ -64,8 +64,7 @@ Shows status, host, address, neighborhood, roster count, players, and guests.
 A cancellation preview shows the bookings, roster rows, and waitlist entries
 affected; cash refunds, credit restorations, and credit releases; and the result
 for each booking. Staff enter a required reason of up to 500 characters and
-confirm. After cancelling, **Create replacement** opens
-[Create Official Game](F29-create-official-game-spec.md) in replacement mode.
+confirm.
 
 ## 4. Important Behavior & Decisions
 
@@ -151,7 +150,7 @@ These scenarios are for future verification; none are marked complete.
 | 6 | ☐ | Remove a player who paid with credit. | Credit is restored without a cash refund. |
 | 7 | ☐ | Remove a player during a checkout hold. | The hold is released and any reserved credit is returned. |
 | 8 | ☐ | Remove a player from a full game with a waitlist. | The opened spot can promote the waitlist. |
-| 9 | ☐ | Preview and confirm cancellation with a reason. | Bookings, roster, and waitlist are cancelled, refunds and credits follow the preview, chat is archived, players are notified, and Create replacement appears. |
+| 9 | ☐ | Preview and confirm cancellation with a reason. | Bookings, roster, and waitlist are cancelled, refunds and credits follow the preview, chat is archived, and players are notified. |
 | 10 | ☐ | Open the Money tab and select a payment. | Payment Detail opens for that payment. |
 | 11 | ☐ | Open the Activity tab after changes. | The host, roster, and cancellation actions appear. |
 

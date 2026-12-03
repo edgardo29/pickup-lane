@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models import User, Venue
 from backend.routes.retired_route_helpers import raise_retired_mutation_route
-from backend.schemas import VenueRead
+from backend.schemas import AdminVenueSearchRead, VenueRead
 from backend.services.auth_service import (
     require_active_admin,
     require_recent_active_admin,
@@ -19,9 +19,11 @@ from backend.services.venue_service import (
     delete_venue_record,
     get_public_venue_or_404,
     list_public_venue_records,
+    search_saved_venues,
 )
 
 router = APIRouter(prefix="/venues", tags=["venues"])
+admin_router = APIRouter(tags=["admin_venues"])
 
 
 @router.post("", status_code=status.HTTP_410_GONE)
@@ -80,3 +82,18 @@ def delete_venue(
     current_admin: User = Depends(require_recent_active_admin),
 ) -> Venue:
     return delete_venue_record(db, venue_id, current_admin)
+
+
+# The search text is at most as long as the longest column it searches, the
+# street address.
+VENUE_SEARCH_MAX_LENGTH = 200
+
+
+@admin_router.get("/admin/venues", response_model=AdminVenueSearchRead)
+def search_admin_venues(
+    search: str = Query(min_length=3, max_length=VENUE_SEARCH_MAX_LENGTH),
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_active_admin),
+) -> AdminVenueSearchRead:
+    del current_admin
+    return AdminVenueSearchRead(venues=search_saved_venues(db, search))
