@@ -273,18 +273,9 @@ def upgrade() -> None:
         postgresql_ops={"state_snapshot": "gin_trgm_ops"},
     )
     op.create_index(
-        "ix_games_admin_community_status_local_starts_created_id",
+        "ix_games_admin_community_status_starts_created_id",
         "games",
-        [
-            "game_status",
-            "public_visibility_status",
-            "join_enforcement_status",
-            "publish_status",
-            "starts_on_local",
-            "starts_at",
-            "created_at",
-            "id",
-        ],
+        ["game_status", "starts_at", "created_at", "id"],
         unique=False,
         postgresql_where=sa.text("game_type = 'community' AND deleted_at IS NULL"),
     )
