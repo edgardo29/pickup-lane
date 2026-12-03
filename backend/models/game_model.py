@@ -266,12 +266,8 @@ class Game(Base):
             ),
         ),
         Index(
-            "ix_games_admin_community_status_local_starts_created_id",
+            "ix_games_admin_community_status_starts_created_id",
             "game_status",
-            "public_visibility_status",
-            "join_enforcement_status",
-            "publish_status",
-            "starts_on_local",
             "starts_at",
             "created_at",
             "id",

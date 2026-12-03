@@ -1,10 +1,7 @@
 """Admin community game support workflows."""
 
 import uuid
-from base64 import urlsafe_b64decode, urlsafe_b64encode
-from binascii import Error as BinasciiError
 from datetime import UTC, datetime
-from json import JSONDecodeError, dumps, loads
 
 from fastapi import HTTPException, status
 from sqlalchemy import and_, case, func, or_, select
@@ -59,23 +56,24 @@ from backend.services.game_participant_rules import (
     CANCELLED_PARTICIPANT_STATUSES,
     ROSTER_USER_PARTICIPANT_TYPES,
 )
+from backend.services.pagination_cursor import (
+    CURSOR_INVALID_DETAIL,
+    decode_signed_cursor,
+    encode_signed_cursor,
+)
 from backend.services.support_flag_service import (
     create_support_flag,
     get_existing_support_flag_by_idempotency_key,
     readable_support_flag_types,
 )
+from backend.services.us_state_rules import find_state_codes_by_name
 
 PAYMENT_TEXT_STATUS_HIDDEN = "hidden"
 PAYMENT_TEXT_STATUS_VISIBLE = "visible"
 HIDE_PAYMENT_TEXT_ACTION_TYPE = "hide_unsafe_community_payment_text"
 RESTORE_PAYMENT_TEXT_ACTION_TYPE = "restore_community_payment_text"
 COMMUNITY_REVIEW_FLAG_TYPE = "community_game_review_required"
-COMMUNITY_GAME_LIST_CURSOR_CONTEXT_KEYS = {
-    "query",
-    "view",
-    "publish_status",
-    "sort",
-}
+COMMUNITY_GAME_LIST_BATCH_SIZE = 24
 COMMUNITY_GAME_LIST_ASCENDING_VIEWS = {"active", "full"}
 COMMUNITY_GAME_LIST_VIEWS = {
     "active",
@@ -111,82 +109,50 @@ def build_user_full_name_search_expression(user_model: type[User]):
     )
 
 
+def admin_community_game_list_cursor_context(
+    *,
+    view: str,
+    query: str | None,
+    viewer_user_id: uuid.UUID,
+) -> dict[str, str]:
+    """A cursor works only for the same list, tab, search, order, and viewer."""
+    return {
+        "endpoint": "admin.community-games.list",
+        "view": view,
+        "query": query or "",
+        "sort": get_admin_community_game_list_sort(view),
+        "viewer_user_id": str(viewer_user_id),
+    }
+
+
 def encode_admin_community_game_list_cursor(
     *,
     game: Game,
-    query: str | None,
-    view: str,
-    publish_status: str | None,
+    context: dict[str, str],
 ) -> str:
-    payload = {
-        "query": query,
-        "view": view,
-        "publish_status": publish_status,
-        "sort": get_admin_community_game_list_sort(view),
-        "starts_at": game.starts_at.isoformat(),
-        "created_at": game.created_at.isoformat(),
-        "id": str(game.id),
-    }
-    serialized = dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    return urlsafe_b64encode(serialized).decode("ascii")
+    return encode_signed_cursor(
+        {
+            "starts_at": game.starts_at.isoformat(),
+            "created_at": game.created_at.isoformat(),
+            "id": str(game.id),
+        },
+        context=context,
+    )
 
 
 def decode_admin_community_game_list_cursor(
-    cursor: str | None,
-) -> dict[str, object] | None:
-    if cursor is None:
-        return None
-
-    try:
-        decoded = urlsafe_b64decode(cursor.encode("ascii"))
-        payload = loads(decoded.decode("utf-8"))
-    except (BinasciiError, UnicodeDecodeError, ValueError, JSONDecodeError) as exc:
+    cursor: str,
+    *,
+    context: dict[str, str],
+) -> dict[str, object]:
+    payload = decode_signed_cursor(cursor, context=context)
+    if not {"starts_at", "created_at", "id"}.issubset(payload.keys()):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
-        ) from exc
-
-    if not isinstance(payload, dict):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
-        )
-
-    required_keys = {
-        *COMMUNITY_GAME_LIST_CURSOR_CONTEXT_KEYS,
-        "starts_at",
-        "created_at",
-        "id",
-    }
-    if not required_keys.issubset(payload):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
+            detail=CURSOR_INVALID_DETAIL,
         )
 
     return payload
-
-
-def validate_admin_community_game_list_cursor_context(
-    cursor_payload: dict[str, object] | None,
-    *,
-    query: str | None,
-    view: str,
-    publish_status: str | None,
-) -> None:
-    if cursor_payload is None:
-        return
-
-    if (
-        cursor_payload["query"] != query
-        or cursor_payload["view"] != view
-        or cursor_payload["publish_status"] != publish_status
-        or cursor_payload["sort"] != get_admin_community_game_list_sort(view)
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor does not match the current query.",
-        )
 
 
 def parse_admin_community_game_list_cursor_datetime(
@@ -197,7 +163,7 @@ def parse_admin_community_game_list_cursor_datetime(
     if not isinstance(value, str):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
+            detail=CURSOR_INVALID_DETAIL,
         )
 
     try:
@@ -205,7 +171,7 @@ def parse_admin_community_game_list_cursor_datetime(
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
+            detail=CURSOR_INVALID_DETAIL,
         ) from exc
 
 
@@ -216,7 +182,7 @@ def parse_admin_community_game_list_cursor_uuid(
     if not isinstance(value, str):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
+            detail=CURSOR_INVALID_DETAIL,
         )
 
     try:
@@ -224,7 +190,7 @@ def parse_admin_community_game_list_cursor_uuid(
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="cursor is invalid.",
+            detail=CURSOR_INVALID_DETAIL,
         ) from exc
 
 
@@ -1401,18 +1367,18 @@ def list_admin_community_games(
     viewer_user: User,
     query: str | None = None,
     view: str = "active",
-    publish_status: str | None = None,
-    offset: int = 0,
-    limit: int = 50,
     cursor: str | None = None,
 ) -> tuple[list[AdminCommunityGameListItemRead], int, str | None, bool]:
     normalized_query = normalize_search_query(query)
-    cursor_payload = decode_admin_community_game_list_cursor(cursor)
-    validate_admin_community_game_list_cursor_context(
-        cursor_payload,
-        query=normalized_query,
+    cursor_context = admin_community_game_list_cursor_context(
         view=view,
-        publish_status=publish_status,
+        query=normalized_query,
+        viewer_user_id=viewer_user.id,
+    )
+    cursor_payload = (
+        decode_admin_community_game_list_cursor(cursor, context=cursor_context)
+        if cursor
+        else None
     )
 
     statement = (
@@ -1423,9 +1389,6 @@ def list_admin_community_games(
     )
     statement = apply_admin_community_game_view_filter(statement, view)
 
-    if publish_status is not None:
-        statement = statement.where(Game.publish_status == publish_status)
-
     if normalized_query is not None:
         query_uuid = parse_uuid(normalized_query)
         text_match = f"%{escape_like_search(normalized_query)}%"
@@ -1434,6 +1397,7 @@ def list_admin_community_games(
             Game.venue_name_snapshot.ilike(text_match, escape="\\"),
             Game.city_snapshot.ilike(text_match, escape="\\"),
             Game.state_snapshot.ilike(text_match, escape="\\"),
+            Game.state_snapshot.in_(find_state_codes_by_name(normalized_query)),
             func.coalesce(User.first_name, "").ilike(text_match, escape="\\"),
             func.coalesce(User.last_name, "").ilike(text_match, escape="\\"),
             build_user_full_name_search_expression(User).ilike(
@@ -1474,12 +1438,9 @@ def list_admin_community_games(
             Game.created_at.desc(),
             Game.id.desc(),
         )
-    if cursor_payload is None:
-        statement = statement.offset(offset)
-
-    rows = db.execute(statement.limit(limit + 1)).all()
-    page_rows = rows[:limit]
-    has_more = len(rows) > limit
+    rows = db.execute(statement.limit(COMMUNITY_GAME_LIST_BATCH_SIZE + 1)).all()
+    page_rows = rows[:COMMUNITY_GAME_LIST_BATCH_SIZE]
+    has_more = len(rows) > COMMUNITY_GAME_LIST_BATCH_SIZE
     review_statuses = get_community_review_flag_statuses(
         db,
         [game.id for game, _, _ in page_rows],
@@ -1507,9 +1468,7 @@ def list_admin_community_games(
         last_game = page_rows[-1][0]
         next_cursor = encode_admin_community_game_list_cursor(
             game=last_game,
-            query=normalized_query,
-            view=view,
-            publish_status=publish_status,
+            context=cursor_context,
         )
 
     return games, total_count, next_cursor, has_more

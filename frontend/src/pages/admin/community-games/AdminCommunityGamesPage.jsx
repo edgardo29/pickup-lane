@@ -29,7 +29,6 @@ const communityGameViewTabs = [
   { key: 'removed', label: 'Removed' },
 ]
 
-const PAGE_SIZE = 24
 const SEARCH_DEBOUNCE_MS = 300
 const SEARCH_MIN_LENGTH = 3
 const SEARCH_MAX_LENGTH = 120
@@ -350,6 +349,7 @@ function AdminCommunityGamesPage() {
       }
 
       setLoadState('loading')
+      setIsLoadingMore(false)
       setGames([])
       setPageError('')
       setLoadMoreError('')
@@ -359,8 +359,6 @@ function AdminCommunityGamesPage() {
       try {
         const response = await listAdminCommunityGames({
           firebaseUser: currentUser,
-          limit: PAGE_SIZE,
-          offset: 0,
           query: activeSearch,
           view: activeView,
         })
@@ -405,16 +403,19 @@ function AdminCommunityGamesPage() {
 
     setIsLoadingMore(true)
     setLoadMoreError('')
+    const requestId = requestIdRef.current
 
     try {
       const response = await listAdminCommunityGames({
         firebaseUser: currentUser,
-        limit: PAGE_SIZE,
         cursor: nextCursor,
-        offset: games.length,
         query: activeSearch,
         view: activeView,
       })
+
+      if (requestId !== requestIdRef.current) {
+        return
+      }
 
       const nextGames = response.games ?? []
       setGames((currentGames) => [...currentGames, ...nextGames])
@@ -422,9 +423,15 @@ function AdminCommunityGamesPage() {
       setNextCursor(response.next_cursor ?? '')
       setHasMoreGames(Boolean(response.has_more))
     } catch (error) {
+      if (requestId !== requestIdRef.current) {
+        return
+      }
+
       setLoadMoreError(error.message || 'More community games could not be loaded.')
     } finally {
-      setIsLoadingMore(false)
+      if (requestId === requestIdRef.current) {
+        setIsLoadingMore(false)
+      }
     }
   }
 
@@ -464,9 +471,9 @@ function AdminCommunityGamesPage() {
                 <span className="admin-community-sr-only">Search</span>
                 <Search aria-hidden="true" />
                 <input
-                  aria-label="Search by title, venue, host, or city"
+                  aria-label="Search by title, venue, host name or email, city, or state"
                   maxLength={SEARCH_MAX_LENGTH}
-                  placeholder="Search title, venue, host, or city..."
+                  placeholder="Search title, venue, host, city, or state..."
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
                 />
@@ -479,7 +486,8 @@ function AdminCommunityGamesPage() {
             </div>
 
             <div className="admin-community-count-row">
-              <span>{loadState === 'ready' ? countLabel : 'Loading games'}</span>
+              {loadState === 'ready' && <span>{countLabel}</span>}
+              {loadState === 'loading' && <span>Loading games</span>}
             </div>
 
             {pageError && (
@@ -505,7 +513,7 @@ function AdminCommunityGamesPage() {
                       type="button"
                       onClick={loadMoreGames}
                     >
-                      {isLoadingMore ? 'Loading...' : 'Load more'}
+                      {isLoadingMore ? 'Loading...' : 'Load More'}
                     </button>
                   </div>
                 )}

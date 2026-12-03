@@ -60,37 +60,12 @@ VALID_GAME_LIST_VIEWS = {
     "expired",
     "removed",
 }
-VALID_PUBLISH_STATUS_FILTERS = {"draft", "published", "archived"}
-
-
-def validate_optional_filter(
-    value: str | None,
-    *,
-    allowed_values: set[str],
-    field_name: str,
-) -> str | None:
-    if value is None:
-        return None
-
-    normalized = value.strip().lower()
-    if not normalized:
-        return None
-
-    if normalized not in allowed_values:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"{field_name} is not supported.",
-        )
-    return normalized
 
 
 @router.get("", response_model=AdminCommunityGameListRead)
 def list_admin_community_games_route(
-    query: str | None = Query(default=None),
+    query: str | None = Query(default=None, max_length=120),
     view: str = Query(default="active"),
-    publish_status: str | None = Query(default=None),
-    offset: int = Query(default=0, ge=0),
-    limit: int = Query(default=50, ge=1, le=100),
     cursor: str | None = Query(default=None, max_length=2000),
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_active_admin),
@@ -107,20 +82,11 @@ def list_admin_community_games_route(
         viewer_user=current_admin,
         query=query,
         view=normalized_view,
-        publish_status=validate_optional_filter(
-            publish_status,
-            allowed_values=VALID_PUBLISH_STATUS_FILTERS,
-            field_name="publish_status",
-        ),
-        offset=offset,
-        limit=limit,
         cursor=cursor,
     )
     return AdminCommunityGameListRead(
         games=games,
         total_count=total_count,
-        offset=offset,
-        limit=limit,
         next_cursor=next_cursor,
         has_more=has_more,
     )

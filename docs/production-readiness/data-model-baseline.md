@@ -482,7 +482,7 @@ Core official and community game schedule, listing, and lifecycle record. Source
 - **Indexes:**
   - `ix_games_admin_community_city_trgm`: `games.city_snapshot` (`USING gin`; `WHERE game_type = 'community' AND deleted_at IS NULL`; `operator classes {'city_snapshot': 'gin_trgm_ops'}`)
   - `ix_games_admin_community_state_trgm`: `games.state_snapshot` (`USING gin`; `WHERE game_type = 'community' AND deleted_at IS NULL`; `operator classes {'state_snapshot': 'gin_trgm_ops'}`)
-  - `ix_games_admin_community_status_local_starts_created_id`: `games.game_status, games.public_visibility_status, games.join_enforcement_status, games.publish_status, games.starts_on_local, games.starts_at, games.created_at, games.id` (`WHERE game_type = 'community' AND deleted_at IS NULL`)
+  - `ix_games_admin_community_status_starts_created_id`: `games.game_status, games.starts_at, games.created_at, games.id` (`WHERE game_type = 'community' AND deleted_at IS NULL`)
   - `ix_games_admin_community_title_trgm`: `games.title` (`USING gin`; `WHERE game_type = 'community' AND deleted_at IS NULL`; `operator classes {'title': 'gin_trgm_ops'}`)
   - `ix_games_admin_community_venue_name_trgm`: `games.venue_name_snapshot` (`USING gin`; `WHERE game_type = 'community' AND deleted_at IS NULL`; `operator classes {'venue_name_snapshot': 'gin_trgm_ops'}`)
   - `ix_games_admin_official_city_trgm`: `games.city_snapshot` (`USING gin`; `WHERE game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL`; `operator classes {'city_snapshot': 'gin_trgm_ops'}`)
