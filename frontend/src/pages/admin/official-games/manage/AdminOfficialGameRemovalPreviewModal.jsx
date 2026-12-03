@@ -8,7 +8,7 @@ import {
   UsersIcon,
 } from '../../../../components/BrowseIcons.jsx'
 import { FormErrorMessage } from '../../../../components/FormErrorMessage.jsx'
-import { formatAdminGameMoney } from '../shared/adminOfficialGameForm.js'
+import { formatAdminMoney } from '../../shared/adminMoneyFormatters.js'
 import {
   getRemovalRefundCountLabel,
   RemovalRefundLabel,
@@ -199,27 +199,27 @@ function AdminOfficialGameRemovalPreviewModal({
               <div className="admin-removal-preview__money">
                 <PreviewFact
                   label="Booking total"
-                  value={formatAdminGameMoney(preview.booking_total_cents, currency)}
+                  value={formatAdminMoney(preview.booking_total_cents, currency)}
                 />
                 <PreviewFact
                   label="Cash collected"
-                  value={formatAdminGameMoney(preview.cash_collected_cents, currency)}
+                  value={formatAdminMoney(preview.cash_collected_cents, currency)}
                 />
                 <PreviewFact
                   label="Cash refundable"
-                  value={formatAdminGameMoney(preview.cash_refundable_cents, currency)}
+                  value={formatAdminMoney(preview.cash_refundable_cents, currency)}
                 />
                 <PreviewFact
                   label="Cash refunded"
-                  value={formatAdminGameMoney(preview.cash_refunded_cents, currency)}
+                  value={formatAdminMoney(preview.cash_refunded_cents, currency)}
                 />
                 <PreviewFact
                   label="Refund in progress"
-                  value={formatAdminGameMoney(preview.cash_refund_pending_cents, currency)}
+                  value={formatAdminMoney(preview.cash_refund_pending_cents, currency)}
                 />
                 <PreviewFact
                   label="Credit restorable"
-                  value={formatAdminGameMoney(preview.credit_restorable_cents, currency)}
+                  value={formatAdminMoney(preview.credit_restorable_cents, currency)}
                 />
               </div>
             </section>
@@ -240,7 +240,7 @@ function AdminOfficialGameRemovalPreviewModal({
                           </small>
                         )}
                     </span>
-                    <em>{formatAdminGameMoney(participant.price_cents, currency)}</em>
+                    <em>{formatAdminMoney(participant.price_cents, currency)}</em>
                   </div>
                 ))}
               </div>
@@ -349,7 +349,7 @@ function AdminOfficialGameRemovalPreviewModal({
               />
               <PreviewFact
                 label="Credit restored"
-                value={formatAdminGameMoney(
+                value={formatAdminMoney(
                   executionResult.credit_restored_cents,
                   currency,
                 )}
@@ -368,7 +368,7 @@ function AdminOfficialGameRemovalPreviewModal({
                       <strong>{formatState(refund.refund_status)}</strong>
                       <RemovalRefundLabel refundStatus={refund.refund_status} />
                     </span>
-                    <em>{formatAdminGameMoney(refund.amount_cents, refund.currency)}</em>
+                    <em>{formatAdminMoney(refund.amount_cents, refund.currency)}</em>
                   </div>
                 ))}
               </div>

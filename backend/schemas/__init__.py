@@ -454,7 +454,13 @@ from backend.schemas.venue_image_schema import (
     VenueImageUploadCreate,
     VenueImageUploadRead,
 )
-from backend.schemas.venue_schema import VenueCreate, VenueRead, VenueUpdate
+from backend.schemas.venue_schema import (
+    AdminVenueSearchRead,
+    AdminVenueSearchResultRead,
+    VenueCreate,
+    VenueRead,
+    VenueUpdate,
+)
 from backend.schemas.waitlist_entry_schema import (
     CurrentUserWaitlistEntryRead,
     WaitlistEntryCreate,
@@ -607,6 +613,8 @@ __all__ = [
     "AdminReviewSignalRead",
     "AdminTargetNoticeRead",
     "AdminUserRead",
+    "AdminVenueSearchRead",
+    "AdminVenueSearchResultRead",
     "AuthDeleteAccountRequest",
     "AuthEmailAvailabilityRead",
     "AuthSyncUserRequest",

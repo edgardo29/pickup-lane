@@ -12,7 +12,7 @@ import {
   formatEnvironment,
   formatGamePlayerGroup,
 } from '../../../browse-games/browseGameFormatters.js'
-import { formatAdminGameMoney } from '../shared/adminOfficialGameForm.js'
+import { formatAdminMoney } from '../../shared/adminMoneyFormatters.js'
 
 const fallbackTimeZone = 'America/Chicago'
 
@@ -180,7 +180,7 @@ function AdminOfficialGameCard({ game }) {
             <strong>{game.booked_spots}/{game.total_spots}</strong> spots
           </span>
         </span>
-        <span>{formatAdminGameMoney(game.price_per_player_cents, game.currency)}</span>
+        <span>{formatAdminMoney(game.price_per_player_cents, game.currency)}</span>
       </div>
     </Link>
   )

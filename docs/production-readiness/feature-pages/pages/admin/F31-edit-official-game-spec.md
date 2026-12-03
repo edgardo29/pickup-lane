@@ -42,8 +42,8 @@ including the 30-day local scheduling limit.
 ### 4.2. What Cannot Change
 
 The host, roster, game type, payment type, and policy cannot be changed here.
-Venue and address may be corrected on an active game; replacement mode remains
-available after cancellation. The game title follows the venue name and format.
+Venue and address may be corrected on an active game. The game title follows
+the venue name and format.
 
 ### 4.3. Capacity Floor
 

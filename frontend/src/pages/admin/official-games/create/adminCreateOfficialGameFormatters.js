@@ -31,8 +31,17 @@ export function formatAdminOfficialMoney(value) {
   }).format(cents / 100)
 }
 
+// The game's title holds 150 characters.
+const GAME_TITLE_MAX_LENGTH = 150
+
+// The title the backend gives the game: the venue name and the format, with a
+// name too long for the title shortened so the format still fits (Section 4.1).
 export function buildAdminOfficialGeneratedTitle(form) {
-  return `${form.venueName.trim() || 'Official'} ${form.formatLabel}`.trim()
+  const format = form.formatLabel ? ` ${form.formatLabel}` : ''
+  const venueName = (form.venueName.trim() || 'Official')
+    .slice(0, GAME_TITLE_MAX_LENGTH - format.length)
+    .trimEnd()
+  return `${venueName}${format}`
 }
 
 export function formatAdminOfficialVenue(form) {

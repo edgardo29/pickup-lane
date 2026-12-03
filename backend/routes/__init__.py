@@ -81,6 +81,7 @@ from backend.routes.venue_approval_request_routes import (
 )
 from backend.routes.venue_image_routes import admin_router as admin_venue_images_router
 from backend.routes.venue_image_routes import public_router as venue_images_router
+from backend.routes.venue_routes import admin_router as admin_venues_router
 from backend.routes.venue_routes import router as venues_router
 from backend.routes.waitlist_entry_routes import router as waitlist_entries_router
 
@@ -100,6 +101,7 @@ __all__ = [
     "admin_router",
     "admin_users_router",
     "admin_venue_images_router",
+    "admin_venues_router",
     "auth_router",
     "booking_policy_acceptances_router",
     "booking_status_history_router",

@@ -1,33 +1,38 @@
-// Date input helpers for the official-game forms, which use the device's
-// calendar. Create Game reads its dates in the game's time zone instead.
+// Date input helpers for the official-game forms. Dates follow the game's own
+// time zone, never the device's (Create Official Game, Section 4.2): today,
+// the default date, and the latest start 30 days ahead use that calendar.
 
-export function clampDate(value) {
+import {
+  addDaysToDateValue,
+  getGameTodayDate,
+} from '../../../../features/game-schedule/gameDateTime.js'
+
+export const OFFICIAL_GAME_TIME_ZONE = 'America/Chicago'
+
+// The backend enforces the same limit in the game's own time zone.
+export const OFFICIAL_SCHEDULE_DAYS_AHEAD = 30
+
+const DEFAULT_DAYS_AHEAD = 10
+
+export function getTodayDate(timeZone = OFFICIAL_GAME_TIME_ZONE) {
+  return getGameTodayDate(timeZone)
+}
+
+export function getDefaultDate(timeZone = OFFICIAL_GAME_TIME_ZONE) {
+  return addDaysToDateValue(getTodayDate(timeZone), DEFAULT_DAYS_AHEAD)
+}
+
+export function getLatestScheduleDate(timeZone = OFFICIAL_GAME_TIME_ZONE) {
+  return addDaysToDateValue(getTodayDate(timeZone), OFFICIAL_SCHEDULE_DAYS_AHEAD)
+}
+
+// An empty or past date becomes today in the game's calendar. A date beyond
+// the limit is kept, so the game step can report it.
+export function clampDate(value, timeZone = OFFICIAL_GAME_TIME_ZONE) {
+  const today = getTodayDate(timeZone)
   if (!value) {
-    return getTodayDate()
+    return today
   }
 
-  return value < getTodayDate() ? getTodayDate() : value
-}
-
-export function getDefaultDate() {
-  const date = new Date()
-  date.setDate(date.getDate() + 10)
-  return toDateInputValue(date)
-}
-
-export function getTodayDate() {
-  return toDateInputValue(new Date())
-}
-
-export function toDateInputValue(date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-export function toTimeInputValue(date) {
-  const hours = String(date.getHours()).padStart(2, '0')
-  const minutes = String(date.getMinutes()).padStart(2, '0')
-  return `${hours}:${minutes}`
+  return value < today ? today : value
 }

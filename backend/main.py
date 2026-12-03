@@ -77,6 +77,7 @@ from backend.routes import (
     admin_router,
     admin_users_router,
     admin_venue_images_router,
+    admin_venues_router,
     auth_router,
     booking_policy_acceptances_router,
     booking_status_history_router,
@@ -520,6 +521,7 @@ def _include_routers(app: FastAPI) -> None:
     app.include_router(admin_notifications_router)
     app.include_router(admin_official_games_router)
     app.include_router(admin_venue_images_router)
+    app.include_router(admin_venues_router)
     app.include_router(game_images_router)
     app.include_router(chat_messages_router)
     app.include_router(checkout_router)

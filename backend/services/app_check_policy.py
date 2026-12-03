@@ -110,6 +110,7 @@ SUPPORTED_BROWSER_API_ROUTE_TAGS = frozenset(
         "admin_review_cases",
         "admin_users",
         "admin_venue_images",
+        "admin_venues",
         "auth",
         "booking_policy_acceptances",
         "booking_status_history",

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { DollarIcon } from '../../../../components/BrowseIcons.jsx'
-import { formatAdminGameMoney } from '../shared/adminOfficialGameForm.js'
+import { formatAdminMoney } from '../../shared/adminMoneyFormatters.js'
 import AdminOfficialGameEmptyState from './AdminOfficialGameEmptyState.jsx'
 import {
   formatAdminDateTime,
@@ -75,13 +75,13 @@ function AdminOfficialGameMoneyTab({
             <div>
               <span>Payments</span>
               <strong>
-                {payments.length} / {formatAdminGameMoney(paymentTotalCents, game.currency)}
+                {payments.length} / {formatAdminMoney(paymentTotalCents, game.currency)}
               </strong>
             </div>
             <div>
               <span>Refunds</span>
               <strong>
-                {refunds.length} / {formatAdminGameMoney(refundTotalCents, game.currency)}
+                {refunds.length} / {formatAdminMoney(refundTotalCents, game.currency)}
               </strong>
             </div>
             <div>
@@ -91,7 +91,7 @@ function AdminOfficialGameMoneyTab({
             <div>
               <span>Credit ledger</span>
               <strong>
-                {creditUsages.length} / {formatAdminGameMoney(creditUsageTotalCents, game.currency)}
+                {creditUsages.length} / {formatAdminMoney(creditUsageTotalCents, game.currency)}
               </strong>
             </div>
           </div>
@@ -129,7 +129,7 @@ function AdminOfficialGameMoneyTab({
                       <span>{String(payment.id).slice(0, 8)}</span>
                     </div>
                     <div data-label="Amount" role="cell">
-                      <strong>{formatAdminGameMoney(payment.amount_cents, payment.currency)}</strong>
+                      <strong>{formatAdminMoney(payment.amount_cents, payment.currency)}</strong>
                       <span>{payment.provider}</span>
                     </div>
                     <div data-label="Status" role="cell">
@@ -178,7 +178,7 @@ function AdminOfficialGameMoneyTab({
                       </span>
                     </div>
                     <div data-label="Amount" role="cell">
-                      <strong>{formatAdminGameMoney(refund.amount_cents, refund.currency)}</strong>
+                      <strong>{formatAdminMoney(refund.amount_cents, refund.currency)}</strong>
                       <span>
                         {refund.provider_refund_id
                           ? 'Stripe refund linked'
@@ -224,9 +224,9 @@ function AdminOfficialGameMoneyTab({
                         <span>{String(credit.id).slice(0, 8)}</span>
                       </div>
                       <div data-label="Amount" role="cell">
-                        <strong>{formatAdminGameMoney(credit.amount_cents, credit.currency)}</strong>
+                        <strong>{formatAdminMoney(credit.amount_cents, credit.currency)}</strong>
                         <span>
-                          {formatAdminGameMoney(credit.available_cents, credit.currency)} available
+                          {formatAdminMoney(credit.available_cents, credit.currency)} available
                         </span>
                       </div>
                       <div data-label="Status" role="cell">
@@ -267,7 +267,7 @@ function AdminOfficialGameMoneyTab({
                           <span>{String(usage.id).slice(0, 8)}</span>
                         </div>
                         <div data-label="Amount" role="cell">
-                          <strong>{formatAdminGameMoney(usage.amount_cents, usage.currency)}</strong>
+                          <strong>{formatAdminMoney(usage.amount_cents, usage.currency)}</strong>
                           <span>{usage.reason_code || 'No reason code'}</span>
                         </div>
                         <div data-label="Status" role="cell">

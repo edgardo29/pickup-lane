@@ -4,6 +4,14 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.schemas.community_game_publish_schema import (
+    VenueCity,
+    VenueName,
+    VenueNeighborhood,
+    VenuePostalCode,
+    VenueState,
+    VenueStreet,
+)
 from backend.schemas.game_credit_schema import GameCreditRead, GameCreditUsageRead
 from backend.schemas.game_participant_schema import GameParticipantRead
 from backend.schemas.game_schema import GameRead
@@ -21,24 +29,25 @@ AdminOfficialRemovalOutcome = Literal[
 MAX_PRICE_PER_PLAYER_CENTS = 99_900
 MAX_TOTAL_SPOTS = 99
 MIN_TOTAL_SPOTS = 6
+# Create and Edit Official Game allow a parking note of up to 160 characters.
+MAX_PARKING_NOTES_LENGTH = 160
 
 
 class AdminOfficialGameVenuePayload(BaseModel):
     model_config = REQUEST_MODEL_CONFIG
 
-    name: str
-    address_line_1: str
-    city: str
-    state: str
-    postal_code: str
+    name: VenueName
+    address_line_1: VenueStreet
+    city: VenueCity
+    state: VenueState
+    postal_code: VenuePostalCode
     country_code: str = "US"
-    neighborhood: str | None = None
+    neighborhood: VenueNeighborhood | None = None
 
 
 class AdminOfficialGameCreate(BaseModel):
     model_config = REQUEST_MODEL_CONFIG
 
-    title: str | None = None
     venue_id: UUID | None = None
     venue: AdminOfficialGameVenuePayload | None = None
     starts_at: datetime
@@ -55,9 +64,8 @@ class AdminOfficialGameCreate(BaseModel):
     waitlist_enabled: bool = True
     is_chat_enabled: bool = True
     game_notes: str | None = None
-    parking_notes: str | None = None
+    parking_notes: str | None = Field(default=None, max_length=MAX_PARKING_NOTES_LENGTH)
     reason: str | None = Field(default=None, max_length=1000)
-    replacement_for_game_id: UUID | None = None
 
 
 class AdminOfficialGameUpdate(BaseModel):
@@ -84,7 +92,7 @@ class AdminOfficialGameUpdate(BaseModel):
     waitlist_enabled: bool | None = None
     is_chat_enabled: bool | None = None
     game_notes: str | None = None
-    parking_notes: str | None = None
+    parking_notes: str | None = Field(default=None, max_length=MAX_PARKING_NOTES_LENGTH)
     reason: str | None = Field(default=None, max_length=1000)
 
 

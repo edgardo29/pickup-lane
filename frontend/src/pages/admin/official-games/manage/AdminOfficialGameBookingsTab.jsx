@@ -1,5 +1,5 @@
 import { ClipboardListIcon, UserIcon } from '../../../../components/BrowseIcons.jsx'
-import { formatAdminGameMoney } from '../shared/adminOfficialGameForm.js'
+import { formatAdminMoney } from '../../shared/adminMoneyFormatters.js'
 import AdminOfficialGameEmptyState from './AdminOfficialGameEmptyState.jsx'
 import {
   formatAdminDateTime,
@@ -114,7 +114,7 @@ function AdminOfficialGameBookingsTab({
             </div>
             <div>
               <span>Booking total</span>
-              <strong>{formatAdminGameMoney(totalBookedCents)}</strong>
+              <strong>{formatAdminMoney(totalBookedCents)}</strong>
             </div>
           </div>
 
@@ -143,7 +143,7 @@ function AdminOfficialGameBookingsTab({
                       </div>
                       <div className="admin-booking-card__total">
                         <small>Total</small>
-                        <strong>{formatAdminGameMoney(booking.total_cents, booking.currency)}</strong>
+                        <strong>{formatAdminMoney(booking.total_cents, booking.currency)}</strong>
                       </div>
                     </header>
 
@@ -159,7 +159,7 @@ function AdminOfficialGameBookingsTab({
                       />
                       <BookingFact
                         label="Party"
-                        meta={`${formatAdminGameMoney(
+                        meta={`${formatAdminMoney(
                           booking.price_per_player_snapshot_cents,
                           booking.currency,
                         )} each`}

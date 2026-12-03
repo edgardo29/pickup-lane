@@ -5,7 +5,7 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -34,7 +34,8 @@ def build_venue_conflict_detail(exc: IntegrityError) -> str:
 # One facility lookup and creation routine for every path that creates a venue
 # from a typed location: community publishing, host editing, official game
 # creation, and direct venue creation (database architecture, Section 3.6).
-# A venue is a facility, matched on its normalized name and full address; the
+# A venue is a facility, matched on its normalized name and full address,
+# where standard street abbreviations do not change the address; the
 # neighborhood is descriptive and does not identify it.
 
 FACILITY_NEEDS_STAFF_REVIEW_DETAIL = (
@@ -43,16 +44,129 @@ FACILITY_NEEDS_STAFF_REVIEW_DETAIL = (
 )
 
 
+APOSTROPHES = {"'", "‘", "’", "`"}
+
+
 def normalize_facility_value(value: str | None) -> str:
-    """Case, spacing, and periods or commas do not change a facility's identity."""
-    without_punctuation = (value or "").replace(".", " ").replace(",", " ")
-    return " ".join(without_punctuation.lower().split())
+    """Case, spacing, and punctuation do not change a facility's identity.
+
+    An apostrophe is dropped ("Lou's" is "Lous"), other punctuation separates
+    words ("Sports-Plex" is "Sports Plex"), and "#" is kept, joined to the
+    number after it, because it marks a unit number (database architecture,
+    Section 3.6).
+    """
+    characters = []
+    for character in (value or "").lower():
+        if character in APOSTROPHES:
+            continue
+        keep = character.isalnum() or character.isspace() or character == "#"
+        characters.append(character if keep else " ")
+
+    words: list[str] = []
+    for word in "".join(characters).split():
+        if words and words[-1] == "#":
+            words[-1] += word
+        else:
+            words.append(word)
+    return " ".join(words)
+
+
+# Standard US abbreviations (USPS) for a street type and a direction. They are
+# compared only in their usual places in a street address, so a street name
+# that happens to use one of these words keeps it: "St" at the start of "St
+# Louis Ave" is not read as "Street" (database architecture, Section 3.6).
+STREET_TYPE_ABBREVIATIONS = {
+    "alley": "aly",
+    "avenue": "ave",
+    "av": "ave",
+    "boulevard": "blvd",
+    "circle": "cir",
+    "court": "ct",
+    "drive": "dr",
+    "expressway": "expy",
+    "highway": "hwy",
+    "lane": "ln",
+    "parkway": "pkwy",
+    "place": "pl",
+    "plaza": "plz",
+    "road": "rd",
+    "square": "sq",
+    "street": "st",
+    "terrace": "ter",
+    "trail": "trl",
+}
+DIRECTION_ABBREVIATIONS = {
+    "north": "n",
+    "south": "s",
+    "east": "e",
+    "west": "w",
+    "northeast": "ne",
+    "northwest": "nw",
+    "southeast": "se",
+    "southwest": "sw",
+}
+DIRECTIONS = set(DIRECTION_ABBREVIATIONS.values())
+UNIT_DESIGNATORS = {
+    "apartment",
+    "apt",
+    "building",
+    "bldg",
+    "floor",
+    "fl",
+    "room",
+    "rm",
+    "ste",
+    "suite",
+    "unit",
+}
+
+
+def normalize_street_address(value: str | None) -> str:
+    """A street address compared as a facility identity.
+
+    Any suite or unit part at the end is set aside first. Then a street type is
+    abbreviated as the street's last word or when only a direction follows it,
+    and a direction just after the house number or as the street's last word.
+    """
+    words = normalize_facility_value(value).split()
+    unit_start = next(
+        (
+            index
+            for index, word in enumerate(words)
+            if index > 0 and (word in UNIT_DESIGNATORS or word.startswith("#"))
+        ),
+        len(words),
+    )
+    street, unit = words[:unit_start], words[unit_start:]
+
+    def direction(word: str) -> str:
+        return DIRECTION_ABBREVIATIONS.get(word, word)
+
+    if len(street) > 1 and street[0][:1].isdigit():
+        street[1] = direction(street[1])
+    if len(street) > 1:
+        street[-1] = direction(street[-1])
+    type_index = (
+        len(street) - 2
+        if len(street) > 2 and street[-1] in DIRECTIONS
+        else len(street) - 1
+    )
+    if type_index > 0:
+        street[type_index] = STREET_TYPE_ABBREVIATIONS.get(
+            street[type_index], street[type_index]
+        )
+    return " ".join(street + unit)
+
+
+def normalize_area_value(value: str | None) -> str:
+    """A country, state, or postal code compared as the database's lower(trim())."""
+    return (value or "").strip().lower()
 
 
 def facility_location_lock_key(country_code: str, state: str, postal_code: str) -> int:
     key_material = (
-        f"pickup-lane:venue:{normalize_facility_value(country_code)}:"
-        f"{normalize_facility_value(state)}:{normalize_facility_value(postal_code)}"
+        f"pickup-lane:venue:{normalize_area_value(country_code)}:"
+        f"{normalize_area_value(state)}:{normalize_area_value(postal_code)}"
     )
     digest = hashlib.blake2b(
         key_material.encode("utf-8"), digest_size=8, person=b"pl-venue"
@@ -89,16 +203,16 @@ def find_or_create_facility_venue(
     )
     identity = (
         normalize_facility_value(name),
-        normalize_facility_value(address_line_1),
+        normalize_street_address(address_line_1),
         normalize_facility_value(city),
     )
     same_area_venues = db.scalars(
         select(Venue).where(
-            func.upper(func.trim(Venue.country_code))
-            == normalize_facility_value(country_code).upper(),
-            func.lower(func.trim(Venue.state)) == normalize_facility_value(state),
+            func.lower(func.trim(Venue.country_code))
+            == normalize_area_value(country_code),
+            func.lower(func.trim(Venue.state)) == normalize_area_value(state),
             func.lower(func.trim(Venue.postal_code))
-            == normalize_facility_value(postal_code),
+            == normalize_area_value(postal_code),
         )
     ).all()
     matches = [
@@ -106,7 +220,7 @@ def find_or_create_facility_venue(
         for venue in same_area_venues
         if (
             normalize_facility_value(venue.name),
-            normalize_facility_value(venue.address_line_1),
+            normalize_street_address(venue.address_line_1),
             normalize_facility_value(venue.city),
         )
         == identity
@@ -136,6 +250,51 @@ def find_or_create_facility_venue(
     db.add(new_venue)
     db.flush()
     return new_venue
+
+
+# Staff search saved venues before entering a new one (Create Official Game,
+# Section 3.2). A result matches part of the name or address, or comes close
+# enough to it to tolerate a small typo, using the database's trigram
+# similarity. Inactive and deleted venues are never offered.
+VENUE_SEARCH_MIN_LENGTH = 3
+VENUE_SEARCH_RESULT_LIMIT = 8
+# PostgreSQL's default word similarity threshold: a dropped or extra letter
+# still matches, while another venue that only shares a word such as "Park"
+# does not.
+VENUE_SEARCH_TYPO_SIMILARITY = 0.6
+
+
+def escape_like_search(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def search_saved_venues(db: Session, search: str) -> list[Venue]:
+    """Active, undeleted venues matching the search, closest matches first."""
+    normalized_search = " ".join(search.split())
+    if len(normalized_search) < VENUE_SEARCH_MIN_LENGTH:
+        return []
+
+    venue_text = func.concat_ws(
+        " ", Venue.name, Venue.address_line_1, Venue.city, Venue.state
+    )
+    pattern = f"%{escape_like_search(normalized_search)}%"
+    closeness = func.word_similarity(normalized_search, venue_text)
+    return list(
+        db.scalars(
+            select(Venue)
+            .where(
+                Venue.deleted_at.is_(None),
+                Venue.is_active.is_(True),
+                or_(
+                    Venue.name.ilike(pattern, escape="\\"),
+                    Venue.address_line_1.ilike(pattern, escape="\\"),
+                    closeness >= VENUE_SEARCH_TYPO_SIMILARITY,
+                ),
+            )
+            .order_by(closeness.desc(), Venue.name.asc(), Venue.id.asc())
+            .limit(VENUE_SEARCH_RESULT_LIMIT)
+        ).all()
+    )
 
 
 def get_active_user_or_404(db: Session, user_id: uuid.UUID, detail: str) -> User:

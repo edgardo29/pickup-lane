@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Image as ImageIcon } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeftIcon,
   ChatIcon,
@@ -48,9 +48,7 @@ import {
   removeAdminOfficialGameHost,
   searchAdminOfficialGameUsers,
 } from '../shared/adminOfficialGamesApi.js'
-import {
-  formatAdminGameMoney,
-} from '../shared/adminOfficialGameForm.js'
+import { formatAdminMoney } from '../../shared/adminMoneyFormatters.js'
 
 const manageTabs = [
   { id: 'overview', label: 'Overview' },
@@ -101,7 +99,6 @@ function AdminOfficialGameCancelModal({
   onCancelReasonChange,
   onClose,
   onConfirm,
-  onCreateReplacement,
   preview,
   result,
 }) {
@@ -151,7 +148,7 @@ function AdminOfficialGameCancelModal({
             <div>
               <span>Cash</span>
               <strong>
-                {formatAdminGameMoney(
+                {formatAdminMoney(
                   result
                     ? result.booking_results.reduce((total, row) => total + row.cash_refunded_cents, 0)
                     : preview.cash_refundable_cents,
@@ -162,7 +159,7 @@ function AdminOfficialGameCancelModal({
             <div>
               <span>Credit restore</span>
               <strong>
-                {formatAdminGameMoney(
+                {formatAdminMoney(
                   result?.credit_restored_cents ?? preview.credit_restorable_cents,
                   game.currency,
                 )}
@@ -171,7 +168,7 @@ function AdminOfficialGameCancelModal({
             <div>
               <span>Credit release</span>
               <strong>
-                {formatAdminGameMoney(
+                {formatAdminMoney(
                   result?.credit_released_cents ?? preview.credit_releasable_cents,
                   game.currency,
                 )}
@@ -191,7 +188,7 @@ function AdminOfficialGameCancelModal({
                 <div>
                   <span>Cash</span>
                   <strong>
-                    {formatAdminGameMoney(
+                    {formatAdminMoney(
                       row.cash_refunded_cents ?? row.cash_refundable_cents ?? 0,
                       game.currency,
                     )}
@@ -200,7 +197,7 @@ function AdminOfficialGameCancelModal({
                 <div>
                   <span>Credit</span>
                   <strong>
-                    {formatAdminGameMoney(
+                    {formatAdminMoney(
                       getCancellationCreditCents(row),
                       game.currency,
                     )}
@@ -244,15 +241,6 @@ function AdminOfficialGameCancelModal({
           >
             {result ? 'Close' : 'Keep game'}
           </button>
-          {result && (
-            <button
-              className="admin-official-button admin-official-button--primary"
-              type="button"
-              onClick={onCreateReplacement}
-            >
-              Create replacement
-            </button>
-          )}
           {!result && (
             <button
               className="admin-official-button admin-official-button--danger-solid"
@@ -445,7 +433,7 @@ function AdminOfficialGameOverviewTab({
           />
           <OfficialOverviewField
             label="Payment"
-            value={`${formatAdminGameMoney(game.price_per_player_cents, game.currency)} per player · In-app checkout`}
+            value={`${formatAdminMoney(game.price_per_player_cents, game.currency)} per player · In-app checkout`}
           />
           {game.cancel_reason && (
             <OfficialOverviewField
@@ -466,7 +454,6 @@ function AdminOfficialGamePageContent({ gameId }) {
     hasAdminAccess,
     isLoading: isAdminAccessLoading,
   } = useAdminAccess()
-  const navigate = useNavigate()
   const currentAdminDataContextKey = currentUser ? `${currentUser.uid}:${gameId}` : ''
   const [game, setGame] = useState(null)
   const [workspaceContextKey, setWorkspaceContextKey] = useState('')
@@ -991,10 +978,6 @@ function AdminOfficialGamePageContent({ gameId }) {
     }
   }
 
-  function handleCreateReplacementGame() {
-    navigate(`/admin/official-games/new?replace_game_id=${encodeURIComponent(gameId)}`)
-  }
-
   const cancelDisabledReason = getCancelDisabledReason(game)
   const isMutating = mutationState === 'saving'
   const canExecuteRemoval = Boolean(removalPreview?.automatic_outcome_available)
@@ -1214,7 +1197,6 @@ function AdminOfficialGamePageContent({ gameId }) {
           onCancelReasonChange={setCancelReason}
           onClose={handleCloseCancelModal}
           onConfirm={handleCancelGame}
-          onCreateReplacement={handleCreateReplacementGame}
           preview={cancelPreview}
           result={cancelResult}
         />

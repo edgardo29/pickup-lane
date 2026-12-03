@@ -12,6 +12,7 @@ import {
   adminOfficialSkillLevelOptions,
   adminOfficialTimeOptions,
   clampDate,
+  getLatestScheduleDate,
   getTodayDate,
 } from './adminCreateOfficialGameData.js'
 import { getMinimumAdminOfficialSpots } from './adminCreateOfficialGameValidation.js'
@@ -54,10 +55,12 @@ function AdminCreateOfficialGameScheduleStep({
       <div className="admin-create-grid admin-create-grid--basics">
         <AdminCreateField label="Date">
           <input
-            min={getTodayDate()}
+            aria-label="Date"
+            max={getLatestScheduleDate(form.timezone)}
+            min={getTodayDate(form.timezone)}
             type="date"
             value={form.date}
-            onChange={(event) => updateField('date', clampDate(event.target.value))}
+            onChange={(event) => updateField('date', clampDate(event.target.value, form.timezone))}
           />
         </AdminCreateField>
         <AdminCreateField label="Start time">

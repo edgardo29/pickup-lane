@@ -209,6 +209,29 @@ def require_community_start_within_schedule_window(
         )
 
 
+# An official game may start no more than this many days ahead, counted in the
+# game's own local calendar, when it is created or its start is edited (Create
+# Official Game, Section 4.2; Edit Official Game, Section 4.1).
+OFFICIAL_SCHEDULE_DAYS_AHEAD = 30
+
+
+def require_official_start_within_schedule_window(
+    starts_at: datetime, timezone_name: str, now: datetime
+) -> None:
+    local_today = ensure_timezone(now).astimezone(get_valid_timezone(timezone_name))
+    latest_start_date = local_today.date() + timedelta(
+        days=OFFICIAL_SCHEDULE_DAYS_AHEAD
+    )
+    if get_game_local_date(starts_at, timezone_name) > latest_start_date:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Official games can start no more than "
+                f"{OFFICIAL_SCHEDULE_DAYS_AHEAD} days ahead."
+            ),
+        )
+
+
 def get_join_window_closes_at(db_game: Game) -> datetime:
     return ensure_timezone(db_game.starts_at) + timedelta(minutes=JOIN_WINDOW_MINUTES)
 

@@ -1,4 +1,5 @@
 import { buildGameIsoDateTime } from '../../../../features/game-schedule/gameDateTime.js'
+import { VENUE_MODE_SELECTED } from './adminCreateOfficialGameData.js'
 
 function cleanText(value) {
   return String(value ?? '').trim()
@@ -9,17 +10,25 @@ function moneyToCents(value) {
   return Math.round((Number(normalized) || 0) * 100)
 }
 
-function buildGeneratedTitle(form) {
-  return `${cleanText(form.venueName) || 'Official'} ${form.formatLabel}`.trim()
-}
-
-export function buildAdminCreateOfficialGamePayload(
-  form,
-  { replacementForGameId = '' } = {},
-) {
+// The backend builds the title from the venue's name and the format, so the
+// page sends neither a title nor any host, roster, payment, or policy setting.
+export function buildAdminCreateOfficialGamePayload(form) {
   const timeZone = cleanText(form.timezone) || 'America/Chicago'
-  const payload = {
-    title: buildGeneratedTitle(form),
+  const location = form.venueMode === VENUE_MODE_SELECTED
+    ? { venue_id: form.selectedVenueId }
+    : {
+        venue: {
+          name: cleanText(form.venueName),
+          address_line_1: cleanText(form.addressLine1),
+          city: cleanText(form.city),
+          state: cleanText(form.state),
+          postal_code: cleanText(form.postalCode),
+          country_code: cleanText(form.countryCode) || 'US',
+          neighborhood: cleanText(form.neighborhood) || null,
+        },
+      }
+
+  return {
     starts_at: buildGameIsoDateTime(form.date, form.startTime, timeZone),
     ends_at: buildGameIsoDateTime(form.date, form.endTime, timeZone),
     timezone: timeZone,
@@ -35,32 +44,6 @@ export function buildAdminCreateOfficialGamePayload(
     is_chat_enabled: Boolean(form.isChatEnabled),
     game_notes: null,
     parking_notes: cleanText(form.parkingNotes) || null,
-    venue: {
-      name: cleanText(form.venueName),
-      address_line_1: cleanText(form.addressLine1),
-      city: cleanText(form.city),
-      state: cleanText(form.state),
-      postal_code: cleanText(form.postalCode),
-      country_code: cleanText(form.countryCode) || 'US',
-      neighborhood: cleanText(form.neighborhood) || null,
-    },
+    ...location,
   }
-
-  const reason = cleanText(form.reason)
-  if (reason) {
-    payload.reason = reason
-  }
-
-  const normalizedReplacementForGameId = cleanText(replacementForGameId)
-  if (normalizedReplacementForGameId) {
-    payload.replacement_for_game_id = normalizedReplacementForGameId
-  }
-
-  Object.keys(payload).forEach((key) => {
-    if (payload[key] === undefined) {
-      delete payload[key]
-    }
-  })
-
-  return payload
 }

@@ -21,7 +21,7 @@ export function AdminCreateField({ icon, label, children }) {
   )
 }
 
-export function AdminCreateCurrencyInput({ value, onChange }) {
+export function AdminCreateCurrencyInput({ label = 'Price per player', value, onChange }) {
   function sanitizeMoney(nextValue) {
     const digitsOnly = nextValue.replace(/[^\d]/g, '')
     onChange(digitsOnly ? Math.min(Number(digitsOnly), 999) : 0)
@@ -30,6 +30,7 @@ export function AdminCreateCurrencyInput({ value, onChange }) {
   return (
     <div className="admin-create-money-input">
       <input
+        aria-label={label}
         inputMode="numeric"
         pattern="[0-9]*"
         value={value}

@@ -4,7 +4,12 @@ import {
   adminOfficialFormatOptions,
   adminOfficialPlayerGroupOptions,
   adminOfficialSkillLevelOptions,
+  getLatestScheduleDate,
   getTodayDate,
+  MAX_VENUE_PHOTOS,
+  OFFICIAL_SCHEDULE_DAYS_AHEAD,
+  VENUE_MODE_NEW,
+  VENUE_MODE_SEARCH,
 } from './adminCreateOfficialGameData.js'
 import { buildGameIsoDateTime } from '../../../../features/game-schedule/gameDateTime.js'
 
@@ -58,8 +63,12 @@ export function validateAdminOfficialCreateStep(step, form) {
       return missingMessage
     }
 
-    if (form.date < getTodayDate()) {
+    if (form.date < getTodayDate(form.timezone)) {
       return 'Choose today or a future date.'
+    }
+
+    if (form.date > getLatestScheduleDate(form.timezone)) {
+      return `Choose a date no more than ${OFFICIAL_SCHEDULE_DAYS_AHEAD} days ahead.`
     }
 
     if (form.endTime <= form.startTime) {
@@ -93,13 +102,27 @@ export function validateAdminOfficialCreateStep(step, form) {
   }
 
   if (step === 2) {
+    if (form.venueMode === VENUE_MODE_SEARCH) {
+      return 'Choose a saved venue or create a new venue.'
+    }
+
+    const parkingLengthError = validateFieldLengths([
+      ['Parking note', form.parkingNotes, adminOfficialCreateFieldLimits.parkingNotes],
+    ])
+    if (parkingLengthError) {
+      return parkingLengthError
+    }
+
+    if (form.venueMode !== VENUE_MODE_NEW) {
+      return ''
+    }
+
     const locationLengthError = validateFieldLengths([
       ['Venue name', form.venueName, adminOfficialCreateFieldLimits.venueName],
       ['Street address', form.addressLine1, adminOfficialCreateFieldLimits.addressLine1],
       ['City', form.city, adminOfficialCreateFieldLimits.city],
       ['ZIP code', form.postalCode, adminOfficialCreateFieldLimits.postalCode],
       ['Neighborhood', form.neighborhood, adminOfficialCreateFieldLimits.neighborhood],
-      ['Parking note', form.parkingNotes, adminOfficialCreateFieldLimits.parkingNotes],
     ])
     if (locationLengthError) {
       return locationLengthError
@@ -161,6 +184,33 @@ function validateFieldLengths(fields) {
   }
 
   return ''
+}
+
+// Added photos must fit the free places of a selected saved venue, which are
+// known once its photos have loaded.
+export function validateVenuePhotoPlaces({ photoCount, savedPhotos }) {
+  if (photoCount === 0) {
+    return ''
+  }
+
+  if (savedPhotos.status === 'loading') {
+    return 'Wait for the venue photos to load.'
+  }
+
+  if (savedPhotos.status === 'error') {
+    return 'The venue photos could not be loaded. Remove the added photos or choose another venue.'
+  }
+
+  const freePlaces = MAX_VENUE_PHOTOS - savedPhotos.images.length
+  if (photoCount <= freePlaces) {
+    return ''
+  }
+
+  if (freePlaces <= 0) {
+    return 'This venue already has 3 photos. Remove the added photos.'
+  }
+
+  return `This venue has room for ${freePlaces} more ${freePlaces === 1 ? 'photo' : 'photos'}. Remove ${photoCount - freePlaces}.`
 }
 
 export function validateAdminOfficialCreateForm(form) {
