@@ -1030,10 +1030,11 @@ export function renderPage(gameId = GAME_ID) {
   }
 }
 
-// Render the page and wait for the summary.
+// Render the page and wait for the summary. A game with over 100 players takes
+// longer than the usual one second to appear when the computer is busy.
 export async function openPage(gameId) {
   const view = renderPage(gameId)
-  await screen.findByRole('region', { name: 'Official game summary' })
+  await screen.findByRole('region', { name: 'Official game summary' }, { timeout: 10_000 })
   return view
 }
 

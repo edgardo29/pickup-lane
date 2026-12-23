@@ -288,7 +288,7 @@ Unless a row says otherwise, "the game" is an active, published official game st
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">F30 - Scenario 35</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">A $15 game's money records come from Player 1 paying $15 by card, and Player 2 paying $10 by card plus $5 of a game credit staff gave them, then leaving on time for a refund. Staff open Money. Each list shows the newest record first. Payments lists Player 2 ($10) and then Player 1 ($15). Refunds shows Player 2's $10 player-cancellation refund as succeeded. Credit grants shows Player 2's $5 admin credit with $5 available again. Credit usage shows Player 2's $5 restore as restored and then the $5 redeem as redeemed.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">R29</td>
-      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:368</td>
+      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:369</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">When the page builds Money, leave out the credit usage.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;"><code>AdminOfficialGameMoneyTab.jsx</code></td>
     </tr>
@@ -297,7 +297,7 @@ Unless a row says otherwise, "the game" is an active, published official game st
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">F30 - Scenario 36</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Money has one payment. Staff select the payment's booking link. The page goes to Payment Detail for that payment.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">R29</td>
-      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:397</td>
+      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:398</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Point the payment link at the money list instead of that payment's Payment Detail.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;"><code>AdminOfficialGameMoneyTab.jsx</code></td>
     </tr>
@@ -342,7 +342,7 @@ Unless a row says otherwise, "the game" is an active, published official game st
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">F30 - Scenario 36</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Money has one refund. Staff select the refund's link. The page goes to Refund Detail for that refund.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">R29</td>
-      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:412</td>
+      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:413</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Point the refund link at the payment page instead of that refund's Refund Detail.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">AdminOfficialGameMoneyTab.jsx</td>
     </tr>
@@ -351,7 +351,7 @@ Unless a row says otherwise, "the game" is an active, published official game st
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">F30 - Scenario 36</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Money has one credit grant. Staff select the credit grant's link. The page goes to Credit Detail for that credit.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">R29</td>
-      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:430</td>
+      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:431</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Point the credit grant link at the money list instead of that credit's Credit Detail.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">AdminOfficialGameMoneyTab.jsx</td>
     </tr>
@@ -360,7 +360,7 @@ Unless a row says otherwise, "the game" is an active, published official game st
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">F30 - Scenario 36</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Money has one credit grant and one credit use of that credit. Staff select the credit use's link. The page goes to Credit Detail for the credit that was used.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">R29</td>
-      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:460</td>
+      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:461</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Point the credit use link at a different credit's Credit Detail.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">AdminOfficialGameMoneyTab.jsx</td>
     </tr>
@@ -550,7 +550,7 @@ Unless a row says otherwise, "the game" is an active, published official game st
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">F30 - Scenario 48</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Staff open the page and then the Roster and Chat tabs: no bookings, waitlist, or money request is sent. Staff open Bookings: one bookings request is sent. Staff then open Waitlist and Money: one waitlist request and one money request are sent. Each tab sends exactly one request, only when it opens.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">R40</td>
-      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:491</td>
+      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:492</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">When the page opens, request bookings, waitlist, and money right away.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;"><code>useAdminOfficialGameLedgers.js</code></td>
     </tr>
@@ -559,7 +559,7 @@ Unless a row says otherwise, "the game" is an active, published official game st
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">F30 - Scenario 49</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Staff open Bookings, Waitlist, or Money (one case for each), and it loads with its summary. Staff go to Overview and open the same tab again. This time the API answers 503 because the view cannot be recorded. The tab shows "Administrative audit recording is unavailable." and no summary, booking cards, or tables: Bookings shows no bookings, Waitlist no entries, and Money no payments, refunds, credit grants, or credit usage.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">R40</td>
-      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:512</td>
+      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:513</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">(1) When the reopened tab gets the 503 audit error, show the error but keep the first visit's records visible: the old bookings in Bookings, the old entries in Waitlist, or the old payments in Money.<br>(2) When the reopened tab gets the 503 audit error, show no records and no error.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">(1) <code>useAdminOfficialGameLedgers.js</code>, <code>AdminOfficialGameBookingsTab.jsx</code>, <code>AdminOfficialGameWaitlistTab.jsx</code>, <code>AdminOfficialGameMoneyTab.jsx</code><br>(2) <code>useAdminOfficialGameLedgers.js</code></td>
     </tr>
@@ -613,7 +613,7 @@ Unless a row says otherwise, "the game" is an active, published official game st
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">F30 - Scenario 49</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Staff open Bookings, and it loads with a booking and its summary. Staff go to Overview and open Bookings again, and the bookings request waits for the view to be recorded. While it waits, the tab never shows the earlier summary, booking cards, or tables. The recording then fails with 503. The tab shows "Administrative audit recording is unavailable." and still no summary, booking cards, or tables. When the tab reopens, its first render holds no bookings.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">R40</td>
-      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:538</td>
+      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:539</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">When Bookings reopens, show the earlier bookings until the new request finishes.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">useAdminOfficialGameLedgers.js</td>
     </tr>
@@ -622,7 +622,7 @@ Unless a row says otherwise, "the game" is an active, published official game st
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">F30 - Scenario 49</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Staff open Waitlist, and it loads with an entry and its summary. Staff go to Overview and open Waitlist again, and the waitlist request waits for the view to be recorded. While it waits, the tab never shows the earlier summary or rows. The recording then fails with 503. The tab shows "Administrative audit recording is unavailable." and still no summary or rows. When the tab reopens, its first render holds no entries.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">R40</td>
-      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:538</td>
+      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:539</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">When Waitlist reopens, show the earlier entries until the new request finishes.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">useAdminOfficialGameLedgers.js</td>
     </tr>
@@ -631,7 +631,7 @@ Unless a row says otherwise, "the game" is an active, published official game st
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">F30 - Scenario 49</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">Staff open Money, and it loads with a payment and its summary. Staff go to Overview and open Money again, and the money request waits for the view to be recorded. While it waits, the tab never shows the earlier summary or rows. The recording then fails with 503. The tab shows "Administrative audit recording is unavailable." and still no summary or rows. When the tab reopens, its first render holds no payments.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">R40</td>
-      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:538</td>
+      <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">ledgers.test.jsx:539</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">When Money reopens, show the earlier payments until the new request finishes.</td>
       <td style="border: 1px solid #777; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left;">useAdminOfficialGameLedgers.js</td>
     </tr>

@@ -374,3 +374,11 @@ branch.
   or expired game's page, with no time limit. Decide in the F16 specification
   whether players lose access to old games after a set time, while
   administrators keep it. Found in F30 Gate C.
+- Fix two unreliable Finish Profile (F06) frontend tests in
+  `frontend/tests/pages/finish_profile/completion_and_navigation.test.jsx`.
+  The emoji-name case of `F06-1: email signup saves the entered profile`
+  types two 100-character names one key at a time. It takes about 3 seconds
+  alone and 13.6 seconds on a busy computer, and once passed the 15-second
+  limit. The test after it, `F06-1: email completion uses its destination
+  (undefined)`, failed in the same run, probably because the first was still
+  going. Paste the long names instead of typing them. Found in F30 Gate E.

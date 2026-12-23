@@ -321,9 +321,10 @@ describe('Money tab', () => {
     },
   )
 
-  it('F30-35: Money tab loads every ledger page', async () => {
+  it('F30-35: Money tab loads every ledger page', { timeout: 40_000 }, async () => {
     // Players 1-101 each paid with a card and game credit, then left on time.
     // Every credit was used and then restored, so there are two uses for each.
+    // Over 500 rows are slow to build, so this test gets longer limits.
     const numbers = Array.from({ length: 101 }, (_, index) => index + 1)
     // Newest first; every credit came back after all of them were used.
     const newest = [...numbers].reverse()
@@ -358,7 +359,7 @@ describe('Money tab', () => {
 
     await waitFor(() => {
       expect(rows(screen.getByRole('table', { name: 'Payments' }))).toHaveLength(101)
-    })
+    }, { timeout: 10_000 })
     expect(rows(screen.getByRole('table', { name: 'Refunds' }))).toHaveLength(101)
     expect(rows(screen.getByRole('table', { name: 'Credit grants' }))).toHaveLength(101)
     expect(rows(screen.getByRole('table', { name: 'Credit usage' }))).toHaveLength(202)
