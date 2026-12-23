@@ -96,7 +96,6 @@ export function buildGameDetailsViewModel({
   const canShowEditGame =
     game.game_type === 'community' &&
     currentUser?.id === game.host_user_id &&
-    game.publish_status === 'published' &&
     game.game_status === 'active'
   const canEditGame = canShowEditGame && !isGameStarted
   const isHost = currentUser?.id && currentUser.id === game.host_user_id
@@ -107,7 +106,6 @@ export function buildGameDetailsViewModel({
     ? `/admin/${game.game_type === 'official' ? 'official' : 'community'}-games/${game.id}`
     : ''
   const canShowCancelGame =
-    game.publish_status === 'published' &&
     game.game_status === 'active' &&
     (isCommunityHost || Boolean(cancelGameAdminPath))
   const canCancelGame = canShowCancelGame && !isGameStarted
@@ -121,16 +119,17 @@ export function buildGameDetailsViewModel({
     nowMs !== null &&
     nowMs >= scheduledStartMs + JOIN_WINDOW_MINUTES * 60 * 1000
   const isGameClosed =
-    !['published'].includes(game.publish_status) ||
     game.game_status !== 'active' ||
     isJoinWindowClosed
   // A suspended player keeps existing bookings and hosted games but cannot
   // join or add guests through checkout.
   const isSuspendedUser = currentUser?.account_status === 'suspended'
   const playerGuestMax = game.allow_guests ? game.max_guests_per_booking || 0 : 0
+  // An official game's host is a confirmed player with a role and keeps the
+  // player controls; only a community host manages the game instead.
   const isConfirmedPlayer =
     Boolean(currentParticipant) &&
-    !isHost &&
+    !isCommunityHost &&
     currentParticipant.participant_status === 'confirmed'
   const canShowBookingGuestAction = isConfirmedPlayer && playerGuestMax > 0
   // Game Details, Section 4.3: the server says when leaving would return this
@@ -151,7 +150,6 @@ export function buildGameDetailsViewModel({
     isJoinWindowClosed,
     isCancelledGame,
     isGameClosed,
-    isPublished: game.publish_status === 'published',
     isHost,
     isJoining,
     isPaused: isPausedGame,
@@ -175,8 +173,8 @@ export function buildGameDetailsViewModel({
     ['Cancelled', 'Completed', 'Join Closed', 'Game Closed', 'Game Full', 'Joining Temporarily Paused'].includes(joinLabel)
   const mobileActionCount = [
     canShowEditGame,
-    isHost && hostGuestMax > 0,
-    currentParticipant && !isHost && !isJoinWindowClosed,
+    isCommunityHost && hostGuestMax > 0,
+    currentParticipant && !isCommunityHost && !isJoinWindowClosed,
     canShowCancelGame,
     true,
   ].filter(Boolean).length
@@ -200,6 +198,7 @@ export function buildGameDetailsViewModel({
     hostRulesText,
     isCancelledGame,
     isClosedJoinStatus,
+    isCommunityHost,
     isGameClosed,
     isHost,
     isJoinDisabled,

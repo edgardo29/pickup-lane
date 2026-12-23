@@ -17,7 +17,7 @@ function GameDetailsMobileActions({
   hostGuestMax,
   isAddingHostGuest,
   isCancellingGame,
-  isHost,
+  isCommunityHost,
   isJoinWindowClosed,
   isPausedGame,
   isUpdatingGuests,
@@ -59,7 +59,7 @@ function GameDetailsMobileActions({
         )
       )}
 
-      {isHost && hostGuestMax > 0 && (
+      {isCommunityHost && hostGuestMax > 0 && (
         <button
           className="details-secondary-action details-host-guest-action"
           type="button"
@@ -74,7 +74,7 @@ function GameDetailsMobileActions({
         </button>
       )}
 
-      {currentParticipant && !isHost && !isJoinWindowClosed && (
+      {currentParticipant && !isCommunityHost && !isJoinWindowClosed && (
         <button
           className="details-secondary-action"
           type="button"

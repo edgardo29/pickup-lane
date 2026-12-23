@@ -429,8 +429,6 @@ def test_new_checkout_actions_close_exactly_at_five_minutes(
         ("game_status", "cancelled"),
         ("game_status", "expired"),
         ("game_status", "removed"),
-        ("publish_status", "draft"),
-        ("publish_status", "archived"),
         ("public_visibility_status", "hidden"),
         ("join_enforcement_status", "paused"),
     ],

@@ -1,7 +1,6 @@
 # F08 — Forgot Password Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F08-forgot-password-spec.md`  
-**Endpoints:** None. The page requests an authentication email through the Firebase browser SDK.
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F08-forgot-password-spec.md`
 
 ## 1. Page requirements
 

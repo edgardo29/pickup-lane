@@ -13,7 +13,7 @@ export function GameDetailsSidebar({
   isAddingHostGuest,
   isCancelledGame,
   isCancellingGame,
-  isHost,
+  isCommunityHost,
   isJoinDisabled,
   isJoinWindowClosed,
   isPausedGame,
@@ -42,7 +42,7 @@ export function GameDetailsSidebar({
         }
         onJoin={onJoin}
         onLeave={
-          currentParticipant && !isHost && !isJoinWindowClosed
+          currentParticipant && !isCommunityHost && !isJoinWindowClosed
             ? onOpenLeaveModal
             : null
         }
@@ -55,12 +55,12 @@ export function GameDetailsSidebar({
         shareCopied={shareCopied}
         editGameUrl={canShowEditGame ? `/games/${game.id}/edit` : ''}
         editGameDisabled={!canEditGame}
-        hostGuestCount={isHost ? currentGuestCount : 0}
+        hostGuestCount={isCommunityHost ? currentGuestCount : 0}
         hostGuestMax={hostGuestMax}
         isAddingHostGuest={isAddingHostGuest}
         isUpdatingHostGuests={isUpdatingGuests}
         isCancellingGame={isCancellingGame}
-        onManageHostGuests={isHost ? onOpenHostGuestModal : null}
+        onManageHostGuests={isCommunityHost ? onOpenHostGuestModal : null}
         manageHostGuestsDisabled={isCancelledGame || isJoinWindowClosed || isPausedGame}
       />
     </aside>

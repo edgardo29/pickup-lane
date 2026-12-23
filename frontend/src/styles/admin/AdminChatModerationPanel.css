@@ -33,7 +33,7 @@
 .admin-chat-moderation__pagination > span,
 .admin-chat-moderation__action-form label,
 .admin-chat-moderation__modal-field-group > span {
-  color: rgba(248, 250, 252, 0.38);
+  color: rgba(248, 250, 252, 0.56);
   font-size: 0.64rem;
   font-weight: 850;
   letter-spacing: 0.16em;

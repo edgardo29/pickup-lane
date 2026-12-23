@@ -104,9 +104,9 @@ class Refund(Base):
             ),
             name="ck_refunds_target_required",
         ),
-        Index("ix_refunds_payment_id", "payment_id"),
-        Index("ix_refunds_booking_id", "booking_id"),
-        Index("ix_refunds_participant_id", "participant_id"),
+        Index("ix_refunds_payment_created", "payment_id", "created_at", "id"),
+        Index("ix_refunds_booking_created", "booking_id", "created_at", "id"),
+        Index("ix_refunds_participant_created", "participant_id", "created_at", "id"),
         Index("ix_refunds_host_publish_fee_id", "host_publish_fee_id"),
         Index("ix_refunds_refund_status_created", "refund_status", "created_at", "id"),
         Index(

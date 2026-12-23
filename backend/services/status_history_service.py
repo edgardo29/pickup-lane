@@ -38,7 +38,7 @@ from backend.services.game_participant_rules import (
     VALID_ATTENDANCE_STATUSES,
     VALID_PARTICIPANT_STATUSES,
 )
-from backend.services.game_rules import VALID_GAME_STATUSES, VALID_PUBLISH_STATUSES
+from backend.services.game_rules import VALID_GAME_STATUSES
 from backend.services.query_pagination import (
     DEFAULT_ADMIN_COLLECTION_LIMIT,
     MAX_ADMIN_COLLECTION_LIMIT,
@@ -56,8 +56,6 @@ VALID_CHANGE_SOURCES = {
 }
 GAME_IMMUTABLE_HISTORY_UPDATE_FIELDS = {
     "game_id",
-    "old_publish_status",
-    "new_publish_status",
     "old_game_status",
     "new_game_status",
     "changed_by_user_id",
@@ -89,32 +87,22 @@ def add_game_status_history_if_changed(
     db: Session,
     game: Game,
     *,
-    old_publish_status: str,
     old_game_status: str,
-    new_publish_status: str | None = None,
     new_game_status: str | None = None,
     reason: str | None,
     changed_by_user_id: uuid.UUID | None = None,
     change_source: str = "system",
     changed_at: datetime | None = None,
 ) -> None:
-    resolved_new_publish_status = (
-        game.publish_status if new_publish_status is None else new_publish_status
-    )
     resolved_new_game_status = (
         game.game_status if new_game_status is None else new_game_status
     )
-    if (
-        old_publish_status == resolved_new_publish_status
-        and old_game_status == resolved_new_game_status
-    ):
+    if old_game_status == resolved_new_game_status:
         return
 
     history = GameStatusHistory(
         id=uuid.uuid4(),
         game_id=game.id,
-        old_publish_status=old_publish_status,
-        new_publish_status=resolved_new_publish_status,
         old_game_status=old_game_status,
         new_game_status=resolved_new_game_status,
         changed_by_user_id=changed_by_user_id,
@@ -341,7 +329,6 @@ def validate_game_status_history_business_rules(
 ) -> None:
     for field_name in (
         "game_id",
-        "new_publish_status",
         "new_game_status",
         "change_source",
     ):
@@ -350,21 +337,6 @@ def validate_game_status_history_business_rules(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"{field_name} cannot be null.",
             )
-
-    if (
-        history_data["old_publish_status"] is not None
-        and history_data["old_publish_status"] not in VALID_PUBLISH_STATUSES
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="old_publish_status must be 'draft', 'published', or 'archived'.",
-        )
-
-    if history_data["new_publish_status"] not in VALID_PUBLISH_STATUSES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="new_publish_status must be 'draft', 'published', or 'archived'.",
-        )
 
     if (
         history_data["old_game_status"] is not None
@@ -389,13 +361,10 @@ def validate_game_status_history_business_rules(
 
     validate_change_source(str(history_data["change_source"]))
 
-    if (
-        history_data["old_publish_status"] == history_data["new_publish_status"]
-        and history_data["old_game_status"] == history_data["new_game_status"]
-    ):
+    if history_data["old_game_status"] == history_data["new_game_status"]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="At least one publish or game status must change.",
+            detail="The game status must change.",
         )
 
 

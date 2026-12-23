@@ -46,7 +46,7 @@ Games load in batches of 24. **Load More** adds the next batch.
 
 ### 4.1. What Is Listed
 
-Only published official games appear. Community games and deleted games never
+Only official games appear. Community games and deleted games never
 appear. Cancelled, expired, and removed games stay available in their tabs for
 history.
 

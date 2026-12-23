@@ -10,6 +10,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     event,
     text,
 )
@@ -124,7 +125,9 @@ class Booking(Base):
         ),
         # These indexes support the buyer, game, and operational views that
         # will be needed before participant and refund tables exist.
-        Index("ix_bookings_game_id", "game_id"),
+        # Lets a child row require that its game is its booking's game.
+        UniqueConstraint("id", "game_id", name="uq_bookings_id_game_id"),
+        Index("ix_bookings_game_created", "game_id", "created_at", "id"),
         Index("ix_bookings_buyer_user_id", "buyer_user_id"),
         Index("ix_bookings_booking_status", "booking_status"),
         Index("ix_bookings_payment_status", "payment_status"),

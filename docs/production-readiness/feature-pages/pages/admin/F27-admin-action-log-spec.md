@@ -66,7 +66,7 @@ The log shows readable names instead of raw identifiers, technical keys, or raw
 data. A former administrator remains identifiable in the filter and action
 history without regaining administrative access. A former administrator is one
 whose administrator access was removed. When an administrator's account is
-deleted, its personal details are removed (see User Detail, Section 4.8): its
+deleted, its personal details are removed (see User Detail, Section 3.1): its
 actions remain in the log under "Deleted User", and it cannot be found in the
 Admin filter. When the affected record no longer exists, the row still appears with a
 fallback label of the record type and its identifier.

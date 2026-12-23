@@ -34,7 +34,6 @@ def test_a_free_game_with_no_host_payment_method_publishes_with_its_details(
     game = published_game(db, publish(client, firebase, host, game_request(starts_at)))
 
     assert game.game_type == "community"
-    assert game.publish_status == "published"
     assert game.game_status == "active"
     assert game.starts_at == starts_at
     assert game.ends_at == starts_at + timedelta(hours=2)

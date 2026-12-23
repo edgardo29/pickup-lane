@@ -19,6 +19,19 @@ const auditRelatedTargetFields = [
   ['target_admin_action_id', 'Audit action'],
 ]
 
+export const reliefChoiceLabels = {
+  game_credit: 'Game credit',
+  original_payment_method: 'Refund to original payment',
+}
+
+export const changeRequestStatusLabels = {
+  completed: 'Completed',
+  failed: 'Failed',
+  pending: 'Waiting for review',
+  processing: 'Refund in progress',
+  rejected: 'No longer eligible',
+}
+
 export function formatAdminDateTime(value) {
   if (!value) {
     return 'Not set'

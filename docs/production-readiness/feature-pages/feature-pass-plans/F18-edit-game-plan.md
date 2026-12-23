@@ -1,7 +1,6 @@
 # F18 — Edit Game Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F18-edit-game-spec.md`  
-**Endpoints:** `GET /games/{game_id}`, `GET /venues/{venue_id}`, `GET /community-game-details/games/{game_id}/host-edit`, `PATCH /games/{game_id}/host-edit`, `PUT /community-game-details/games/{game_id}/host-edit`
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F18-edit-game-spec.md`
 
 ## 1. Page requirements
 
@@ -54,7 +53,6 @@ One row per specified case from Sections 3–5 of the page specification.
 | 14 | F18-6 | A missing game cannot be edited through either save | R5 | `test_a_missing_game_cannot_be_edited` | A missing game was reported as a bad request instead of not found | `community_game_edit_service.py` |
 | 15 | F18-6 | An official game cannot be edited through either save | R5 | `test_an_official_game_cannot_be_edited_here` | An official game could be edited, with the host check also off since an official game has no host | `community_game_edit_service.py` |
 | 16 | F18-7 | A game that is no longer active (cancelled, completed, expired, or removed) rejects edits and stays unchanged | R5 | `test_a_game_that_is_no_longer_active_rejects_edits` | Cancelled, completed, expired, and removed games accepted edits | `game_rules.py` |
-| 17 | F18-7 | An unpublished game (draft or archived) rejects edits and stays unchanged | R5 | `test_an_unpublished_game_rejects_edits` | Draft and archived games accepted edits | `community_game_edit_service.py`, `community_game_detail_service.py` |
 | 18 | F18-7 | A game rejects edits from the moment it starts, and stays unchanged | R5 | `test_a_started_game_rejects_edits` | A game that had started accepted edits | `game_rules.py` |
 | 19 | F18-8, Section 4.2 | Date, time, location, format, indoor/outdoor setting, and price are rejected once a non-host player is confirmed or waitlisted, checked when saving | R9, R11 | `test_protected_fields_lock_once_a_player_is_active` | Protected fields stayed editable after players joined | `community_game_edit_service.py` |
 | 20 | F18-8, Section 4.2 | A player who has left (cancelled, late-cancelled, or removed) does not lock the game | R9 | `test_a_player_who_has_left_does_not_lock_the_game` | Players who had left still locked the game | `game_rules.py` |

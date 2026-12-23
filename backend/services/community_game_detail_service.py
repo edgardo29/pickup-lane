@@ -438,10 +438,7 @@ def upsert_host_community_game_detail_workflow(
             detail="Only the game host can edit this game.",
         )
 
-    if (
-        db_game.publish_status != "published"
-        or db_game.game_status not in HOST_EDITABLE_GAME_STATUSES
-    ):
+    if db_game.game_status not in HOST_EDITABLE_GAME_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only published active games can be edited.",

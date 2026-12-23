@@ -56,8 +56,6 @@ def no_longer_available(clock):
         "expired": {"game_status": "expired"},
         "removed": {"game_status": "removed"},
         "deleted": {"deleted_at": clock.now},
-        "draft": {"publish_status": "draft", "published_at": None},
-        "archived": {"publish_status": "archived"},
     }
 
 
@@ -81,9 +79,7 @@ def test_a_notification_for_an_available_game_returns_an_action_to_that_game(
 
 
 @pytest.mark.page("F25", 6)
-@pytest.mark.parametrize(
-    "gone", ["cancelled", "expired", "removed", "deleted", "draft", "archived"]
-)
+@pytest.mark.parametrize("gone", ["cancelled", "expired", "removed", "deleted"])
 def test_a_notification_for_a_game_that_is_gone_keeps_its_text_and_has_no_action(
     clock, db, client, inbox_user, inbox_headers, gone
 ):

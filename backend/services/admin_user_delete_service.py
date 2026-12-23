@@ -512,7 +512,6 @@ def delete_impact_preview_snapshot_token(
             {
                 "id": str(game.id),
                 "game_status": game.game_status,
-                "publish_status": game.publish_status,
                 "starts_at": game.starts_at.isoformat(),
                 "host_user_id": (
                     str(game.host_user_id) if game.host_user_id is not None else None

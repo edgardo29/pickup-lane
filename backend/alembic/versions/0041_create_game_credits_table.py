@@ -59,7 +59,7 @@ def upgrade() -> None:
             name="ck_game_credits_available_not_above_amount",
         ),
         sa.CheckConstraint(
-            "credit_reason IN ('official_game_cancelled', 'weather_cancelled', 'player_cancelled_on_time', 'admin_credit', 'support_adjustment')",
+            "credit_reason IN ('official_game_cancelled', 'weather_cancelled', 'player_cancelled_on_time', 'official_game_changed', 'official_host_assignment', 'admin_credit', 'support_adjustment')",
             name="ck_game_credits_credit_reason",
         ),
         sa.CheckConstraint(
@@ -108,21 +108,21 @@ def upgrade() -> None:
         unique=False,
     )
     op.create_index(
-        "ix_game_credits_source_booking_id",
+        "ix_game_credits_source_booking_created",
         "game_credits",
-        ["source_booking_id"],
+        ["source_booking_id", "created_at", "id"],
         unique=False,
     )
     op.create_index(
-        "ix_game_credits_source_game_id",
+        "ix_game_credits_source_game_created",
         "game_credits",
-        ["source_game_id"],
+        ["source_game_id", "created_at", "id"],
         unique=False,
     )
     op.create_index(
-        "ix_game_credits_source_payment_id",
+        "ix_game_credits_source_payment_created",
         "game_credits",
-        ["source_payment_id"],
+        ["source_payment_id", "created_at", "id"],
         unique=False,
     )
     op.create_index(

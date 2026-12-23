@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.schemas.booking_schema import BookingRead
 from backend.schemas.community_game_publish_schema import (
     VenueCity,
     VenueName,
@@ -17,6 +18,7 @@ from backend.schemas.game_participant_schema import GameParticipantRead
 from backend.schemas.game_schema import GameRead
 from backend.schemas.payment_schema import AdminPaymentRead
 from backend.schemas.refund_schema import AdminRefundRead
+from backend.schemas.waitlist_entry_schema import CurrentUserWaitlistEntryRead
 
 REQUEST_MODEL_CONFIG = ConfigDict(extra="forbid")
 AdminOfficialRemovalOutcome = Literal[
@@ -122,15 +124,15 @@ class AdminOfficialGamePlayerAdd(BaseModel):
     reason: str | None = Field(default=None, max_length=1000)
 
 
-class AdminOfficialGamePlayerRemove(BaseModel):
-    model_config = REQUEST_MODEL_CONFIG
-
-    reason: str | None = Field(default=None, max_length=1000)
-
-
 class AdminOfficialGameUserSearchEligibilityRead(BaseModel):
     can_add: bool
     reason: str | None = None
+
+
+class AdminOfficialGameUserSearchHostEligibilityRead(BaseModel):
+    can_assign: bool
+    reason: str | None = None
+    credit_paid_spot: bool = False
 
 
 class AdminOfficialGameUserSearchResultRead(BaseModel):
@@ -139,6 +141,7 @@ class AdminOfficialGameUserSearchResultRead(BaseModel):
     email: str | None = None
     status: str
     eligibility: AdminOfficialGameUserSearchEligibilityRead
+    host_eligibility: AdminOfficialGameUserSearchHostEligibilityRead
 
 
 class AdminOfficialGameUserSearchRead(BaseModel):
@@ -147,6 +150,33 @@ class AdminOfficialGameUserSearchRead(BaseModel):
 
 class AdminOfficialGameParticipantRead(GameParticipantRead):
     user_email: str | None = None
+
+
+class AdminOfficialGameParticipantPageRead(BaseModel):
+    """One page of a game's roster rows, in roster order."""
+
+    participants: list[AdminOfficialGameParticipantRead]
+    offset: int
+    limit: int
+    has_more: bool
+
+
+class AdminOfficialGameBookingPageRead(BaseModel):
+    """One page of a game's bookings, newest first."""
+
+    bookings: list[BookingRead]
+    offset: int
+    limit: int
+    has_more: bool
+
+
+class AdminOfficialGameWaitlistPageRead(BaseModel):
+    """One page of a game's waitlist entries, in waitlist order."""
+
+    waitlist_entries: list[CurrentUserWaitlistEntryRead]
+    offset: int
+    limit: int
+    has_more: bool
 
 
 class AdminOfficialGamePlayerRemovalExecute(BaseModel):
@@ -174,6 +204,7 @@ class AdminOfficialGameRemovalParticipantRead(BaseModel):
 
 
 class AdminOfficialGamePlayerRemovalPreviewRead(BaseModel):
+    clears_host_designation: bool = False
     game_id: UUID
     selected_participant_id: UUID
     selected_participant_name: str
@@ -204,6 +235,7 @@ class AdminOfficialGamePlayerRemovalPreviewRead(BaseModel):
     credit_restored_cents: int = 0
     credit_reversed_cents: int = 0
     credit_restorable_cents: int = 0
+    credit_issuable_cents: int = 0
     spots_opened: int = 0
     available_spots_after_removal: int = 0
     active_waitlist_entry_count: int = 0
@@ -234,6 +266,8 @@ class AdminOfficialGamePlayerRemovalResultRead(BaseModel):
     refund_processing_count: int = 0
     credit_restored_count: int = 0
     credit_restored_cents: int = 0
+    credit_released_cents: int = 0
+    credit_issued_cents: int = 0
     refund_follow_up_required: bool = False
     money_issue_ids: list[UUID] = Field(default_factory=list)
     waitlist_advanced_entry_ids: list[UUID] = Field(default_factory=list)
@@ -266,7 +300,6 @@ class AdminOfficialGameCancellationPreviewRead(BaseModel):
     credit_restorable_cents: int = 0
     credit_releasable_cents: int = 0
     refund_follow_up_required: bool = False
-    payment_follow_up_required: bool = False
     booking_impacts: list[AdminOfficialGameCancellationBookingImpactRead] = Field(
         default_factory=list
     )
@@ -288,6 +321,7 @@ class AdminOfficialGameCancellationBookingResultRead(BaseModel):
     result_category: str
     refunds: list[AdminOfficialGameCancellationRefundRead] = Field(default_factory=list)
     cash_refunded_cents: int = 0
+    cash_refund_in_progress_cents: int = 0
     credit_restored_cents: int = 0
     credit_released_cents: int = 0
     follow_up_required: bool = False
@@ -311,7 +345,6 @@ class AdminOfficialGameCancellationResultRead(BaseModel):
     credit_released_count: int = 0
     credit_released_cents: int = 0
     refund_follow_up_required: bool = False
-    payment_follow_up_required: bool = False
     money_issue_ids: list[UUID] = Field(default_factory=list)
     booking_results: list[AdminOfficialGameCancellationBookingResultRead] = Field(
         default_factory=list
@@ -323,10 +356,14 @@ class AdminOfficialGameMoneyRead(BaseModel):
     refunds: list[AdminRefundRead] = Field(default_factory=list)
     credits: list[GameCreditRead] = Field(default_factory=list)
     credit_usages: list[GameCreditUsageRead] = Field(default_factory=list)
+    offset: int = 0
+    limit: int = 50
+    next_offset: int | None = None
 
 
 class AdminOfficialGameRead(BaseModel):
     game: GameRead
+    host_account_status: str | None = None
 
 
 class AdminOfficialGameCardRead(BaseModel):
@@ -356,3 +393,68 @@ class AdminOfficialGameListRead(BaseModel):
     next_cursor: str | None = None
     has_more: bool = False
     limit: int = 24
+
+
+class AdminGameChangeRemovalRequestRead(BaseModel):
+    """A player's request to leave this official game after its details changed."""
+
+    id: UUID
+    booking_id: UUID
+    booking_status: str
+    requester_user_id: UUID
+    requester_name: str
+    requester_email: str | None = None
+    relief_choice: Literal["original_payment_method", "game_credit"]
+    request_status: Literal["pending", "processing", "completed", "rejected", "failed"]
+    party_size: int
+    submitted_at: datetime
+    processed_at: datetime | None = None
+
+
+class AdminGameChangeRemovalRequestPageRead(BaseModel):
+    """One page of a game's change requests, newest first."""
+
+    requests: list[AdminGameChangeRemovalRequestRead]
+    offset: int
+    limit: int
+    has_more: bool
+
+
+class AdminGameChangeRemovalPreviewRead(BaseModel):
+    """The removal and relief processing a request would carry out; changes nothing."""
+
+    request: AdminGameChangeRemovalRequestRead
+    can_process: bool
+    can_close: bool = False
+    blocking_reason: str | None = None
+    party: list[AdminOfficialGameRemovalParticipantRead]
+    return_cents: int
+    cash_refund_cents: int
+    credit_restore_cents: int
+    credit_issue_cents: int
+    currency: str
+    preview_token: str
+
+
+class AdminGameChangeRemovalProcess(BaseModel):
+    model_config = REQUEST_MODEL_CONFIG
+
+    preview_token: str = Field(min_length=64, max_length=64)
+    reason: str = Field(min_length=1, max_length=1000)
+
+
+class AdminGameChangeRemovalClose(BaseModel):
+    """Close a request whose booking is no longer confirmed."""
+
+    model_config = REQUEST_MODEL_CONFIG
+
+    reason: str = Field(min_length=1, max_length=1000)
+
+
+class AdminGameChangeRemovalResultRead(BaseModel):
+    request: AdminGameChangeRemovalRequestRead
+    removed_participant_ids: list[UUID]
+    cash_refund_cents: int
+    credit_returned_cents: int
+    refund_follow_up_required: bool
+    money_issue_ids: list[UUID]

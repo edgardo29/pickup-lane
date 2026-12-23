@@ -43,6 +43,7 @@ from backend.services.game_credit_service import (
 from backend.services.game_notification_service import (
     create_or_reopen_booking_refunded_notification,
 )
+from backend.services.game_participant_rules import OFFICIAL_ROSTER_PARTICIPANT_TYPES
 from backend.services.game_rules import (
     ACTIVE_JOIN_STATUSES,
     game_requires_app_player_payment,
@@ -54,6 +55,30 @@ from backend.services.refund_fulfillment_service import enqueue_refund_fulfillme
 
 REFUND_CHOICE = "original_payment_method"
 PLAYER_CANCELLATION_WORKFLOW = "player_cancellation"
+
+
+@dataclass(frozen=True)
+class ReturnLabels:
+    """How one workflow labels the refunds, credit, and notice of a return."""
+
+    origin_workflow: str
+    refund_reason: str
+    credit_reason: str
+    restore_reason: str
+    notice_context: str
+    refund_summary: str
+    refund_not_started_summary: str
+
+
+PLAYER_CANCELLATION_LABELS = ReturnLabels(
+    origin_workflow=PLAYER_CANCELLATION_WORKFLOW,
+    refund_reason="player_cancelled",
+    credit_reason=PLAYER_CANCELLATION_CREDIT_REASON,
+    restore_reason="player_cancelled",
+    notice_context="player_cancellation",
+    refund_summary="Player-cancellation refund recorded.",
+    refund_not_started_summary="Player-cancellation refund could not start.",
+)
 
 
 @dataclass(frozen=True)
@@ -109,7 +134,7 @@ def leaving_returns_value(
         .where(
             GameParticipant.game_id == game.id,
             GameParticipant.user_id == user.id,
-            GameParticipant.participant_type == "registered_user",
+            GameParticipant.participant_type.in_(OFFICIAL_ROSTER_PARTICIPANT_TYPES),
             GameParticipant.participant_status == "confirmed",
         )
         .limit(1)
@@ -138,7 +163,15 @@ def return_cancelled_places_value(
     relief_choice: str,
     player: User,
     now: datetime,
+    labels: ReturnLabels = PLAYER_CANCELLATION_LABELS,
+    operation_key: str | None = None,
+    acting_user: User | None = None,
 ) -> CancellationReturn:
+    """Return the cancelled places' value as a refund or game credit.
+
+    operation_key makes each refund and credit key stable for the workflow;
+    acting_user is who requested the refund when it is not the player.
+    """
     payments = succeeded_payments(db, booking, for_update=True)
     card_available = card_available_by_payment(db, payments)
     card_available_cents = sum(card_available.values())
@@ -150,7 +183,7 @@ def return_cancelled_places_value(
     if value_cents <= 0:
         return CancellationReturn(refunded_cents=0, credited_cents=0)
 
-    operation_id = uuid.uuid4()
+    operation_key = operation_key or f"{PLAYER_CANCELLATION_WORKFLOW}:{uuid.uuid4()}"
     refund_cents = (
         min(value_cents, card_available_cents) if relief_choice == REFUND_CHOICE else 0
     )
@@ -163,10 +196,11 @@ def return_cancelled_places_value(
             db,
             payment=payment,
             booking=booking,
-            player=player,
+            requested_by=acting_user or player,
             amount_cents=amount_cents,
-            origin_key=(f"player_cancellation:{operation_id}:payment:{payment.id}"),
+            origin_key=f"{operation_key}:payment:{payment.id}",
             now=now,
+            labels=labels,
         )
         remaining_cents -= amount_cents
 
@@ -179,7 +213,7 @@ def return_cancelled_places_value(
             db, booking.id, credit_cents, user_id=player.id, for_update=True
         ):
             restore_redeemed_game_credit_usage_record(
-                db, usage, now=now, restore_reason="player_cancelled"
+                db, usage, now=now, restore_reason=labels.restore_reason
             )
             restored_cents += usage.amount_cents
     new_credit_cents = credit_cents - restored_cents
@@ -192,12 +226,12 @@ def return_cancelled_places_value(
                 available_cents=new_credit_cents,
                 currency=booking.currency,
                 credit_status="active",
-                credit_reason=PLAYER_CANCELLATION_CREDIT_REASON,
+                credit_reason=labels.credit_reason,
                 source_game_id=game.id,
                 source_booking_id=booking.id,
                 source_payment_id=None,
-                issued_by_user_id=None,
-                idempotency_key=f"player_cancellation:{operation_id}:credit",
+                issued_by_user_id=acting_user.id if acting_user is not None else None,
+                idempotency_key=f"{operation_key}:credit",
                 created_at=now,
                 updated_at=now,
             )
@@ -217,7 +251,7 @@ def return_cancelled_places_value(
                 if restored_cents
                 else "added"
             ),
-            notice_context="player_cancellation",
+            notice_context=labels.notice_context,
         )
 
     return CancellationReturn(refunded_cents=refund_cents, credited_cents=credit_cents)
@@ -228,10 +262,11 @@ def refund_card_payment(
     *,
     payment: Payment,
     booking: Booking,
-    player: User,
+    requested_by: User,
     amount_cents: int,
     origin_key: str,
     now: datetime,
+    labels: ReturnLabels,
 ) -> Refund:
     can_refund = bool(payment.provider_charge_id)
     refund_status = "approved" if can_refund else "failed"
@@ -246,7 +281,7 @@ def refund_card_payment(
         payment_id=payment.id,
         booking_id=booking.id,
         participant_id=None,
-        origin_workflow=PLAYER_CANCELLATION_WORKFLOW,
+        origin_workflow=labels.origin_workflow,
         provider="stripe",
         provider_refund_id=None,
         origin_operation_key=origin_key,
@@ -261,9 +296,9 @@ def refund_card_payment(
         last_refund_event_at=now,
         amount_cents=amount_cents,
         currency=payment.currency,
-        refund_reason="player_cancelled",
+        refund_reason=labels.refund_reason,
         refund_status=refund_status,
-        requested_by_user_id=player.id,
+        requested_by_user_id=requested_by.id,
         approved_by_user_id=None,
         requested_at=now,
         approved_at=now if can_refund else None,
@@ -278,14 +313,14 @@ def refund_card_payment(
         refund=refund,
         event_type="local_status_changed",
         event_source="system",
-        actor_user_id=player.id,
+        actor_user_id=requested_by.id,
         provider="stripe",
         provider_refund_id=None,
         provider_charge_id=payment.provider_charge_id,
         provider_status=None,
         new_refund_status=refund_status,
         reason_code=reason_code,
-        summary="Player-cancellation refund recorded.",
+        summary=labels.refund_summary,
         metadata=None if can_refund else {"provider_call_started": False},
         occurred_at=now,
     )
@@ -296,7 +331,7 @@ def refund_card_payment(
             payment=payment,
             issue_type="refund_missing_provider_reference",
             reason_code=reason_code,
-            summary="Player-cancellation refund could not start.",
+            summary=labels.refund_not_started_summary,
             refund_event=refund_event,
             now=now,
         )

@@ -199,10 +199,7 @@ def join_game_roster_workflow(
             detail="Hosts are already part of their own game.",
         )
 
-    if (
-        db_game.publish_status != "published"
-        or db_game.game_status not in JOINABLE_GAME_STATUSES
-    ):
+    if db_game.game_status not in JOINABLE_GAME_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This game is not open for joining.",
@@ -343,7 +340,10 @@ def leave_game_roster_workflow(
 ) -> GameLeaveRead:
     db_game = get_locked_game_or_404(db, game_id)
 
-    if db_game.host_user_id == leaving_user.id:
+    is_official_host = (
+        db_game.game_type == "official" and db_game.host_user_id == leaving_user.id
+    )
+    if db_game.host_user_id == leaving_user.id and not is_official_host:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Hosts cannot leave their own game from the player flow.",
@@ -463,6 +463,10 @@ def leave_game_roster_workflow(
             change_source="user",
         )
 
+    # An official host leaving gives up the host designation in the same change
+    # (Official Game Manage, Section 3.4); the game continues without a host.
+    if is_official_host:
+        db_game.host_user_id = None
     db_game.updated_at = now
     if not was_waitlisted:
         db.flush()
@@ -507,10 +511,7 @@ def add_booking_game_guests_workflow(
 ) -> GameGuestAddRead:
     db_game = get_locked_game_or_404(db, game_id)
 
-    if (
-        db_game.publish_status != "published"
-        or db_game.game_status not in JOINABLE_GAME_STATUSES
-    ):
+    if db_game.game_status not in JOINABLE_GAME_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only published active games can add guests.",
@@ -646,10 +647,7 @@ def add_host_game_guests_workflow(
             detail="Only the game host can add host guests.",
         )
 
-    if (
-        db_game.publish_status != "published"
-        or db_game.game_status not in HOST_EDITABLE_GAME_STATUSES
-    ):
+    if db_game.game_status not in HOST_EDITABLE_GAME_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only published active games can be updated.",
@@ -745,10 +743,7 @@ def remove_game_guests_workflow(
             detail="remove_count must be greater than 0.",
         )
 
-    if (
-        db_game.publish_status != "published"
-        or db_game.game_status not in JOINABLE_GAME_STATUSES
-    ):
+    if db_game.game_status not in JOINABLE_GAME_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only published active games can update guests.",

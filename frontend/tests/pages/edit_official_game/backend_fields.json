@@ -4,6 +4,17 @@
       "properties": {
         "game": {
           "$ref": "#/$defs/GameRead"
+        },
+        "host_account_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Host Account Status"
         }
       },
       "required": [
@@ -262,21 +273,10 @@
           "title": "Public Visibility Status",
           "type": "string"
         },
-        "publish_status": {
-          "title": "Publish Status",
-          "type": "string"
-        },
         "published_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Published At"
+          "format": "date-time",
+          "title": "Published At",
+          "type": "string"
         },
         "skill_level": {
           "title": "Skill Level",
@@ -335,7 +335,6 @@
         "id",
         "game_type",
         "payment_collection_type",
-        "publish_status",
         "game_status",
         "public_visibility_status",
         "join_enforcement_status",

@@ -20,7 +20,6 @@ class AdminCommunityGameSupportSafeRead(BaseModel):
     id: UUID
     game_type: str
     payment_collection_type: str
-    publish_status: str
     game_status: str
     public_visibility_status: str
     join_enforcement_status: str
@@ -54,7 +53,7 @@ class AdminCommunityGameSupportSafeRead(BaseModel):
     custom_cancellation_text: str | None
     game_notes: str | None
     parking_notes: str | None
-    published_at: datetime | None
+    published_at: datetime
     cancelled_at: datetime | None
     cancel_reason: str | None
     cancellation_source: str | None = None
@@ -138,7 +137,6 @@ class AdminCommunityGameEnforcementStateRead(BaseModel):
 class AdminCommunityGameListItemRead(BaseModel):
     id: UUID
     title: str
-    publish_status: str
     game_status: str
     payment_collection_type: str
     starts_at: datetime

@@ -13,15 +13,23 @@ from backend.models import (
     GameParticipant,
     Payment,
     Refund,
+    User,
     VenueImage,
     WaitlistEntry,
 )
 from backend.observability.structured_logging import emit_event
 from backend.schemas.admin_official_game_schema import (
+    AdminOfficialGameBookingPageRead,
     AdminOfficialGameCardRead,
     AdminOfficialGameListRead,
     AdminOfficialGameMoneyRead,
+    AdminOfficialGameParticipantPageRead,
+    AdminOfficialGameParticipantRead,
+    AdminOfficialGameRead,
+    AdminOfficialGameWaitlistPageRead,
 )
+from backend.schemas.booking_schema import BookingRead
+from backend.schemas.waitlist_entry_schema import CurrentUserWaitlistEntryRead
 from backend.services.game_service import build_capacity_holding_participant_condition
 from backend.services.official_game_service import get_official_game_or_404
 from backend.services.pagination_cursor import (
@@ -147,7 +155,6 @@ def list_official_games(
 
     statement = select(Game).where(
         Game.game_type == "official",
-        Game.publish_status == "published",
         Game.deleted_at.is_(None),
     )
     statement = apply_official_game_list_view_filter(
@@ -548,15 +555,29 @@ def build_primary_venue_image_url(
         return None
 
 
+def build_admin_official_game_read(db: Session, game: Game) -> AdminOfficialGameRead:
+    """The game for staff, with its host's account status so a suspended host
+    can be marked (Official Game Manage, Section 3.4)."""
+    host_account_status = (
+        db.scalar(select(User.account_status).where(User.id == game.host_user_id))
+        if game.host_user_id is not None
+        else None
+    )
+    return AdminOfficialGameRead(game=game, host_account_status=host_account_status)
+
+
 def list_official_game_participants(
     db: Session,
     game_id: uuid.UUID,
     *,
     limit: int = DEFAULT_COLLECTION_LIMIT,
     offset: int = 0,
-) -> list[GameParticipant]:
+) -> AdminOfficialGameParticipantPageRead:
+    """One page of the game's roster rows, each with the player's email."""
     get_official_game_or_404(db, game_id)
-    return list(
+    offset = bounded_collection_offset(offset)
+    limit = bounded_collection_limit(limit, max_limit=MAX_COLLECTION_LIMIT)
+    participants = list(
         db.scalars(
             select(GameParticipant)
             .where(GameParticipant.game_id == game_id)
@@ -565,9 +586,35 @@ def list_official_game_participants(
                 GameParticipant.created_at.asc(),
                 GameParticipant.id.asc(),
             )
-            .offset(bounded_collection_offset(offset))
-            .limit(bounded_collection_limit(limit, max_limit=MAX_COLLECTION_LIMIT))
+            .offset(offset)
+            .limit(limit + 1)
         ).all()
+    )
+    has_more = len(participants) > limit
+    participants = participants[:limit]
+    user_ids = {
+        participant.user_id
+        for participant in participants
+        if participant.user_id is not None
+    }
+    emails_by_user_id = (
+        dict(db.execute(select(User.id, User.email).where(User.id.in_(user_ids))).all())
+        if user_ids
+        else {}
+    )
+    return AdminOfficialGameParticipantPageRead(
+        participants=[
+            AdminOfficialGameParticipantRead.model_validate(participant).model_copy(
+                update={
+                    "user_email": participant.guest_email
+                    or emails_by_user_id.get(participant.user_id),
+                }
+            )
+            for participant in participants
+        ],
+        offset=offset,
+        limit=limit,
+        has_more=has_more,
     )
 
 
@@ -577,16 +624,25 @@ def list_official_game_bookings(
     *,
     limit: int = DEFAULT_COLLECTION_LIMIT,
     offset: int = 0,
-) -> list[Booking]:
+) -> AdminOfficialGameBookingPageRead:
+    """One page of the game's bookings, newest first."""
     get_official_game_or_404(db, game_id)
-    return list(
+    offset = bounded_collection_offset(offset)
+    limit = bounded_collection_limit(limit, max_limit=MAX_COLLECTION_LIMIT)
+    bookings = list(
         db.scalars(
             select(Booking)
             .where(Booking.game_id == game_id)
             .order_by(Booking.created_at.desc(), Booking.id.desc())
-            .offset(bounded_collection_offset(offset))
-            .limit(bounded_collection_limit(limit, max_limit=MAX_COLLECTION_LIMIT))
+            .offset(offset)
+            .limit(limit + 1)
         ).all()
+    )
+    return AdminOfficialGameBookingPageRead(
+        bookings=[BookingRead.model_validate(booking) for booking in bookings[:limit]],
+        offset=offset,
+        limit=limit,
+        has_more=len(bookings) > limit,
     )
 
 
@@ -596,9 +652,12 @@ def list_official_game_waitlist_entries(
     *,
     limit: int = DEFAULT_COLLECTION_LIMIT,
     offset: int = 0,
-) -> list[WaitlistEntry]:
+) -> AdminOfficialGameWaitlistPageRead:
+    """One page of the game's waitlist entries, in waitlist order."""
     get_official_game_or_404(db, game_id)
-    return list(
+    offset = bounded_collection_offset(offset)
+    limit = bounded_collection_limit(limit, max_limit=MAX_COLLECTION_LIMIT)
+    entries = list(
         db.scalars(
             select(WaitlistEntry)
             .where(WaitlistEntry.game_id == game_id)
@@ -608,17 +667,38 @@ def list_official_game_waitlist_entries(
                 WaitlistEntry.created_at.asc(),
                 WaitlistEntry.id.asc(),
             )
-            .offset(bounded_collection_offset(offset))
-            .limit(bounded_collection_limit(limit, max_limit=MAX_COLLECTION_LIMIT))
+            .offset(offset)
+            .limit(limit + 1)
         ).all()
+    )
+    return AdminOfficialGameWaitlistPageRead(
+        waitlist_entries=[
+            CurrentUserWaitlistEntryRead.model_validate(entry)
+            for entry in entries[:limit]
+        ],
+        offset=offset,
+        limit=limit,
+        has_more=len(entries) > limit,
     )
 
 
 def get_official_game_money(
     db: Session,
     game_id: uuid.UUID,
+    *,
+    limit: int,
+    offset: int,
 ) -> AdminOfficialGameMoneyRead:
     get_official_game_or_404(db, game_id)
+    page_limit = bounded_collection_limit(limit, max_limit=MAX_COLLECTION_LIMIT)
+    page_offset = bounded_collection_offset(offset)
+    has_more = False
+
+    def page(query):
+        nonlocal has_more
+        rows = list(db.scalars(query.offset(page_offset).limit(page_limit + 1)).all())
+        has_more |= len(rows) > page_limit
+        return rows[:page_limit]
 
     booking_ids = select(Booking.id).where(Booking.game_id == game_id)
     participant_ids = select(GameParticipant.id).where(
@@ -638,60 +718,52 @@ def get_official_game_money(
         )
     )
 
-    payments = list(
-        db.scalars(
-            select(Payment)
-            .where(
-                or_(
-                    Payment.game_id == game_id,
-                    Payment.booking_id.in_(booking_ids),
-                )
+    payments = page(
+        select(Payment)
+        .where(
+            or_(
+                Payment.game_id == game_id,
+                Payment.booking_id.in_(booking_ids),
             )
-            .order_by(Payment.created_at.desc(), Payment.id.desc())
-        ).all()
+        )
+        .order_by(Payment.created_at.desc(), Payment.id.desc())
     )
-    refunds = list(
-        db.scalars(
-            select(Refund)
-            .where(
-                or_(
-                    Refund.payment_id.in_(payment_ids),
-                    Refund.booking_id.in_(booking_ids),
-                    Refund.participant_id.in_(participant_ids),
-                )
+    refunds = page(
+        select(Refund)
+        .where(
+            or_(
+                Refund.payment_id.in_(payment_ids),
+                Refund.booking_id.in_(booking_ids),
+                Refund.participant_id.in_(participant_ids),
             )
-            .order_by(Refund.created_at.desc(), Refund.id.desc())
-        ).all()
+        )
+        .order_by(Refund.created_at.desc(), Refund.id.desc())
     )
-    credits = list(
-        db.scalars(
-            select(GameCredit)
-            .where(
-                or_(
-                    GameCredit.source_game_id == game_id,
-                    GameCredit.source_booking_id.in_(booking_ids),
-                    GameCredit.source_payment_id.in_(payment_ids),
-                    GameCredit.id.in_(scoped_credit_usage_ids),
-                )
+    credits = page(
+        select(GameCredit)
+        .where(
+            or_(
+                GameCredit.source_game_id == game_id,
+                GameCredit.source_booking_id.in_(booking_ids),
+                GameCredit.source_payment_id.in_(payment_ids),
+                GameCredit.id.in_(scoped_credit_usage_ids),
             )
-            .order_by(GameCredit.created_at.desc(), GameCredit.id.desc())
-        ).all()
+        )
+        .order_by(GameCredit.created_at.desc(), GameCredit.id.desc())
     )
-    credit_usages = list(
-        db.scalars(
-            select(GameCreditUsage)
-            .where(
-                or_(
-                    GameCreditUsage.game_id == game_id,
-                    GameCreditUsage.booking_id.in_(booking_ids),
-                    GameCreditUsage.payment_id.in_(payment_ids),
-                )
+    credit_usages = page(
+        select(GameCreditUsage)
+        .where(
+            or_(
+                GameCreditUsage.game_id == game_id,
+                GameCreditUsage.booking_id.in_(booking_ids),
+                GameCreditUsage.payment_id.in_(payment_ids),
             )
-            .order_by(
-                GameCreditUsage.created_at.desc(),
-                GameCreditUsage.id.desc(),
-            )
-        ).all()
+        )
+        .order_by(
+            GameCreditUsage.created_at.desc(),
+            GameCreditUsage.id.desc(),
+        )
     )
 
     return AdminOfficialGameMoneyRead(
@@ -699,4 +771,7 @@ def get_official_game_money(
         refunds=refunds,
         credits=credits,
         credit_usages=credit_usages,
+        offset=page_offset,
+        limit=page_limit,
+        next_offset=page_offset + page_limit if has_more else None,
     )

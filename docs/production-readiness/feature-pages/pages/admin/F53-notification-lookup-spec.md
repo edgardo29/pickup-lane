@@ -57,7 +57,7 @@ search, or filtering by type, read state, or date, and no total count.
 The detail compares the stored notification with current app state. A
 destination can be available, unavailable, broken, or not applicable.
 
-- **Game links** stop being available when the game is deleted, unpublished,
+- **Game links** stop being available when the game is deleted,
   cancelled, expired, or removed, or when the game is hidden and the recipient
   can no longer open it. A game that has started or completed keeps its link.
 - **Need a Sub links** stop being available when the post is no longer active or

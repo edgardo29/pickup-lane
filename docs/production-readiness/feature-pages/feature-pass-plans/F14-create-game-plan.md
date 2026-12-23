@@ -1,7 +1,6 @@
 # F14 — Create Game Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F14-create-game-spec.md`  
-**Endpoints:** `GET /user-payment-methods`, `GET /community-games/publish-fee` (new), `POST /community-games/publish`, `GET /community-games/publish-attempts/{attempt_id}`; email verification uses the shared [Email Verification](../pages/player-facing/F11-email-verification-spec.md) flow. `GET /host-publish-fees/me` is no longer called once the publish-fee check replaces it.
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F14-create-game-spec.md`
 
 ## 1. Page requirements
 

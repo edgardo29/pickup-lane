@@ -1,7 +1,6 @@
 # F29 — Create Official Game Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/admin/F29-create-official-game-spec.md`  
-**Endpoints:** `POST /admin/official-games`, `GET /admin/venues`, `GET /admin/venues/{venue_id}/images`, `GET /admin/venue-images/upload-readiness`, `POST /admin/venues/{venue_id}/images/upload-url`, `POST /admin/venue-images/{venue_image_id}/complete`
+**Page specification:** `docs/production-readiness/feature-pages/pages/admin/F29-create-official-game-spec.md`
 
 ## 1. Page requirements
 

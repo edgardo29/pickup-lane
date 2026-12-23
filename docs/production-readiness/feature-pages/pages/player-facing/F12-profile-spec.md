@@ -42,7 +42,7 @@ Only an eligible Google account without a password sees Add Password. Password l
 
 ### 4.4. Account Deletion Consequences
 
-Deleting the account removes the sign-in identity and personal details, detaches saved cards, and cancels the user's future bookings, guests, waitlist entries, hosted community games, and Need a Sub posts and requests. Released spots go to waitlisted players when available. Deletion itself issues no refund or game credit for cancelled bookings. The full cleanup is described in [User Detail](../admin/F40-user-detail-spec.md#46-account-deletion).
+Deleting the account removes the sign-in identity and personal details, detaches saved cards, and cancels the user's future bookings, guests, waitlist entries, hosted community games, and Need a Sub posts and requests. Released spots go to waitlisted players when available. Deletion itself issues no refund or game credit for cancelled bookings. The full cleanup is described in [User Detail](../admin/F40-user-detail-spec.md#39-delete-account).
 
 Self-service deletion differs from admin deletion:
 

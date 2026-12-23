@@ -164,7 +164,6 @@ def build_notification_action(
         if (
             game is None
             or game.deleted_at is not None
-            or game.publish_status != "published"
             or game.game_status in GAME_STATUSES_WITH_DISABLED_INBOX_ACTIONS
         ):
             return None

@@ -1,7 +1,6 @@
 # F20 — Need a Sub Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F20-need-a-sub-spec.md`  
-**Endpoints:** `GET /need-a-sub/posts/cards`, `GET /need-a-sub/posts/{sub_post_id}`
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F20-need-a-sub-spec.md`
 
 ## 1. Page requirements
 
@@ -48,8 +47,8 @@ One row per specified case from Sections 3–5 of the page specification.
 |---|---|---|---|---|---|---|
 | 1 | F20-1, Section 3.3 | A signed-out visitor gets All Posts summary cards without signing in | R1, R8 | `test_signed_out_visitors_get_all_posts` | Signed-out visitors were refused All Posts | `need_a_sub_post_service.py` |
 | 2 | F20-1, Section 3.3 | A signed-out visitor cannot open My Posts | R8 | `test_signed_out_visitors_cannot_open_my_posts` | My Posts let a signed-out visitor in | `need_a_sub_post_service.py` |
-| 3 | F20-2, Section 3.3 | A signed-in account gets All Posts, whether active, unverified, or suspended (User Detail, Section 4.10) | R1, R9 | `test_signed_in_accounts_get_all_posts_including_unverified_and_suspended` | Signed-in accounts were refused All Posts | `need_a_sub_post_service.py` |
-| 4 | F20-4 | A signed-in account opens My Posts, whether active, unverified, or suspended (User Detail, Section 4.10) | R1, R13 | `test_signed_in_accounts_open_my_posts_including_unverified_and_suspended` | Signed-in accounts were refused My Posts | `need_a_sub_post_service.py` |
+| 3 | F20-2, Section 3.3 | A signed-in account gets All Posts, whether active, unverified, or suspended (User Detail, Section 3.12) | R1, R9 | `test_signed_in_accounts_get_all_posts_including_unverified_and_suspended` | Signed-in accounts were refused All Posts | `need_a_sub_post_service.py` |
+| 4 | F20-4 | A signed-in account opens My Posts, whether active, unverified, or suspended (User Detail, Section 3.12) | R1, R13 | `test_signed_in_accounts_open_my_posts_including_unverified_and_suspended` | Signed-in accounts were refused My Posts | `need_a_sub_post_service.py` |
 | 5 | F20-4 | A deleted or deleting account cannot open My Posts | R13 | `test_a_deleted_or_deleting_account_cannot_open_my_posts` | Sign-in accepted deleted and deleting accounts | `auth_service.py` |
 | 6 | F20-3 | A date returns the posts filed under that local calendar date | R2, R10 | `test_a_date_lists_the_posts_filed_under_that_chicago_date` | The list ignored the selected date | `need_a_sub_post_service.py` |
 | 7 | F20-4, Section 4.1 | My Posts returns only the signed-in owner's eligible posts for that date | R13 | `test_my_posts_shows_only_the_owners_eligible_posts_that_day` | My Posts included other owners' posts | `need_a_sub_post_service.py` |

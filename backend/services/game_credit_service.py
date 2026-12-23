@@ -235,6 +235,24 @@ def get_checkout_redeem_usages_for_update(
     return list(db.scalars(statement).all())
 
 
+def credit_usage_not_restored():
+    """Matches a credit use that no restore has put back yet.
+
+    Restoring a redeemed use adds a restore row pointing at it; the redeemed
+    row itself keeps its status.
+    """
+    already_restored = (
+        select(GameCreditUsage.original_usage_id)
+        .where(
+            GameCreditUsage.usage_type == RESTORE_USAGE_TYPE,
+            GameCreditUsage.usage_status == RESTORED_USAGE_STATUS,
+            GameCreditUsage.original_usage_id.is_not(None),
+        )
+        .scalar_subquery()
+    )
+    return GameCreditUsage.id.not_in(already_restored)
+
+
 def redeemed_usages_that_fit(
     db: Session,
     booking_id: uuid.UUID,
@@ -248,15 +266,6 @@ def redeemed_usages_that_fit(
     A redeemed use can be restored only whole, once, onto a credit that was not
     reversed; a use larger than what is left of limit_cents is skipped.
     """
-    already_restored = (
-        select(GameCreditUsage.original_usage_id)
-        .where(
-            GameCreditUsage.usage_type == RESTORE_USAGE_TYPE,
-            GameCreditUsage.usage_status == RESTORED_USAGE_STATUS,
-            GameCreditUsage.original_usage_id.is_not(None),
-        )
-        .scalar_subquery()
-    )
     statement = (
         select(GameCreditUsage)
         .join(GameCredit, GameCreditUsage.game_credit_id == GameCredit.id)
@@ -266,7 +275,7 @@ def redeemed_usages_that_fit(
             GameCreditUsage.usage_status == REDEEMED_USAGE_STATUS,
             GameCredit.user_id == user_id,
             GameCredit.credit_status != "reversed",
-            GameCreditUsage.id.not_in(already_restored),
+            credit_usage_not_restored(),
         )
         .order_by(
             GameCredit.created_at.asc(),

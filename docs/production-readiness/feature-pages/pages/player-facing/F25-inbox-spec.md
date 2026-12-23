@@ -26,7 +26,7 @@ Inbox lets a signed-in player read account and platform updates alongside game, 
 
 ### 4.1. Private, Source-Owned Feed
 
-Only the signed-in user's updates appear. A suspension notice must also be accessible through the restricted account experience described in [User Detail](../admin/F40-user-detail-spec.md#410-suspended-player-experience), so it does not depend on Inbox access while suspended. Counts, current destination availability, and action links come from the notification display rules, rather than being guessed from message text. Shared notification behavior is owned by the local notification display contract; this page owns filtering, presentation, and read interaction.
+Only the signed-in user's updates appear. A suspension notice must also be accessible through the restricted account experience described in [User Detail](../admin/F40-user-detail-spec.md#312-suspended-player-experience), so it does not depend on Inbox access while suspended. Counts, current destination availability, and action links come from the notification display rules, rather than being guessed from message text. Shared notification behavior is owned by the local notification display contract; this page owns filtering, presentation, and read interaction.
 
 ### 4.2. Loading and Recovery
 

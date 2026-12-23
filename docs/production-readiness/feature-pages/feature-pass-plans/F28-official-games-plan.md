@@ -1,7 +1,6 @@
 # F28 — Official Games Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/admin/F28-official-games-spec.md`  
-**Endpoints:** `GET /admin/official-games`
+**Page specification:** `docs/production-readiness/feature-pages/pages/admin/F28-official-games-spec.md`
 
 ## 1. Page requirements
 
@@ -18,7 +17,7 @@
 | R9 | 3.3 | **Missing host** appears on active games that have no assigned host | Yes | — |
 | R10 | 3.3 | Selecting a card opens Official Game Manage | Yes | — |
 | R11 | 3.4 | Games load in batches of 24; **Load More** adds the next batch | Yes | — |
-| R12 | 4.1 | Only published official games appear; community and deleted games never appear | Yes | — |
+| R12 | 4.1 | Only official games appear; community and deleted games never appear | Yes | — |
 | R13 | 4.1 | Cancelled, expired, and removed games stay in their tabs | Yes | — |
 | R14 | 4.2 | Active and Full list the soonest games first; the other tabs list the most recent first | Yes | — |
 | R15 | 4.3 | Booked spots count confirmed players and players with an active checkout hold | Yes | — |
@@ -58,7 +57,6 @@ One row per specified case from Sections 3–5 of the page specification.
 | 18 | F28-9 | A search or date with no matches returns no games and no next batch | R3, R4, R11 | `test_search_and_date.py::test_a_search_or_date_with_no_matches_returns_no_games_and_no_next_batch` | Ignored the search (search case); ignored the date (date case); also, separately: always reported a next batch | `official_game_query_service.py` |
 | 19 | F28-10, Section 4.1 | A community game is not listed | R12 | `test_what_is_listed.py::test_a_community_game_is_not_listed` | Listed games of every type | `official_game_query_service.py` |
 | 20 | F28-10, Section 4.1 | A deleted official game is not listed | R12 | `test_what_is_listed.py::test_a_deleted_official_game_is_not_listed` | Listed deleted games | `official_game_query_service.py` |
-| 21 | Section 4.1 | An unpublished official game is not listed | R12 | `test_what_is_listed.py::test_an_unpublished_official_game_is_not_listed` | Listed unpublished games | `official_game_query_service.py` |
 | 22 | Section 4.3 | Booked spots count confirmed players, including players added by staff, and players whose checkout hold has not expired | R8, R15 | `test_booked_spots.py::test_booked_spots_count_confirmed_players_and_active_checkout_holds` | Counted only confirmed players; also, separately: left out players added by staff, left out holds waiting on card authentication, left out a guest whose own payment hold is active, and ended holds one second early | `official_game_query_service.py` |
 | 23 | Section 4.3 | A checkout hold is not counted as booked from the moment it expires | R8, R15 | `test_booked_spots.py::test_an_expired_checkout_hold_is_not_counted_as_booked` | Counted every place waiting for payment, as before the fix; also, separately: counted a hold at the moment it expires | `official_game_query_service.py` |
 | 24 | Section 3.1, Section 4.3 | A game filled only by expired checkout holds stays in Active, not Full | R1, R15 | `test_booked_spots.py::test_a_game_filled_only_by_expired_checkout_holds_stays_in_active` | Split Active and Full by the count from before the fix | `official_game_query_service.py` |

@@ -1,7 +1,6 @@
 # F25 — Inbox Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F25-inbox-spec.md`  
-**Endpoints:** `GET /inbox/app-updates`, `GET /inbox/game-activity`, `GET /inbox/counts`, `PUT /inbox/app-updates/global-seen`, `PUT /inbox/app-updates/platform-notices/{notice_id}/read`, `PATCH /notifications/{notification_id}/read`, `GET /account-suspended`
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F25-inbox-spec.md`
 
 ## 1. Page requirements
 
@@ -58,7 +57,7 @@ One row per specified case from Sections 3–5 of the page specification.
 | 14 | F25-4, Section 4.1 | A global seen marker issued to another user is rejected and changes nothing | R12, R13 | `test_a_global_seen_marker_issued_to_another_user_is_rejected` | The seen marker's user was not checked | `inbox_service.py` |
 | 15 | F25-8 | A rejected global seen marker leaves the notice new; a later valid save marks it seen | R12 | `test_a_rejected_global_seen_marker_leaves_the_notice_new_until_a_later_save` | A rejected marker still saved the seen position | `inbox_service.py` |
 | 16 | F25-5 | A notification whose game is active or completed returns an enabled action to that game | R10, R15 | `test_a_notification_for_an_available_game_returns_an_action_to_that_game` | Available games returned no action; separately, completed games were treated as gone | `notification_display_service.py`, `game_rules.py` |
-| 17 | F25-6 | A notification whose game was cancelled, expired, removed, deleted, left in draft, or archived keeps its text and returns no action | R10, R15 | `test_a_notification_for_a_game_that_is_gone_keeps_its_text_and_has_no_action` | Only a missing game lost its action | `notification_display_service.py` |
+| 17 | F25-6 | A notification whose game was cancelled, expired, removed, or deleted keeps its text and returns no action | R10, R15 | `test_a_notification_for_a_game_that_is_gone_keeps_its_text_and_has_no_action` | Only a missing game lost its action | `notification_display_service.py` |
 | 18 | F25-6 | A notification for a hidden game the user can no longer open returns a disabled action with its reason and no destination | R11, R15 | `test_a_hidden_game_the_user_can_no_longer_open_has_a_disabled_action` | Hidden-game access was not checked | `notification_display_service.py` |
 | 19 | F25-6 | A Need a Sub chat notification after the user lost chat access returns a disabled action with its reason and no destination | R11, R15 | `test_a_need_a_sub_chat_notice_after_losing_chat_access_has_a_disabled_action` | Chat access was not checked | `notification_display_service.py` |
 | 20 | F25-6, Section 4.1 | A policy notice's action is not chosen from its message text | R15 | `test_a_policy_notice_action_is_not_chosen_from_its_message_text` | Restored choosing the policy page from the message text | `notification_display_service.py` |
@@ -112,7 +111,7 @@ One row per specified case from Sections 3–5 of the page specification.
 | 27 | F25-12 | A signed-out visitor is sent to Sign In | R13 | `F25-12: a signed-out visitor is sent to Sign In` | The Inbox guard let signed-out visitors in | `RouteGuards.jsx` |
 | 28 | F25-12 | An empty feed shows its empty message, and an empty filter result shows the message for that filter: All and New in App Updates; All, Unread, and Read in Game Activity | R3 | `F25-12: an empty feed shows its empty message, and each empty filter result names its filter` | Empty results always showed the All message | `inboxSelectors.js` |
 | 29 | F25-13 | A suspended user who opens Inbox reaches Account Suspended | R14 | `F25-13: a suspended user who opens Inbox reaches Account Suspended` | The Inbox guard let suspended accounts in | `RouteGuards.jsx` |
-| 30 | F25-13 | Account Suspended shows the suspension notice and the restrictions from User Detail, Section 4.10 | R14 | `F25-13: Account Suspended shows the suspension notice and the restrictions` | The notice message was left out | `AccountSuspendedPage.jsx` |
+| 30 | F25-13 | Account Suspended shows the suspension notice and the restrictions from User Detail, Section 3.12 | R14 | `F25-13: Account Suspended shows the suspension notice and the restrictions` | The notice message was left out | `AccountSuspendedPage.jsx` |
 | 31 | F25-14 | The official-game change notice shows what changed, the choice to keep the booking or request removal, and a View game action | R2 | `F25-14: the official-game change notice shows what changed, the choice to keep the booking or request removal, and View game` | The modal showed the summary in place of the message | `NotificationModal.jsx` |
 | 32 | F25-15, Section 4.2 | After an account switch during Load More, the old batch is ignored, no prior-account row appears, and the new feed loads and paginates | R18, R20 | `F25-15: after an account switch during Load More, the old batch is ignored and the new feed loads and paginates` | Late batches were applied to whatever feed was showing | `useInboxPageModel.js` |
 | 33 | F25-3, Section 4.2 | A read save that finishes after a switch to New removes the opened row from the New list | R8, R16 | `F25-3: a read save that finishes after a switch to New removes the row from the New list` | A finished read save used the filter from when the row was opened | `useInboxPageModel.js` |

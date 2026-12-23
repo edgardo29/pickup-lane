@@ -1,7 +1,6 @@
 # F09 — Check Email Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F09-check-email-spec.md`  
-**Endpoints:** None. The page requests a password-reset email through the Firebase browser SDK.
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F09-check-email-spec.md`
 
 ## 1. Page requirements
 

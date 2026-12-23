@@ -449,7 +449,7 @@ export function AppRoutes() {
       <Route
         path="/create-game"
         element={
-          // A suspended player cannot publish a new game (User Detail, 4.10).
+          // A suspended player cannot publish a new game (User Detail, 3.12).
           <RequireActiveAppUser>
             <CreateGamePage />
           </RequireActiveAppUser>

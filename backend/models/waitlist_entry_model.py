@@ -58,7 +58,14 @@ class WaitlistEntry(Base):
             "(authorized_amount_cents IS NULL OR authorized_amount_cents >= 0)",
             name="ck_waitlist_entries_authorized_amount_non_negative",
         ),
-        Index("ix_waitlist_entries_game_id", "game_id"),
+        Index(
+            "ix_waitlist_entries_game_position",
+            "game_id",
+            "position",
+            "joined_at",
+            "created_at",
+            "id",
+        ),
         Index("ix_waitlist_entries_user_id", "user_id"),
         Index("ix_waitlist_entries_waitlist_status", "waitlist_status"),
         Index(

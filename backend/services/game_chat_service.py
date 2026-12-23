@@ -182,12 +182,6 @@ def validate_game_chat_references(db: Session, chat_data: dict[str, object]) -> 
             detail="This game does not have chat enabled.",
         )
 
-    if db_game.publish_status == "archived":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Archived games cannot create chat rooms.",
-        )
-
     if db_game.game_status not in OPEN_GAME_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -385,12 +379,6 @@ def get_or_create_active_game_chat(db: Session, db_game: Game) -> GameChat:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This game does not have chat enabled.",
-        )
-
-    if db_game.publish_status == "archived":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Archived games cannot create chat rooms.",
         )
 
     if db_game.game_status not in OPEN_GAME_STATUSES:

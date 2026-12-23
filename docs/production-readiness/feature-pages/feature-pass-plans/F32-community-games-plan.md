@@ -1,7 +1,6 @@
 # F32 — Community Games Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/admin/F32-community-games-spec.md`  
-**Endpoints:** `GET /admin/community-games`
+**Page specification:** `docs/production-readiness/feature-pages/pages/admin/F32-community-games-spec.md`
 
 ## 1. Page requirements
 

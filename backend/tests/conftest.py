@@ -5,7 +5,8 @@ Every test run:
 1. Uses synthetic settings only. Real keys and the development database are
    never loaded.
 2. Refuses to run unless the database is ``pickup_lane_test_db``.
-3. Rebuilds the test database schema from the Alembic migrations.
+3. Reuses the test database schema when it matches the current migrations and
+   is empty; otherwise rebuilds it from the Alembic migrations.
 4. Runs each test inside a database transaction that is rolled back afterward.
 
 Network access is blocked by pytest-socket (see ``pytest.ini``). Tests marked
@@ -78,10 +79,11 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
-def pytest_configure(config: pytest.Config) -> None:
-    # Runs before any backend module is imported, so the app only ever sees
-    # these settings. TEST_DATABASE_URL comes from the environment (CI) or
-    # backend/.env (local); nothing else is read from backend/.env.
+def _use_test_settings() -> None:
+    # Runs when this file is imported, before any folder's conftest.py, so the
+    # app only ever sees these settings, even when one folder or file is run
+    # alone. TEST_DATABASE_URL comes from the environment (CI) or backend/.env
+    # (local); nothing else is read from backend/.env.
     database_url = os.environ.get("TEST_DATABASE_URL") or dotenv_values(
         REPO_ROOT / "backend" / ".env"
     ).get("TEST_DATABASE_URL")
@@ -92,6 +94,9 @@ def pytest_configure(config: pytest.Config) -> None:
     os.environ.update(SYNTHETIC_SETTINGS, DATABASE_URL=database_url)
     for name in REMOVED_SETTINGS:
         os.environ.pop(name, None)
+
+
+_use_test_settings()
 
 
 def pytest_collection_modifyitems(
@@ -193,7 +198,10 @@ def _test_database(request: pytest.FixtureRequest):
     from sqlalchemy import create_engine, text
     from sqlalchemy.pool import NullPool
 
-    engine = create_engine(os.environ["DATABASE_URL"], poolclass=NullPool)
+    from backend.database import engine as app_engine
+
+    # Check the database the app and the db fixtures actually connect to.
+    engine = create_engine(app_engine.url, poolclass=NullPool)
     lock_connection = engine.connect()
     try:
         name = lock_connection.scalar(text("SELECT current_database()"))

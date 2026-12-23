@@ -139,7 +139,7 @@ def create_official_game_player_added_notification(
     admin_user: User,
     now: datetime,
 ) -> None:
-    if participant.user_id is None or participant.user_id == admin_user.id:
+    if participant.user_id is None:
         return
 
     resolve_unread_official_game_notification(
@@ -184,23 +184,15 @@ def create_official_game_player_removed_notification(
     participant: GameParticipant,
     booking: Booking | None,
     admin_user: User,
-    original_participant_status: str,
-    original_booking_status: str | None,
     now: datetime,
 ) -> None:
-    if (
-        original_participant_status == "pending_payment"
-        or original_booking_status == "pending_payment"
-    ):
-        return
-
     is_guest_removal = participant.participant_type == "guest"
     recipient_user_id = (
         booking.buyer_user_id
         if is_guest_removal and booking is not None
         else participant.user_id
     )
-    if recipient_user_id is None or recipient_user_id == admin_user.id:
+    if recipient_user_id is None:
         return
 
     if not is_guest_removal:

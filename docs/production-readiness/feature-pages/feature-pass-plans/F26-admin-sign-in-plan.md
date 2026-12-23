@@ -1,7 +1,6 @@
 # F26 — Admin Sign In Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/admin/F26-admin-sign-in-spec.md`  
-**Endpoints:** `GET /admin/me`, `GET /auth/me`
+**Page specification:** `docs/production-readiness/feature-pages/pages/admin/F26-admin-sign-in-spec.md`
 
 ## 1. Page requirements
 

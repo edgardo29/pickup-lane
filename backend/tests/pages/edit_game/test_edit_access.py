@@ -199,28 +199,6 @@ def test_a_game_that_is_no_longer_active_rejects_edits(
 
 
 @pytest.mark.page("F18", 7)
-@pytest.mark.parametrize("publish_status", ["draft", "archived"])
-def test_an_unpublished_game_rejects_edits(clock, db, client, firebase, publish_status):
-    game, host = hosted_game(
-        clock, db, publish_status=publish_status, published_at=None
-    )
-    headers = firebase.sign_in(host)
-
-    save = edit_notes(client, headers, game)
-    details = edit_details(client, headers, game)
-
-    assert [save.status_code, details.status_code] == [400, 400]
-    assert (
-        save.json()["detail"]
-        == details.json()["detail"]
-        == ("Only published active games can be edited.")
-    )
-    db.refresh(game)
-    assert game.game_notes is None
-    assert saved_payment_methods(db, game) == [VENMO]
-
-
-@pytest.mark.page("F18", 7)
 # At the exact start moment and after it.
 @pytest.mark.parametrize("minutes_since_start", [0, 1])
 def test_a_started_game_rejects_edits(clock, db, client, firebase, minutes_since_start):

@@ -2,11 +2,10 @@ import uuid
 from datetime import date
 
 from fastapi import APIRouter, Depends, Query, status
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.models import Booking, User, WaitlistEntry
+from backend.models import User
 from backend.routes.retired_route_helpers import raise_retired_mutation_route
 from backend.schemas import (
     AdminChatMessageContentRead,
@@ -14,6 +13,13 @@ from backend.schemas import (
     AdminChatModerationActionCreate,
     AdminChatModerationActionResultRead,
     AdminChatSummaryRead,
+    AdminGameChangeRemovalClose,
+    AdminGameChangeRemovalPreviewRead,
+    AdminGameChangeRemovalProcess,
+    AdminGameChangeRemovalRequestPageRead,
+    AdminGameChangeRemovalRequestRead,
+    AdminGameChangeRemovalResultRead,
+    AdminOfficialGameBookingPageRead,
     AdminOfficialGameCancelExecute,
     AdminOfficialGameCancellationPreviewRead,
     AdminOfficialGameCancellationResultRead,
@@ -23,7 +29,7 @@ from backend.schemas import (
     AdminOfficialGameHostRemove,
     AdminOfficialGameListRead,
     AdminOfficialGameMoneyRead,
-    AdminOfficialGameParticipantRead,
+    AdminOfficialGameParticipantPageRead,
     AdminOfficialGamePlayerAdd,
     AdminOfficialGamePlayerRemovalExecute,
     AdminOfficialGamePlayerRemovalPreviewRead,
@@ -31,13 +37,13 @@ from backend.schemas import (
     AdminOfficialGameRead,
     AdminOfficialGameUpdate,
     AdminOfficialGameUserSearchRead,
-    BookingRead,
-    CurrentUserWaitlistEntryRead,
+    AdminOfficialGameWaitlistPageRead,
     GameParticipantRead,
 )
 from backend.services.admin_game_sensitive_read_service import (
     read_official_game_bookings,
     read_official_game_cancellation_preview,
+    read_official_game_change_removal_preview,
     read_official_game_money,
     read_official_game_removal_preview,
     read_official_game_waitlist,
@@ -57,10 +63,16 @@ from backend.services.chat_moderation_admin_service import (
 from backend.services.game_cancellation_service import (
     execute_official_game_cancellation,
 )
+from backend.services.game_change_removal_processing_service import (
+    close_game_change_removal_request,
+    list_game_change_removal_requests,
+    process_game_change_removal,
+)
 from backend.services.official_game_player_removal_service import (
     execute_official_game_player_removal,
 )
 from backend.services.official_game_query_service import (
+    build_admin_official_game_read,
     list_official_game_participants,
     list_official_games,
 )
@@ -117,7 +129,7 @@ def create_admin_official_game(
         admin_user=current_admin,
         create_request=create_request,
     )
-    return AdminOfficialGameRead(game=game)
+    return build_admin_official_game_read(db, game)
 
 
 @router.get("/{game_id}", response_model=AdminOfficialGameRead)
@@ -128,7 +140,7 @@ def get_admin_official_game(
 ) -> AdminOfficialGameRead:
     del current_admin
     game = get_official_game_or_404(db, game_id)
-    return AdminOfficialGameRead(game=game)
+    return build_admin_official_game_read(db, game)
 
 
 @router.get("/{game_id}/chat/summary", response_model=AdminChatSummaryRead)
@@ -256,7 +268,7 @@ def restore_admin_official_game_chat_message_route(
 
 @router.get(
     "/{game_id}/participants",
-    response_model=list[AdminOfficialGameParticipantRead],
+    response_model=AdminOfficialGameParticipantPageRead,
 )
 def list_admin_official_game_participants(
     game_id: uuid.UUID,
@@ -264,39 +276,14 @@ def list_admin_official_game_participants(
     limit: int = Query(default=DEFAULT_COLLECTION_LIMIT, ge=1, le=MAX_COLLECTION_LIMIT),
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_active_admin),
-) -> list[AdminOfficialGameParticipantRead]:
+) -> AdminOfficialGameParticipantPageRead:
     del current_admin
-    participants = list_official_game_participants(
-        db,
-        game_id,
-        limit=limit,
-        offset=offset,
-    )
-    user_ids = {
-        participant.user_id
-        for participant in participants
-        if participant.user_id is not None
-    }
-    emails_by_user_id = {}
-    if user_ids:
-        emails_by_user_id = dict(
-            db.execute(select(User.id, User.email).where(User.id.in_(user_ids))).all()
-        )
-
-    return [
-        AdminOfficialGameParticipantRead.model_validate(participant).model_copy(
-            update={
-                "user_email": participant.guest_email
-                or emails_by_user_id.get(participant.user_id),
-            }
-        )
-        for participant in participants
-    ]
+    return list_official_game_participants(db, game_id, limit=limit, offset=offset)
 
 
 @router.get(
     "/{game_id}/bookings",
-    response_model=list[BookingRead],
+    response_model=AdminOfficialGameBookingPageRead,
 )
 def list_admin_official_game_bookings(
     game_id: uuid.UUID,
@@ -304,7 +291,7 @@ def list_admin_official_game_bookings(
     limit: int = Query(default=DEFAULT_COLLECTION_LIMIT, ge=1, le=MAX_COLLECTION_LIMIT),
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_active_admin),
-) -> list[Booking]:
+) -> AdminOfficialGameBookingPageRead:
     return read_official_game_bookings(
         db, admin=current_admin, game_id=game_id, limit=limit, offset=offset
     )
@@ -312,7 +299,7 @@ def list_admin_official_game_bookings(
 
 @router.get(
     "/{game_id}/waitlist",
-    response_model=list[CurrentUserWaitlistEntryRead],
+    response_model=AdminOfficialGameWaitlistPageRead,
 )
 def list_admin_official_game_waitlist(
     game_id: uuid.UUID,
@@ -320,7 +307,7 @@ def list_admin_official_game_waitlist(
     limit: int = Query(default=DEFAULT_COLLECTION_LIMIT, ge=1, le=MAX_COLLECTION_LIMIT),
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_active_admin),
-) -> list[WaitlistEntry]:
+) -> AdminOfficialGameWaitlistPageRead:
     return read_official_game_waitlist(
         db, admin=current_admin, game_id=game_id, limit=limit, offset=offset
     )
@@ -332,10 +319,14 @@ def list_admin_official_game_waitlist(
 )
 def get_admin_official_game_money(
     game_id: uuid.UUID,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=DEFAULT_COLLECTION_LIMIT, ge=1, le=MAX_COLLECTION_LIMIT),
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_active_admin),
 ) -> AdminOfficialGameMoneyRead:
-    return read_official_game_money(db, admin=current_admin, game_id=game_id)
+    return read_official_game_money(
+        db, admin=current_admin, game_id=game_id, limit=limit, offset=offset
+    )
 
 
 @router.get(
@@ -371,7 +362,7 @@ def update_admin_official_game(
         game_id=game_id,
         update_request=update_request,
     )
-    return AdminOfficialGameRead(game=game)
+    return build_admin_official_game_read(db, game)
 
 
 @router.post(
@@ -419,7 +410,7 @@ def assign_admin_official_game_host(
         game_id=game_id,
         host_request=host_request,
     )
-    return AdminOfficialGameRead(game=game)
+    return build_admin_official_game_read(db, game)
 
 
 @router.post(
@@ -496,6 +487,76 @@ def execute_admin_official_game_player_removal(
     )
 
 
+@router.get(
+    "/{game_id}/change-removal-requests",
+    response_model=AdminGameChangeRemovalRequestPageRead,
+)
+def list_admin_official_game_change_removal_requests(
+    game_id: uuid.UUID,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=DEFAULT_COLLECTION_LIMIT, ge=1, le=MAX_COLLECTION_LIMIT),
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_active_admin),
+) -> AdminGameChangeRemovalRequestPageRead:
+    del current_admin
+    return list_game_change_removal_requests(db, game_id, limit=limit, offset=offset)
+
+
+@router.post(
+    "/{game_id}/change-removal-requests/{request_id}/preview",
+    response_model=AdminGameChangeRemovalPreviewRead,
+)
+def preview_admin_official_game_change_removal(
+    game_id: uuid.UUID,
+    request_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_active_admin),
+) -> AdminGameChangeRemovalPreviewRead:
+    return read_official_game_change_removal_preview(
+        db, admin=current_admin, game_id=game_id, request_id=request_id
+    )
+
+
+@router.post(
+    "/{game_id}/change-removal-requests/{request_id}/process",
+    response_model=AdminGameChangeRemovalResultRead,
+)
+def process_admin_official_game_change_removal(
+    game_id: uuid.UUID,
+    request_id: uuid.UUID,
+    process_request: AdminGameChangeRemovalProcess,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_recent_active_admin),
+) -> AdminGameChangeRemovalResultRead:
+    return process_game_change_removal(
+        db,
+        admin_user=current_admin,
+        game_id=game_id,
+        request_id=request_id,
+        process_request=process_request,
+    )
+
+
+@router.post(
+    "/{game_id}/change-removal-requests/{request_id}/close",
+    response_model=AdminGameChangeRemovalRequestRead,
+)
+def close_admin_official_game_change_removal_request(
+    game_id: uuid.UUID,
+    request_id: uuid.UUID,
+    close_request: AdminGameChangeRemovalClose,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_active_admin),
+) -> AdminGameChangeRemovalRequestRead:
+    return close_game_change_removal_request(
+        db,
+        admin_user=current_admin,
+        game_id=game_id,
+        request_id=request_id,
+        close_request=close_request,
+    )
+
+
 @router.delete("/{game_id}/host", status_code=status.HTTP_410_GONE)
 def remove_admin_official_game_host(
     game_id: uuid.UUID,
@@ -524,4 +585,4 @@ def remove_admin_official_game_host_action(
         game_id=game_id,
         remove_request=AdminOfficialGameHostRemove(reason=remove_request.reason),
     )
-    return AdminOfficialGameRead(game=game)
+    return build_admin_official_game_read(db, game)

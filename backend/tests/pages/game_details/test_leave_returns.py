@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 
 from backend.models import (
     DurableJob,
+    Game,
     GameCredit,
     GameParticipant,
     MoneyIssue,
@@ -24,6 +25,7 @@ from backend.tests.pages.game_details.conftest import (
     official_game,
     paying_player,
     roster,
+    staff_added_player,
     staff_cancel_official_game,
     staff_issue_credit,
     staff_removal_preview,
@@ -757,9 +759,11 @@ def test_after_a_guests_value_came_back_on_a_credit_paid_booking_staff_cancellin
 
 
 @pytest.mark.page("F16")
-def test_staff_removal_sends_a_booking_that_already_had_credit_back_to_money_review(
+def test_staff_removal_of_a_booking_that_already_had_credit_back_refunds_only_the_rest(
     clock, db, client, firebase, stripe
 ):
+    # $20 by card for two $10 places; the guest's $10 already came back as
+    # game credit, so staff removal offers to refund only the other $10.
     game, user, _booking = booked_official_game(clock, db, client, firebase, guests=1)
     assert remove_guest(client, firebase, game, user, CREDIT).status_code == 200
     place = db.scalars(
@@ -772,12 +776,13 @@ def test_staff_removal_sends_a_booking_that_already_had_credit_back_to_money_rev
 
     preview = staff_removal_preview(db, game, place)
 
-    assert (preview.classification, preview.blocking_reasons) == (
-        "manual_review_required",
-        [
-            "Game credit already given back for this booking requires money support review."
-        ],
-    )
+    assert (
+        preview.classification,
+        preview.blocking_reasons,
+        preview.cash_refundable_cents,
+        preview.credit_restorable_cents,
+        preview.credit_issuable_cents,
+    ) == ("refund_cash", [], 1000, 0, 0)
 
 
 @pytest.mark.page("F16", 34)
@@ -798,3 +803,151 @@ def test_a_refund_complete_notice_for_a_staff_cancellation_does_not_claim_credit
             "Your refund was processed for this canceled official game.",
         )
     ]
+
+
+def official_host(clock, db, client, firebase):
+    """A player staff added to a paid official game two days out and made host."""
+    start_at_database_time(clock, db)
+    staff = admin(db)
+    game = official_game(db, starts_at=database_now(db) + timedelta(days=2))
+    host, card = paying_player(db)
+    staff_added_player(db, game, staff, host)
+    assigned = client.post(
+        f"/admin/official-games/{game.id}/host",
+        headers=firebase.sign_in(staff),
+        json={"host_user_id": str(host.id)},
+    )
+    assert assigned.status_code == 200, assigned.text
+    return game, host, card
+
+
+def add_paid_guest(client, firebase, game, host, card):
+    response = client.post(
+        f"/checkout/games/{game.id}/guest-payment-intent",
+        headers=firebase.sign_in(host),
+        json={"guest_count": 1, "payment_method_id": str(card.id)},
+    )
+    assert response.status_code == 201, response.text
+    return response
+
+
+@pytest.mark.page("F16", 35)
+def test_an_official_host_pays_only_for_their_guest_through_checkout(
+    clock, db, client, firebase, stripe
+):
+    game, host, card = official_host(clock, db, client, firebase)
+
+    add_paid_guest(client, firebase, game, host, card)
+
+    booking = booking_for(db, game, host)
+    db.refresh(booking)
+    assert card_payment(db, booking).amount_cents == 1000
+    assert (booking.payment_status, booking.total_cents) == ("paid", 1000)
+    assert roster(db, game) == [("admin_added", "confirmed"), ("guest", "confirmed")]
+    party = db.scalars(
+        select(GameParticipant).where(GameParticipant.booking_id == booking.id)
+    ).all()
+    assert sorted(spot.price_cents for spot in party) == [0, 1000]
+
+
+@pytest.mark.page("F16", 35)
+def test_an_official_host_with_a_paid_guest_leaves_on_the_usual_terms(
+    clock, db, client, firebase, stripe
+):
+    game, host, card = official_host(clock, db, client, firebase)
+    add_paid_guest(client, firebase, game, host, card)
+    booking = booking_for(db, game, host)
+    assert leaving_returns_money(client, firebase, game, host) is True
+
+    response = leave(client, firebase, game, host, REFUND)
+
+    assert response.status_code == 200, response.text
+    db.expire_all()
+    assert db.get(Game, game.id).host_user_id is None
+    assert [
+        (refund.amount_cents, refund.payment_id)
+        for refund in db.scalars(select(Refund))
+    ] == [(1000, card_payment(db, booking).id)]
+    assert roster(db, game) == [("admin_added", "cancelled"), ("guest", "cancelled")]
+
+
+def credited_official_host(clock, db, client, firebase, *, guests):
+    """A booked $10 player made host, so staff credit their own spot in full."""
+    game, host, booking = booked_official_game(
+        clock, db, client, firebase, guests=guests
+    )
+    assigned = client.post(
+        f"/admin/official-games/{game.id}/host",
+        headers=firebase.sign_in(admin(db)),
+        json={"host_user_id": str(host.id)},
+    )
+    assert assigned.status_code == 200, assigned.text
+    return game, host, booking
+
+
+def host_credit(db, booking):
+    return db.execute(
+        select(
+            GameCredit.credit_reason,
+            GameCredit.amount_cents,
+            GameCredit.available_cents,
+        ).where(GameCredit.source_booking_id == booking.id)
+    ).all()
+
+
+@pytest.mark.page("F16", 35)
+def test_a_fully_credited_solo_host_leaves_without_a_choice_and_gets_nothing_back(
+    clock, db, client, firebase, stripe
+):
+    game, host, booking = credited_official_host(clock, db, client, firebase, guests=0)
+    assert leaving_returns_money(client, firebase, game, host) is False
+
+    response = leave(client, firebase, game, host)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["refund_eligible"] is False
+    db.refresh(game)
+    db.refresh(booking)
+    assert game.host_user_id is None
+    assert booking.booking_status == "cancelled"
+    assert roster(db, game) == [("registered_user", "cancelled")]
+    assert (refunds(db), returned_credits(db, host)) == ([], [])
+    assert host_credit(db, booking) == [("official_host_assignment", 1000, 1000)]
+
+
+@pytest.mark.page("F16", 35)
+def test_a_credited_host_with_a_paid_guest_gets_back_only_the_guests_value(
+    clock, db, client, firebase, stripe
+):
+    game, host, booking = credited_official_host(clock, db, client, firebase, guests=1)
+    assert leaving_returns_money(client, firebase, game, host) is True
+
+    missing_choice = leave(client, firebase, game, host)
+
+    assert missing_choice.status_code == 422
+    assert missing_choice.json()["detail"] == "Choose a refund or game credit."
+    db.refresh(game)
+    db.refresh(booking)
+    assert game.host_user_id == host.id
+    assert booking.booking_status == "confirmed"
+    assert roster(db, game) == [
+        ("guest", "confirmed"),
+        ("registered_user", "confirmed"),
+    ]
+    assert (refunds(db), returned_credits(db, host)) == ([], [])
+
+    response = leave(client, firebase, game, host, REFUND)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["refund_eligible"] is True
+    db.refresh(game)
+    db.refresh(booking)
+    assert game.host_user_id is None
+    assert booking.booking_status == "cancelled"
+    assert roster(db, game) == [
+        ("guest", "cancelled"),
+        ("registered_user", "cancelled"),
+    ]
+    assert refunds(db) == [(1000, "player_cancelled", "approved")]
+    assert returned_credits(db, host) == []
+    assert host_credit(db, booking) == [("official_host_assignment", 1000, 1000)]

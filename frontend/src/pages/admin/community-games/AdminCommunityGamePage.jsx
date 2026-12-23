@@ -408,16 +408,6 @@ function formatPublishFeeResult(publishFee) {
   return formatAdminCommunityStatus(publishFee.fee_status)
 }
 
-function formatCommunityOverviewStatus(game) {
-  const lifecycleStatus = formatAdminCommunityStatus(game.game_status)
-
-  if (game.publish_status === 'published') {
-    return lifecycleStatus
-  }
-
-  return `${lifecycleStatus} · ${formatAdminCommunityStatus(game.publish_status)}`
-}
-
 function formatCommunityHostPaymentMethods(game, snapshot) {
   const paymentMethods = snapshot?.payment_methods_snapshot || []
 
@@ -549,7 +539,7 @@ function CommunityOverview({ detail }) {
   } = detail
   const publishFeeSummary = formatCommunityPublishFeeSummary(publishFee)
   const overviewFields = [
-    { label: 'Status', value: formatCommunityOverviewStatus(game) },
+    { label: 'Status', value: formatAdminCommunityStatus(game.game_status) },
     { label: 'Host', value: host?.display_name || 'No host' },
     { label: 'Host eligibility', value: formatAdminCommunityStatus(host?.hosting_status) },
     { label: 'Address', value: game.address_snapshot },

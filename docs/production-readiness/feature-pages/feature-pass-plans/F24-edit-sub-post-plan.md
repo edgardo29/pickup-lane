@@ -2,8 +2,6 @@
 
 **Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F24-edit-sub-post-spec.md`
 
-**Endpoints:** `GET /need-a-sub/posts/{sub_post_id}`, `PATCH /need-a-sub/posts/{sub_post_id}`. The saved-content checks also render Post Detail and use `GET /need-a-sub/posts/{sub_post_id}/requests`, `GET /need-a-sub/my-requests`, and `GET /need-a-sub/posts/{sub_post_id}/chat`.
-
 ## 1. Page requirements
 
 | # | Spec section | Requirement | In the code? | What's missing |
@@ -17,7 +15,7 @@
 | R7 | 3.1, scenario 4 | Keep or discard unsaved changes | Yes | — |
 | R8 | 4.1, scenario 6 | Sign-in and owner-only editing | Yes | — |
 | R9 | 4.1, scenario 7; F22 4.1 | Reject inaccessible, inactive, and started posts | Yes | — |
-| R10 | 4.1, scenario 13; F40 4.10 | Suspended owners may edit an existing arrangement | Yes | — |
+| R10 | 4.1, scenario 13; F40 3.12 | Suspended owners may edit an existing arrangement | Yes | — |
 | R11 | 4.1; F22 4.1 | Verified email for saving | Yes | — |
 | R12 | 4.2, scenario 9 | Preserve requested position and player group | Yes | — |
 | R13 | 4.2, scenario 10 | Spots cannot fall below pending plus confirmed requests | Yes | — |

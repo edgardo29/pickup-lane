@@ -62,7 +62,6 @@ class GameRead(BaseModel):
     id: UUID
     game_type: str
     payment_collection_type: str
-    publish_status: str
     game_status: str
     public_visibility_status: str
     join_enforcement_status: str
@@ -98,7 +97,7 @@ class GameRead(BaseModel):
     custom_cancellation_text: str | None
     game_notes: str | None
     parking_notes: str | None
-    published_at: datetime | None
+    published_at: datetime
     cancelled_at: datetime | None
     cancelled_by_user_id: UUID | None
     cancellation_source: str | None
@@ -124,7 +123,6 @@ class GameDetailRead(BaseModel):
     id: UUID
     game_type: str
     payment_collection_type: str
-    publish_status: str
     game_status: str
     public_visibility_status: str
     join_enforcement_status: str

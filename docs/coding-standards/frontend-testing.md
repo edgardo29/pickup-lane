@@ -5,7 +5,7 @@ How frontend tests are organized, written, and run in Pickup Lane.
 ## 1. Purpose
 
 Frontend tests prove what each page shows and does, scenario by scenario
-(Section 5 of each page specification under
+(the Tests & Edge Cases section of each page specification under
 `docs/production-readiness/feature-pages/pages/`). Backend behavior, such as
 which games the API returns, is proved by backend tests; see
 `backend-testing.md`.
@@ -62,8 +62,9 @@ installed on the computer.
 ## 5. Page and scenario in the test name
 
 Every test that proves a page scenario starts its name with the page ID from
-`docs/production-readiness/feature-pages/page-inventory.md` and the Section 5
-scenario number:
+`docs/production-readiness/feature-pages/page-inventory.md` and the number of
+the one scenario it proves from the page specification's Tests & Edge Cases
+section:
 
 ```jsx
 it('F15-36: invalid date link is replaced with today', async () => {
@@ -71,7 +72,9 @@ it('F15-36: invalid date link is replaced with today', async () => {
 })
 ```
 
-A test that proves several scenarios lists each: `'F15-18, F15-23: ...'`.
+A test proves one scenario of its page, so its name lists one scenario per
+page. It lists another page's scenario only when it directly verifies
+functionality that page shares: `'F15-9, F16-4: ...'`.
 
 To find every test for a page or scenario, search the source:
 
@@ -154,5 +157,4 @@ only. They are not part of the frontend test suite, and lint skips them.
 - Do not run tests unless the user explicitly says to. Do not run Playwright
   unless the user explicitly asks for Playwright or end-to-end tests.
 - Reading files, searching, and lint checks are always allowed.
-- After running tests, report the exact commands, the results, and anything
-  not run.
+- After running tests, report the results and anything not run.

@@ -306,26 +306,124 @@ export async function listOfficialGameVenueImages({ venueId }) {
   return apiRequest(`/venue-images?venue_id=${encodeURIComponent(venueId)}`)
 }
 
-export async function listAdminOfficialGameParticipants({ firebaseUser, gameId }) {
-  return apiRequest(`/admin/official-games/${gameId}/participants`, {
+async function listAdminOfficialGameRows({ firebaseUser, limit, offset, path }) {
+  const searchParams = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  })
+
+  return apiRequest(`${path}?${searchParams.toString()}`, {
     headers: await getAdminHeaders(firebaseUser),
   })
 }
 
-export async function listAdminOfficialGameBookings({ firebaseUser, gameId }) {
-  return apiRequest(`/admin/official-games/${gameId}/bookings`, {
+export async function listAdminOfficialGameParticipants({
+  firebaseUser,
+  gameId,
+  limit,
+  offset,
+}) {
+  return listAdminOfficialGameRows({
+    firebaseUser,
+    limit,
+    offset,
+    path: `/admin/official-games/${gameId}/participants`,
+  })
+}
+
+export async function listAdminOfficialGameBookings({
+  firebaseUser,
+  gameId,
+  limit,
+  offset,
+}) {
+  return listAdminOfficialGameRows({
+    firebaseUser,
+    limit,
+    offset,
+    path: `/admin/official-games/${gameId}/bookings`,
+  })
+}
+
+export async function listAdminOfficialGameWaitlist({
+  firebaseUser,
+  gameId,
+  limit,
+  offset,
+}) {
+  return listAdminOfficialGameRows({
+    firebaseUser,
+    limit,
+    offset,
+    path: `/admin/official-games/${gameId}/waitlist`,
+  })
+}
+
+export async function getAdminOfficialGameMoney({ firebaseUser, gameId, limit = 100, offset = 0 }) {
+  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+  return apiRequest(`/admin/official-games/${gameId}/money?${query}`, {
     headers: await getAdminHeaders(firebaseUser),
   })
 }
 
-export async function listAdminOfficialGameWaitlist({ firebaseUser, gameId }) {
-  return apiRequest(`/admin/official-games/${gameId}/waitlist`, {
-    headers: await getAdminHeaders(firebaseUser),
+// One page of the game's change requests: { requests, offset, limit, has_more }.
+export async function listAdminOfficialGameChangeRemovalRequests({
+  firebaseUser,
+  gameId,
+  limit,
+  offset,
+}) {
+  return listAdminOfficialGameRows({
+    firebaseUser,
+    limit,
+    offset,
+    path: `/admin/official-games/${gameId}/change-removal-requests`,
   })
 }
 
-export async function getAdminOfficialGameMoney({ firebaseUser, gameId }) {
-  return apiRequest(`/admin/official-games/${gameId}/money`, {
-    headers: await getAdminHeaders(firebaseUser),
-  })
+export async function previewAdminOfficialGameChangeRemoval({
+  firebaseUser,
+  gameId,
+  requestId,
+}) {
+  return apiRequest(
+    `/admin/official-games/${gameId}/change-removal-requests/${requestId}/preview`,
+    {
+      method: 'POST',
+      headers: await getAdminHeaders(firebaseUser),
+    },
+  )
+}
+
+export async function closeAdminOfficialGameChangeRemoval({
+  firebaseUser,
+  gameId,
+  reason,
+  requestId,
+}) {
+  return apiRequest(
+    `/admin/official-games/${gameId}/change-removal-requests/${requestId}/close`,
+    {
+      method: 'POST',
+      headers: await getAdminHeaders(firebaseUser, true),
+      body: JSON.stringify({ reason }),
+    },
+  )
+}
+
+export async function processAdminOfficialGameChangeRemoval({
+  firebaseUser,
+  gameId,
+  previewToken,
+  reason,
+  requestId,
+}) {
+  return apiRequest(
+    `/admin/official-games/${gameId}/change-removal-requests/${requestId}/process`,
+    {
+      method: 'POST',
+      headers: await getAdminHeaders(firebaseUser, true),
+      body: JSON.stringify({ preview_token: previewToken, reason }),
+    },
+  )
 }

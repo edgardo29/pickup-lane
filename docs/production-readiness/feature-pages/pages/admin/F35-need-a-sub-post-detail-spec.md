@@ -34,7 +34,7 @@ status history with action, who changed it, reason, and date.
 
 The **Chat** tab shows the chat summary (chat status, message count, messages
 needing review, and removed messages) and the chat moderation described in
-[Community Game Detail](F33-community-game-detail-spec.md#34-chat).
+[Community Game Detail](F33-community-game-detail-spec.md#39-chat).
 
 ### 3.5. Status and Audit
 

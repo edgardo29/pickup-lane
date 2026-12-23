@@ -41,7 +41,6 @@ def test_the_game_is_created_as_a_published_active_official_game(
     game = db.get(Game, response.json()["game"]["id"])
     assert (
         game.game_type,
-        game.publish_status,
         game.game_status,
         game.public_visibility_status,
         game.join_enforcement_status,
@@ -52,7 +51,6 @@ def test_the_game_is_created_as_a_published_active_official_game(
         game.created_by_user_id,
     ) == (
         "official",
-        "published",
         "active",
         "visible",
         "open",

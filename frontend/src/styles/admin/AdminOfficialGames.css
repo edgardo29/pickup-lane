@@ -40,6 +40,12 @@
   flex-wrap: wrap;
 }
 
+.admin-official-header-note {
+  color: var(--admin-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
 .admin-official-header-actions .admin-official-button {
   min-width: 0;
   min-height: 36px;
@@ -907,7 +913,13 @@
   background:
     linear-gradient(180deg, rgba(248, 250, 252, 0.076), rgba(248, 250, 252, 0.022)),
     rgba(14, 24, 34, 1);
-  outline: 0;
+}
+
+.admin-official-button:focus-visible:not(:disabled),
+.admin-official-icon-button:focus-visible:not(:disabled),
+.admin-official-modal-close:focus-visible:not(:disabled) {
+  outline: 2px solid rgba(184, 255, 36, 0.52);
+  outline-offset: 2px;
 }
 
 .admin-official-modal-close:disabled {
@@ -1149,7 +1161,7 @@
 }
 
 .admin-removal-preview__fact span {
-  color: rgba(248, 250, 252, 0.38);
+  color: rgba(248, 250, 252, 0.56);
   font-size: 0.64rem;
   font-weight: 850;
   letter-spacing: 0.16em;
@@ -2004,7 +2016,7 @@
 }
 
 .admin-official-host-current span {
-  color: rgba(248, 250, 252, 0.38);
+  color: rgba(248, 250, 252, 0.56);
   font-size: 0.64rem;
   font-weight: 850;
   letter-spacing: 0.16em;
@@ -2036,7 +2048,7 @@
 
 .admin-official-compact-form--roster .admin-official-field,
 .admin-official-host-form .admin-official-field {
-  color: rgba(248, 250, 252, 0.38);
+  color: rgba(248, 250, 252, 0.56);
   font-size: 0.64rem;
   font-weight: 850;
   letter-spacing: 0.16em;
@@ -2052,30 +2064,15 @@
   align-items: end;
 }
 
-.admin-official-host-select {
-  min-width: 0;
-  display: grid;
-  position: relative;
-}
-
-.admin-official-host-select select {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  -webkit-appearance: none;
-  appearance: none;
-  padding-right: 38px;
-}
-
-.admin-official-host-select svg {
-  width: 16px;
-  height: 16px;
-  color: rgba(248, 250, 252, 0.86);
-  pointer-events: none;
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  transform: translateY(-50%);
+.admin-official-host-flag {
+  justify-self: start;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 109, 109, 0.4);
+  border-radius: 999px;
+  color: #ffbbb7;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 760;
 }
 
 .admin-official-host-remove {
@@ -2209,7 +2206,11 @@
 .admin-official-user-search__results button:hover:not(:disabled),
 .admin-official-user-search__results button:focus-visible:not(:disabled) {
   background: rgba(248, 250, 252, 0.055);
-  outline: 0;
+}
+
+.admin-official-user-search__results button:focus-visible:not(:disabled) {
+  outline: 2px solid rgba(184, 255, 36, 0.52);
+  outline-offset: -2px;
 }
 
 .admin-official-user-search__results button.is-selected {
@@ -2270,7 +2271,7 @@
   padding: 0 16px;
   border-top: 0;
   border-bottom: 1px solid rgba(248, 250, 252, 0.07);
-  color: rgba(248, 250, 252, 0.38);
+  color: rgba(248, 250, 252, 0.56);
   background: transparent;
   box-shadow: none;
   display: grid;
@@ -2409,6 +2410,15 @@
   margin-top: 14px;
 }
 
+.admin-official-change-requests {
+  grid-column: 1 / -1;
+}
+
+.admin-official-roster-table-header--requests,
+.admin-official-roster-row--requests {
+  grid-template-columns: minmax(0, 1.4fr) minmax(120px, 0.7fr) minmax(110px, 0.5fr) 64px;
+}
+
 .admin-official-roster-row--history {
   background: rgba(2, 8, 14, 0.06);
 }
@@ -2524,7 +2534,7 @@
 .admin-manage-summary__copy small {
   min-width: 0;
   overflow: hidden;
-  color: rgba(248, 250, 252, 0.38);
+  color: rgba(248, 250, 252, 0.56);
   font-size: 0.64rem;
   font-weight: 850;
   letter-spacing: 0.16em;
@@ -2714,7 +2724,7 @@
 
 .admin-official-overview-field span {
   min-width: 0;
-  color: rgba(248, 250, 252, 0.38);
+  color: rgba(248, 250, 252, 0.56);
   font-size: 0.64rem;
   font-weight: 850;
   letter-spacing: 0.14em;
@@ -3018,7 +3028,7 @@
 
 .admin-booking-card__header small,
 .admin-booking-card__fact span {
-  color: rgba(248, 250, 252, 0.38);
+  color: rgba(248, 250, 252, 0.56);
   font-size: 0.64rem;
   font-weight: 850;
   letter-spacing: 0.16em;
@@ -3171,6 +3181,11 @@
 .admin-money-link:hover,
 .admin-money-link:focus-visible {
   color: var(--lime);
+}
+
+.admin-money-link:focus-visible {
+  outline: 2px solid rgba(184, 255, 36, 0.52);
+  outline-offset: 2px;
 }
 
 .admin-money-table {
@@ -3692,6 +3707,22 @@
   .admin-official-roster-event {
     justify-self: end;
     text-align: right;
+  }
+
+  .admin-official-roster-table-header--requests span:nth-child(2),
+  .admin-official-roster-table-header--requests span:nth-child(3) {
+    display: none;
+  }
+
+  .admin-official-roster-row--requests .admin-official-roster-event {
+    grid-column: 1;
+    justify-self: start;
+    text-align: left;
+  }
+
+  .admin-official-roster-row--requests .admin-official-roster-actions {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .admin-official-inner-tabs {

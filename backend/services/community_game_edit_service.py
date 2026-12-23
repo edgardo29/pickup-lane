@@ -165,10 +165,7 @@ def host_edit_game_workflow(
             detail="Only the game host can edit this game.",
         )
 
-    if (
-        db_game.publish_status != "published"
-        or db_game.game_status not in HOST_EDITABLE_GAME_STATUSES
-    ):
+    if db_game.game_status not in HOST_EDITABLE_GAME_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only published active games can be edited.",
@@ -309,7 +306,6 @@ def host_edit_game_workflow(
         "payment_collection_type": update_data.get(
             "payment_collection_type", db_game.payment_collection_type
         ),
-        "publish_status": db_game.publish_status,
         "game_status": db_game.game_status,
         "public_visibility_status": db_game.public_visibility_status,
         "join_enforcement_status": db_game.join_enforcement_status,

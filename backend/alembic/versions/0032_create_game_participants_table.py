@@ -160,7 +160,10 @@ def upgrade() -> None:
         unique=False,
     )
     op.create_index(
-        "ix_game_participants_game_id", "game_participants", ["game_id"], unique=False
+        "ix_game_participants_game_roster_order",
+        "game_participants",
+        ["game_id", "roster_order", "created_at", "id"],
+        unique=False,
     )
     op.create_index(
         "ix_game_participants_game_id_participant_status",

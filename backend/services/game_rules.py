@@ -18,7 +18,6 @@ from backend.services.payment_rules import (
 
 VALID_GAME_TYPES = {"official", "community"}
 VALID_PAYMENT_COLLECTION_TYPES = {"in_app", "external_host", "none"}
-VALID_PUBLISH_STATUSES = {"draft", "published", "archived"}
 VALID_GAME_STATUSES = {"active", "completed", "cancelled", "expired", "removed"}
 VALID_PUBLIC_VISIBILITY_STATUSES = {"visible", "hidden"}
 VALID_JOIN_ENFORCEMENT_STATUSES = {"open", "paused"}
@@ -245,9 +244,20 @@ def require_roster_window_open(db_game: Game, now: datetime, detail: str) -> Non
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
 
 
-def require_game_not_started(db_game: Game, now: datetime, detail: str) -> None:
+def require_game_not_started(
+    db_game: Game,
+    now: datetime,
+    detail: str,
+    *,
+    status_code: int = status.HTTP_400_BAD_REQUEST,
+) -> None:
+    """Reject a change once the game has started.
+
+    Callers that follow the 409 state-conflict rule pass ``status_code``; the
+    400 default keeps the older callers' contract unchanged.
+    """
     if now >= ensure_timezone(db_game.starts_at):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
+        raise HTTPException(status_code=status_code, detail=detail)
 
 
 def get_side_size_for_format(format_label: str) -> int:
@@ -306,12 +316,6 @@ def validate_game_business_rules(game_data: dict[str, object]) -> None:
             detail=(
                 "payment_collection_type must be 'in_app', 'external_host', or 'none'."
             ),
-        )
-
-    if game_data["publish_status"] not in VALID_PUBLISH_STATUSES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="publish_status must be 'draft', 'published', or 'archived'.",
         )
 
     if game_data["game_status"] not in VALID_GAME_STATUSES:
@@ -541,14 +545,11 @@ def normalize_game_lifecycle_fields(
         normalized_data["timezone"],
     )
 
-    if normalized_data["publish_status"] == "published":
-        normalized_data["published_at"] = (
-            normalized_data.get("published_at")
-            or (existing_game.published_at if existing_game is not None else None)
-            or now
-        )
-    else:
-        normalized_data["published_at"] = None
+    normalized_data["published_at"] = (
+        normalized_data.get("published_at")
+        or (existing_game.published_at if existing_game is not None else None)
+        or now
+    )
 
     if normalized_data["game_status"] == "cancelled":
         normalized_data["cancelled_at"] = (

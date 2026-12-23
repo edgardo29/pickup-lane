@@ -4,6 +4,7 @@ import {
   listAdminOfficialGameBookings,
   listAdminOfficialGameWaitlist,
 } from '../shared/adminOfficialGamesApi.js'
+import { loadEveryAdminOfficialGameRow } from './adminOfficialGameRows.js'
 
 const emptyMoneyLedger = {
   payments: [],
@@ -12,12 +13,19 @@ const emptyMoneyLedger = {
   credit_usages: [],
 }
 
+// Each ledger is requested only while its tab is open, because opening the
+// Bookings, Waitlist, or Money tab is what records the sensitive admin view.
 export function useAdminOfficialGameLedgers({
   canViewMoneyData,
   currentUser,
   gameId,
   isAdminAccessLoading,
+  openTab,
+  tabOpenCount,
 }) {
+  const isBookingsTabOpen = openTab === 'bookings'
+  const isWaitlistTabOpen = openTab === 'waitlist'
+  const isMoneyTabOpen = openTab === 'money'
   const currentContextKey = currentUser ? `${currentUser.uid}:${gameId}` : ''
   const [bookings, setBookings] = useState([])
   const [bookingsContextKey, setBookingsContextKey] = useState('')
@@ -34,12 +42,17 @@ export function useAdminOfficialGameLedgers({
   const [moneyError, setMoneyError] = useState('')
   const [moneyLoadState, setMoneyLoadState] = useState('idle')
   const [moneyRefreshCount, setMoneyRefreshCount] = useState(0)
+  // A new tab opening or retry needs a new recorded view. Earlier data must
+  // be hidden during that request, including the render before its Effect runs.
+  const bookingsRequestKey = `${currentContextKey}:${tabOpenCount}:${bookingsRefreshCount}`
+  const waitlistRequestKey = `${currentContextKey}:${tabOpenCount}:${waitlistRefreshCount}`
+  const moneyRequestKey = `${currentContextKey}:${tabOpenCount}:${moneyRefreshCount}`
 
   useEffect(() => {
     if (isAdminAccessLoading || !currentUser) {
       return undefined
     }
-    if (!canViewMoneyData) {
+    if (!canViewMoneyData || !isBookingsTabOpen) {
       return undefined
     }
 
@@ -50,21 +63,27 @@ export function useAdminOfficialGameLedgers({
       setBookingsLoadState('loading')
 
       try {
-        const nextBookings = await listAdminOfficialGameBookings({
-          firebaseUser: currentUser,
-          gameId,
-        })
+        const nextBookings = await loadEveryAdminOfficialGameRow(
+          async (page) => {
+            const answer = await listAdminOfficialGameBookings({
+              firebaseUser: currentUser,
+              gameId,
+              ...page,
+            })
+            return answer.bookings
+          },
+        )
         if (!isMounted) {
           return
         }
-        setBookingsContextKey(currentContextKey)
+        setBookingsContextKey(bookingsRequestKey)
         setBookings(nextBookings ?? [])
         setBookingsLoadState('ready')
       } catch (error) {
         if (!isMounted) {
           return
         }
-        setBookingsContextKey(currentContextKey)
+        setBookingsContextKey(bookingsRequestKey)
         setBookings([])
         setBookingsError(error.message || 'Bookings could not be loaded.')
         setBookingsLoadState('error')
@@ -78,18 +97,20 @@ export function useAdminOfficialGameLedgers({
     }
   }, [
     bookingsRefreshCount,
+    bookingsRequestKey,
     canViewMoneyData,
     currentContextKey,
     currentUser,
     gameId,
     isAdminAccessLoading,
+    isBookingsTabOpen,
   ])
 
   useEffect(() => {
     if (isAdminAccessLoading || !currentUser) {
       return undefined
     }
-    if (!canViewMoneyData) {
+    if (!canViewMoneyData || !isWaitlistTabOpen) {
       return undefined
     }
 
@@ -100,21 +121,27 @@ export function useAdminOfficialGameLedgers({
       setWaitlistLoadState('loading')
 
       try {
-        const nextWaitlistEntries = await listAdminOfficialGameWaitlist({
-          firebaseUser: currentUser,
-          gameId,
-        })
+        const nextWaitlistEntries = await loadEveryAdminOfficialGameRow(
+          async (page) => {
+            const answer = await listAdminOfficialGameWaitlist({
+              firebaseUser: currentUser,
+              gameId,
+              ...page,
+            })
+            return answer.waitlist_entries
+          },
+        )
         if (!isMounted) {
           return
         }
-        setWaitlistContextKey(currentContextKey)
+        setWaitlistContextKey(waitlistRequestKey)
         setWaitlistEntries(nextWaitlistEntries ?? [])
         setWaitlistLoadState('ready')
       } catch (error) {
         if (!isMounted) {
           return
         }
-        setWaitlistContextKey(currentContextKey)
+        setWaitlistContextKey(waitlistRequestKey)
         setWaitlistEntries([])
         setWaitlistError(error.message || 'Waitlist could not be loaded.')
         setWaitlistLoadState('error')
@@ -132,14 +159,16 @@ export function useAdminOfficialGameLedgers({
     currentUser,
     gameId,
     isAdminAccessLoading,
+    isWaitlistTabOpen,
     waitlistRefreshCount,
+    waitlistRequestKey,
   ])
 
   useEffect(() => {
     if (isAdminAccessLoading || !currentUser) {
       return undefined
     }
-    if (!canViewMoneyData) {
+    if (!canViewMoneyData || !isMoneyTabOpen) {
       return undefined
     }
 
@@ -150,21 +179,34 @@ export function useAdminOfficialGameLedgers({
       setMoneyLoadState('loading')
 
       try {
-        const nextMoneyLedger = await getAdminOfficialGameMoney({
-          firebaseUser: currentUser,
-          gameId,
-        })
+        const nextMoneyLedger = {
+          payments: [], refunds: [], credits: [], credit_usages: [],
+        }
+        let offset = 0
+        while (isMounted) {
+          const page = await getAdminOfficialGameMoney({
+            firebaseUser: currentUser,
+            gameId,
+            offset,
+          })
+          for (const kind of Object.keys(nextMoneyLedger)) {
+            nextMoneyLedger[kind].push(...(page[kind] ?? []))
+          }
+          if (page.next_offset == null) break
+          if (page.next_offset <= offset) throw new Error('Money ledger could not be loaded.')
+          offset = page.next_offset
+        }
         if (!isMounted) {
           return
         }
-        setMoneyContextKey(currentContextKey)
-        setMoneyLedger(nextMoneyLedger ?? emptyMoneyLedger)
+        setMoneyContextKey(moneyRequestKey)
+        setMoneyLedger(nextMoneyLedger)
         setMoneyLoadState('ready')
       } catch (error) {
         if (!isMounted) {
           return
         }
-        setMoneyContextKey(currentContextKey)
+        setMoneyContextKey(moneyRequestKey)
         setMoneyLedger(emptyMoneyLedger)
         setMoneyError(error.message || 'Money ledger could not be loaded.')
         setMoneyLoadState('error')
@@ -182,7 +224,9 @@ export function useAdminOfficialGameLedgers({
     currentUser,
     gameId,
     isAdminAccessLoading,
+    isMoneyTabOpen,
     moneyRefreshCount,
+    moneyRequestKey,
   ])
 
   const canLoadCurrentContext = (
@@ -190,9 +234,9 @@ export function useAdminOfficialGameLedgers({
     && !isAdminAccessLoading
     && Boolean(currentUser)
   )
-  const bookingsAreCurrent = bookingsContextKey === currentContextKey
-  const waitlistIsCurrent = waitlistContextKey === currentContextKey
-  const moneyIsCurrent = moneyContextKey === currentContextKey
+  const bookingsAreCurrent = bookingsContextKey === bookingsRequestKey
+  const waitlistIsCurrent = waitlistContextKey === waitlistRequestKey
+  const moneyIsCurrent = moneyContextKey === moneyRequestKey
 
   return {
     bookings: bookingsAreCurrent ? bookings : [],

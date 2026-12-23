@@ -454,6 +454,7 @@ ADMIN_ACTION_POLICIES: dict[str, AdminActionPolicy] = {
             TARGET_GAME_ID,
             TARGET_USER_ID,
             TARGET_PARTICIPANT_ID,
+            TARGET_GAME_CREDIT_ID,
         ),
         metadata_builder_key="official_game",
     ),
@@ -495,6 +496,17 @@ ADMIN_ACTION_POLICIES: dict[str, AdminActionPolicy] = {
             TARGET_REFUND_ID,
         ),
         metadata_builder_key="official_game",
+    ),
+    "close_game_change_removal_request": AdminActionPolicy(
+        action_type="close_game_change_removal_request",
+        required_target_rules=(TargetRule(all_of=(TARGET_GAME_ID, TARGET_BOOKING_ID)),),
+        allowed_target_fields=target_set(
+            TARGET_GAME_ID,
+            TARGET_USER_ID,
+            TARGET_BOOKING_ID,
+        ),
+        metadata_builder_key="official_game",
+        requires_reason=True,
     ),
     "waive_payment": AdminActionPolicy(
         action_type="waive_payment",

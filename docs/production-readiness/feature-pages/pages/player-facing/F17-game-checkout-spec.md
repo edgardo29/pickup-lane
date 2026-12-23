@@ -30,7 +30,7 @@ Game Checkout lets a signed-in player review a game, their party, payment implic
 
 ### 4.1. Eligibility and Capacity
 
-Checkout requires a signed-in account with a complete profile; protected booking changes also require verified email. Suspension blocks new registration, waitlisting, and added guests; existing commitments and withdrawal remain available through [Game Details](F16-game-details-spec.md), under the [suspension rule](../admin/F40-user-detail-spec.md#410-suspended-player-experience). The join and attendance window closes five minutes after game start. The entire player-and-guest party either fits, joins an enabled waitlist, or is blocked; it is never split. A confirmed player cannot create a second booking through ordinary checkout, and add-guest mode requires an existing confirmed booking and available guest capacity.
+Checkout requires a signed-in account with a complete profile; protected booking changes also require verified email. Suspension blocks new registration, waitlisting, and added guests; existing commitments and withdrawal remain available through [Game Details](F16-game-details-spec.md), under the [suspension rule](../admin/F40-user-detail-spec.md#312-suspended-player-experience). The join and attendance window closes five minutes after game start. The entire player-and-guest party either fits, joins an enabled waitlist, or is blocked; it is never split. A confirmed player cannot create a second booking through ordinary checkout, and add-guest mode requires an existing confirmed booking and available guest capacity.
 
 ### 4.2. Payment and Confirmation
 
@@ -42,7 +42,7 @@ Paid official-game waitlist consent authorizes a future charge only if a spot op
 
 ### 4.4. Cancellation Information
 
-Official checkout shows Pickup Lane's applicable cancellation and refund policy, including the [change-related removal request](F04-cancellation-refunds-policy-spec.md#42-current-policy-summary). Community checkout shows the organizer's terms when provided. Without organizer terms, it does not promise a refund and tells the player to confirm payment and refund arrangements with the organizer. In either case, before confirmation, community checkout states that payment disputes and refunds remain between the player and the original organizer, under the [community payment responsibility](F16-game-details-spec.md#45-community-game-payment-responsibility). The policy page owns the general policy; this page owns the game-specific checkout presentation.
+Official checkout shows Pickup Lane's applicable cancellation and refund policy, including the [change-related removal request](F04-cancellation-refunds-policy-spec.md#32-current-policy-summary). Community checkout shows the organizer's terms when provided. Without organizer terms, it does not promise a refund and tells the player to confirm payment and refund arrangements with the organizer. In either case, before confirmation, community checkout states that payment disputes and refunds remain between the player and the original organizer, under the [community payment responsibility](F16-game-details-spec.md#45-community-game-payment-responsibility). The policy page owns the general policy; this page owns the game-specific checkout presentation.
 
 ## 5. Tests & Edge Cases
 

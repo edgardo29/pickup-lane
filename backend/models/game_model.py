@@ -36,10 +36,6 @@ class Game(Base):
             name="ck_games_payment_collection_type",
         ),
         CheckConstraint(
-            "publish_status IN ('draft', 'published', 'archived')",
-            name="ck_games_publish_status",
-        ),
-        CheckConstraint(
             "game_status IN ('active', 'completed', 'cancelled', 'expired', 'removed')",
             name="ck_games_game_status",
         ),
@@ -138,10 +134,6 @@ class Game(Base):
             name="ck_games_community_policy_mode",
         ),
         CheckConstraint(
-            "(publish_status <> 'published' OR published_at IS NOT NULL)",
-            name="ck_games_published_requires_published_at",
-        ),
-        CheckConstraint(
             "(game_status <> 'cancelled' OR cancelled_at IS NOT NULL)",
             name="ck_games_cancelled_requires_cancelled_at",
         ),
@@ -167,7 +159,6 @@ class Game(Base):
             unique=True,
             postgresql_where=text(
                 "game_type = 'community' "
-                "AND publish_status = 'published' "
                 "AND game_status = 'active' "
                 "AND deleted_at IS NULL"
             ),
@@ -179,8 +170,7 @@ class Game(Base):
             "created_at",
             "id",
             postgresql_where=text(
-                "publish_status = 'published' "
-                "AND game_status = 'active' "
+                "game_status = 'active' "
                 "AND public_visibility_status = 'visible' "
                 "AND join_enforcement_status = 'open' "
                 "AND deleted_at IS NULL"
@@ -192,9 +182,7 @@ class Game(Base):
             "starts_at",
             "created_at",
             "id",
-            postgresql_where=text(
-                "publish_status = 'published' AND deleted_at IS NULL"
-            ),
+            postgresql_where=text("deleted_at IS NULL"),
         ),
         Index(
             "ix_games_admin_official_status_starts_created_id",
@@ -202,11 +190,7 @@ class Game(Base):
             "starts_at",
             "created_at",
             "id",
-            postgresql_where=text(
-                "game_type = 'official' "
-                "AND publish_status = 'published' "
-                "AND deleted_at IS NULL"
-            ),
+            postgresql_where=text("game_type = 'official' AND deleted_at IS NULL"),
         ),
         Index(
             "ix_games_admin_official_status_local_starts_created_id",
@@ -215,55 +199,35 @@ class Game(Base):
             "starts_at",
             "created_at",
             "id",
-            postgresql_where=text(
-                "game_type = 'official' "
-                "AND publish_status = 'published' "
-                "AND deleted_at IS NULL"
-            ),
+            postgresql_where=text("game_type = 'official' AND deleted_at IS NULL"),
         ),
         Index(
             "ix_games_admin_official_title_trgm",
             "title",
             postgresql_using="gin",
             postgresql_ops={"title": "gin_trgm_ops"},
-            postgresql_where=text(
-                "game_type = 'official' "
-                "AND publish_status = 'published' "
-                "AND deleted_at IS NULL"
-            ),
+            postgresql_where=text("game_type = 'official' AND deleted_at IS NULL"),
         ),
         Index(
             "ix_games_admin_official_venue_name_trgm",
             "venue_name_snapshot",
             postgresql_using="gin",
             postgresql_ops={"venue_name_snapshot": "gin_trgm_ops"},
-            postgresql_where=text(
-                "game_type = 'official' "
-                "AND publish_status = 'published' "
-                "AND deleted_at IS NULL"
-            ),
+            postgresql_where=text("game_type = 'official' AND deleted_at IS NULL"),
         ),
         Index(
             "ix_games_admin_official_city_trgm",
             "city_snapshot",
             postgresql_using="gin",
             postgresql_ops={"city_snapshot": "gin_trgm_ops"},
-            postgresql_where=text(
-                "game_type = 'official' "
-                "AND publish_status = 'published' "
-                "AND deleted_at IS NULL"
-            ),
+            postgresql_where=text("game_type = 'official' AND deleted_at IS NULL"),
         ),
         Index(
             "ix_games_admin_official_state_trgm",
             "state_snapshot",
             postgresql_using="gin",
             postgresql_ops={"state_snapshot": "gin_trgm_ops"},
-            postgresql_where=text(
-                "game_type = 'official' "
-                "AND publish_status = 'published' "
-                "AND deleted_at IS NULL"
-            ),
+            postgresql_where=text("game_type = 'official' AND deleted_at IS NULL"),
         ),
         Index(
             "ix_games_admin_community_status_starts_created_id",
@@ -306,9 +270,6 @@ class Game(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     game_type: Mapped[str] = mapped_column(String(20), nullable=False)
     payment_collection_type: Mapped[str] = mapped_column(String(30), nullable=False)
-    publish_status: Mapped[str] = mapped_column(
-        String(20), nullable=False, server_default=text("'draft'")
-    )
     game_status: Mapped[str] = mapped_column(
         String(20), nullable=False, server_default=text("'active'")
     )
@@ -384,8 +345,8 @@ class Game(Base):
     custom_cancellation_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     game_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     parking_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    published_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
+    published_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
     )
     cancelled_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

@@ -1,7 +1,6 @@
 # F13 — Payment Methods Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F13-payment-methods-spec.md`  
-**Endpoints:** `GET /user-payment-methods`, `POST /user-payment-methods/setup-intent`, `POST /user-payment-methods/sync`, `PATCH /user-payment-methods/{payment_method_id}/default`, `DELETE /user-payment-methods/{payment_method_id}`
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F13-payment-methods-spec.md`
 
 ## 1. Page requirements
 

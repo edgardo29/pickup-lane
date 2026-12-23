@@ -2,8 +2,6 @@
 
 **Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F06-finish-profile-spec.md`
 
-**Endpoints:** `GET /auth/me`, `POST /auth/sync-user`, `PATCH /users/me`, and `DELETE /auth/unfinished-account`. Connected signup reads `GET /auth/email-availability`; saved destinations use `GET /games/{game_id}`, `GET /need-a-sub/posts/{sub_post_id}`, and, for game editing, `GET /community-game-details/games/{game_id}/host-edit`. Firebase creates email identities; Google signup arrives with an existing Firebase identity.
-
 ## 1. Page requirements
 
 | # | Spec section | Requirement | In the code? | What's missing |

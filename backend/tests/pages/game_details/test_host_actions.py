@@ -31,6 +31,28 @@ def game_status(db, game):
     return db.get(Game, game.id).game_status
 
 
+@pytest.mark.page("F16", 6)
+def test_a_community_host_cannot_leave_through_the_player_flow(
+    clock, db, client, firebase
+):
+    game, host = hosted_game(clock, db)
+
+    response = client.post(
+        f"/games/{game.id}/leave", headers=firebase.sign_in(host), json={}
+    )
+
+    assert response.status_code == 400
+    assert (
+        response.json()["detail"]
+        == "Hosts cannot leave their own game from the player flow."
+    )
+    assert game_status(db, game) == "active"
+    assert db.get(Game, game.id).host_user_id == host.id
+    assert (
+        client.get(f"/games/{game.id}").json()["roster_counts"]["occupied_spots"] == 1
+    )
+
+
 @pytest.mark.page("F16", 8)
 def test_saving_an_allowed_host_guest_count_updates_roster_occupancy(
     clock, db, client, firebase

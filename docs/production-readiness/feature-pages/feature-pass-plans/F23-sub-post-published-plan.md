@@ -2,8 +2,6 @@
 
 **Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F23-sub-post-published-spec.md`
 
-**Endpoints:** `GET /need-a-sub/posts/{sub_post_id}`.
-
 ## 1. Page requirements
 
 | # | Spec section | Requirement | In the code? | What's missing |

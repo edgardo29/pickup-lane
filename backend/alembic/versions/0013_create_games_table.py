@@ -17,12 +17,6 @@ def upgrade() -> None:
         sa.Column("game_type", sa.String(length=20), nullable=False),
         sa.Column("payment_collection_type", sa.String(length=30), nullable=False),
         sa.Column(
-            "publish_status",
-            sa.String(length=20),
-            nullable=False,
-            server_default=sa.text("'draft'"),
-        ),
-        sa.Column(
             "game_status",
             sa.String(length=20),
             nullable=False,
@@ -116,7 +110,7 @@ def upgrade() -> None:
         sa.Column("custom_cancellation_text", sa.Text()),
         sa.Column("game_notes", sa.Text()),
         sa.Column("parking_notes", sa.Text()),
-        sa.Column("published_at", sa.DateTime(timezone=True)),
+        sa.Column("published_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("cancelled_at", sa.DateTime(timezone=True)),
         sa.Column("cancelled_by_user_id", postgresql.UUID(as_uuid=True)),
         sa.Column("cancellation_source", sa.String(length=20)),
@@ -229,14 +223,6 @@ def upgrade() -> None:
             name="ck_games_public_visibility_status",
         ),
         sa.CheckConstraint(
-            "publish_status IN ('draft', 'published', 'archived')",
-            name="ck_games_publish_status",
-        ),
-        sa.CheckConstraint(
-            "(publish_status <> 'published' OR published_at IS NOT NULL)",
-            name="ck_games_published_requires_published_at",
-        ),
-        sa.CheckConstraint(
             "skill_level IN ('any', 'beginner', 'recreational', 'intermediate', 'advanced', 'competitive')",
             name="ck_games_skill_level",
         ),
@@ -303,9 +289,7 @@ def upgrade() -> None:
         ["city_snapshot"],
         unique=False,
         postgresql_using="gin",
-        postgresql_where=sa.text(
-            "game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL"
-        ),
+        postgresql_where=sa.text("game_type = 'official' AND deleted_at IS NULL"),
         postgresql_ops={"city_snapshot": "gin_trgm_ops"},
     )
     op.create_index(
@@ -314,9 +298,7 @@ def upgrade() -> None:
         ["state_snapshot"],
         unique=False,
         postgresql_using="gin",
-        postgresql_where=sa.text(
-            "game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL"
-        ),
+        postgresql_where=sa.text("game_type = 'official' AND deleted_at IS NULL"),
         postgresql_ops={"state_snapshot": "gin_trgm_ops"},
     )
     op.create_index(
@@ -324,18 +306,14 @@ def upgrade() -> None:
         "games",
         ["game_status", "starts_on_local", "starts_at", "created_at", "id"],
         unique=False,
-        postgresql_where=sa.text(
-            "game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL"
-        ),
+        postgresql_where=sa.text("game_type = 'official' AND deleted_at IS NULL"),
     )
     op.create_index(
         "ix_games_admin_official_status_starts_created_id",
         "games",
         ["game_status", "starts_at", "created_at", "id"],
         unique=False,
-        postgresql_where=sa.text(
-            "game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL"
-        ),
+        postgresql_where=sa.text("game_type = 'official' AND deleted_at IS NULL"),
     )
     op.create_index(
         "ix_games_admin_official_title_trgm",
@@ -343,9 +321,7 @@ def upgrade() -> None:
         ["title"],
         unique=False,
         postgresql_using="gin",
-        postgresql_where=sa.text(
-            "game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL"
-        ),
+        postgresql_where=sa.text("game_type = 'official' AND deleted_at IS NULL"),
         postgresql_ops={"title": "gin_trgm_ops"},
     )
     op.create_index(
@@ -354,9 +330,7 @@ def upgrade() -> None:
         ["venue_name_snapshot"],
         unique=False,
         postgresql_using="gin",
-        postgresql_where=sa.text(
-            "game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL"
-        ),
+        postgresql_where=sa.text("game_type = 'official' AND deleted_at IS NULL"),
         postgresql_ops={"venue_name_snapshot": "gin_trgm_ops"},
     )
     op.create_index(
@@ -365,7 +339,7 @@ def upgrade() -> None:
         ["starts_on_local", "starts_at", "created_at", "id"],
         unique=False,
         postgresql_where=sa.text(
-            "publish_status = 'published' AND game_status = 'active' AND public_visibility_status = 'visible' AND join_enforcement_status = 'open' AND deleted_at IS NULL"
+            "game_status = 'active' AND public_visibility_status = 'visible' AND join_enforcement_status = 'open' AND deleted_at IS NULL"
         ),
     )
     op.create_index(
@@ -376,7 +350,7 @@ def upgrade() -> None:
         "games",
         ["host_user_id", "starts_at", "created_at", "id"],
         unique=False,
-        postgresql_where=sa.text("publish_status = 'published' AND deleted_at IS NULL"),
+        postgresql_where=sa.text("deleted_at IS NULL"),
     )
     op.create_index("ix_games_host_user_id", "games", ["host_user_id"], unique=False)
     op.create_index("ix_games_starts_at", "games", ["starts_at"], unique=False)
@@ -390,7 +364,7 @@ def upgrade() -> None:
         ["host_user_id", "starts_on_local"],
         unique=True,
         postgresql_where=sa.text(
-            "game_type = 'community' AND publish_status = 'published' AND game_status = 'active' AND deleted_at IS NULL"
+            "game_type = 'community' AND game_status = 'active' AND deleted_at IS NULL"
         ),
     )
 

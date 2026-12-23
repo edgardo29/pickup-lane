@@ -732,6 +732,14 @@ ACTION_DISPLAY_RULES: dict[str, AdminActionDisplayRule] = {
             PrimaryTargetRule(TARGET_GAME_ID, "Official game"),
         ),
     ),
+    "close_game_change_removal_request": AdminActionDisplayRule(
+        "close_game_change_removal_request",
+        "Change request closed",
+        (
+            PrimaryTargetRule(TARGET_BOOKING_ID, "Booking"),
+            PrimaryTargetRule(TARGET_GAME_ID, "Official game"),
+        ),
+    ),
     "waive_payment": AdminActionDisplayRule(
         "waive_payment",
         "Payment waived",

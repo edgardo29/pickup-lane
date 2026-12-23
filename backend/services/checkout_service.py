@@ -145,12 +145,9 @@ def require_checkout_game_open(
 
     require_join_ready_user(current_user)
 
-    if db_game.host_user_id == current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Hosts are already part of their own game.",
-        )
-
+    # Checkout serves official games only, where the host is a confirmed player
+    # who joins, adds guests, and leaves like anyone else (Official Game Manage,
+    # Section 3.4); an existing booking is refused further on.
     if not game_requires_app_player_payment(db_game):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -163,10 +160,7 @@ def require_checkout_game_open(
             detail="This game is not open for checkout.",
         )
 
-    if (
-        db_game.publish_status != "published"
-        or db_game.game_status not in JOINABLE_GAME_STATUSES
-    ):
+    if db_game.game_status not in JOINABLE_GAME_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This game is not open for checkout.",
@@ -1990,12 +1984,24 @@ def add_paid_guests_to_booking(
             reason=reason,
         )
 
+    old_booking_status = booking.booking_status
+    old_payment_status = booking.payment_status
     booking.participant_count += len(guests)
     booking.subtotal_cents += subtotal_cents
     booking.discount_cents += discount_cents
     booking.total_cents += charged_cents
+    # A staff-added player's free booking now holds paid guests.
+    if subtotal_cents > 0 and booking.payment_status == "not_required":
+        booking.payment_status = "paid"
     booking.updated_at = now
     db.add(booking)
+    add_booking_status_history_if_changed(
+        db,
+        booking,
+        old_booking_status=old_booking_status,
+        old_payment_status=old_payment_status,
+        reason=reason,
+    )
 
 
 def build_guest_checkout_response(
@@ -2056,7 +2062,7 @@ def create_guest_checkout_payment_intent_workflow(
     if (
         participant is None
         or participant.participant_status != "confirmed"
-        or participant.participant_type != "registered_user"
+        or participant.participant_type not in {"registered_user", "admin_added"}
         or participant.booking_id is None
     ):
         raise HTTPException(

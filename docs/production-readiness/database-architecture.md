@@ -211,6 +211,7 @@ new game_change_removal_requests table, with:
 | Required persisted fact | Final design |
 |---|---|
 | Identity and relationships | UUID primary key; required booking FK to bookings and requester FK to users; nullable processing-administrator FK to users. |
+| Game | Required game FK copied from the booking. A composite FK on booking and game to a unique key on bookings (id, game_id) keeps it equal to the booking's game. An index on game, submission time, and ID supports a game's request list, newest first. |
 | Choice | Required, constrained original-payment-method refund or game-credit choice. |
 | Lifecycle | Required, constrained status: pending, processing, completed, rejected, or retryable failed; submission and processing timestamps, with absent processing times nullable until applicable. A new request starts pending. |
 | Concurrent requests | Database partial uniqueness on booking for statuses pending, processing, and failed. Completed and rejected rows remain as history. |
@@ -224,8 +225,11 @@ refunds, previously issued credits, and paid guests to prevent duplicate
 financial outcomes or incorrect booking changes. Allowed transitions are
 **pending → processing → completed**; **pending → rejected** only when the
 request becomes ineligible before processing effects begin, not at staff
-discretion; and **processing → failed → processing** for recoverable failures.
-A failed request remains active and is retried through the same record.
+discretion; **processing → failed → processing** for recoverable failures; and
+**failed → rejected** only when the failed credit return removed no one and the
+requester's booking is no longer confirmed. A request whose refund failed is
+never rejected; its refund is retried. A failed request otherwise remains active
+and is retried through the same record.
 Completion requires both booking removal and actual fulfillment of the chosen
 financial relief, including reconciliation of an asynchronous refund.
 Transactional locking, stable keys for each financial
@@ -233,7 +237,8 @@ leg, provider idempotency, and existing ledger uniqueness prevent duplicate
 removals or money. Record the processing administrator, outcome, and
 corresponding administrative action. Eligibility, transition order, and
 eligible amounts are application transaction rules; the database enforces
-references, allowed choice/status values, and one active request per booking.
+references, the request's game matching its booking's game, allowed
+choice/status values, and one active request per booking.
 
 For a booking paid partly in cash and partly with existing game credit, the
 **original payment method** choice refunds the eligible cash-paid portion to
@@ -249,7 +254,7 @@ leg uses a stable request-scoped operation key and its existing booking or
 payment link. This follows [Edit Official Game
 §4.7](feature-pages/pages/admin/F31-edit-official-game-spec.md#47-player-notice-and-withdrawal) and
 [Official Game Manage
-§4.3](feature-pages/pages/admin/F30-official-game-manage-spec.md#43-removing-players).
+§3.6](feature-pages/pages/admin/F30-official-game-manage-spec.md#36-changed-game-removal-requests).
 
 The exact physical names and server defaults for the request's choice,
 status, and timestamp columns are migration-level details not prescribed by
@@ -323,9 +328,11 @@ facilities. See [Create Official Game
    types; and game_credits for the used-credit check. Do not invent past
    support-flag reviews. Keep model and migration constraints aligned.
 3. **Add the request table.** Give game_change_removal_requests its own
-   canonical model and migration after bookings and users. Constrain its
-   references, choice, five statuses, and active-request uniqueness. Existing
-   financial ledgers retain money, credit, and provider outcomes.
+   canonical model and migration after bookings, games, and users. Constrain
+   its references, its game to its booking's game (through the bookings
+   booking-and-game unique key, added in the bookings migration), choice,
+   five statuses, and active-request uniqueness, and index its game list.
+   Existing financial ledgers retain money, credit, and provider outcomes.
 4. **Align the owning services.** Update authorization, bootstrap and
    emergency recovery, account deletion, support review, changed-game
    processing, and credit restoration to maintain their approved invariants.
