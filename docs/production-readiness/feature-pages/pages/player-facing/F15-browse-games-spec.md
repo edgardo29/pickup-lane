@@ -62,9 +62,9 @@ Selecting a card opens that game's Game Details page.
 
 ### 4.1. Which Games Appear
 
-A game appears only when it is published, active, publicly visible, open for
+A game appears only when it is active, publicly visible, open for
 joining, not deleted, and scheduled on the selected date. Hidden, paused,
-draft, cancelled, completed, and removed games never appear.
+cancelled, completed, and removed games never appear.
 
 ### 4.2. Registration Cutoff
 
@@ -149,7 +149,7 @@ automated tests have been written or passed.
 | 3 | ☐ | Open a valid link to a date in the available window. | That date is selected, its games load, and the seven-date set containing it is visible. |
 | 4 | ☐ | Use the date strip across its full range. | Exactly 14 dates are available in two sets of seven. The arrows switch sets without changing the selected date and are disabled at the ends. |
 | 5 | ☐ | Select another date. | The link gains a normal history entry; old games, pagination, and errors clear while the new date loads. Back returns to the prior selected date. |
-| 6 | ☐ | List a mix of official, community, and nonpublic games. | Published, active, visible, join-open games for the selected date appear together; draft, hidden, paused, cancelled, completed, removed, deleted, and wrong-date games do not appear or count toward hour totals. |
+| 6 | ☐ | List a mix of official, community, and nonpublic games. | Active, visible, join-open games for the selected date appear together; hidden, paused, cancelled, completed, removed, deleted, and wrong-date games do not appear or count toward hour totals. |
 | 7 | ☐ | View games before and at the registration cutoff. | A game remains listed while registration is open and disappears when its cutoff is reached, exactly five minutes after start; no closed card appears. |
 | 8 | ☐ | View full games with and without an accepting waitlist. | Both remain listed before the cutoff and show **Full**; neither gets a separate waitlist badge. |
 | 9 | ☐ | View games with confirmed players and guests. | Each confirmed player and guest occupies one displayed spot; waitlisted, cancelled, removed, and refunded participants do not. |

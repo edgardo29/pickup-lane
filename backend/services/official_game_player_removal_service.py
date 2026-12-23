@@ -33,9 +33,18 @@ from backend.services.admin_money_issue_service import (
     stage_refund_money_issue,
 )
 from backend.services.auth_service import require_active_admin_user
-from backend.services.booking_paid_value_service import credit_given_back_cents
+from backend.services.booking_paid_value_service import (
+    GUEST_IN_CHECKOUT_DETAIL,
+    RemainingBookingReturnPlan,
+    admin_player_removal_operation_key,
+    booking_has_guest_in_checkout,
+    credit_given_back_cents,
+    plan_remaining_booking_return,
+)
 from backend.services.game_credit_service import (
     GameCreditLedgerError,
+    credit_usage_not_restored,
+    restore_redeemed_game_credit_usage_record,
     restore_redeemed_game_credits,
 )
 from backend.services.game_notification_service import (
@@ -45,6 +54,7 @@ from backend.services.game_rules import (
     ACTIVE_JOIN_STATUSES,
     OPEN_GAME_STATUSES,
     build_game_conflict_detail,
+    ensure_timezone,
 )
 from backend.services.game_waitlist_service import promote_waitlist_entries
 from backend.services.official_game_notification_service import (
@@ -133,6 +143,13 @@ def build_removal_preview_participant(
     )
 
 
+def removal_clears_host(game: Game, participants: list[GameParticipant]) -> bool:
+    """Whether removing these places removes the game's host (Section 3.4)."""
+    return game.host_user_id is not None and any(
+        participant.user_id == game.host_user_id for participant in participants
+    )
+
+
 def removal_preview_snapshot_token(
     *,
     game: Game,
@@ -143,17 +160,18 @@ def removal_preview_snapshot_token(
     refunds: list[Refund],
     credit_usages: list[GameCreditUsage],
     active_waitlist_entries: list[WaitlistEntry],
+    previously_issued_credit_cents: int = 0,
 ) -> str:
     snapshot = {
         "game": {
             "id": str(game.id),
-            "publish_status": game.publish_status,
             "game_status": game.game_status,
             "total_spots": game.total_spots,
             "waitlist_enabled": game.waitlist_enabled,
             "host_user_id": str(game.host_user_id) if game.host_user_id else None,
             "updated_at": game.updated_at.isoformat(),
         },
+        "previously_issued_credit_cents": previously_issued_credit_cents,
         "selected_participant": {
             "id": str(participant.id),
             "booking_id": (
@@ -236,6 +254,53 @@ def removal_preview_snapshot_token(
         separators=(",", ":"),
     ).encode("utf-8")
     return hashlib.sha256(encoded_snapshot).hexdigest()
+
+
+def plan_partly_returned_booking_removal(
+    db: Session, booking: Booking, *, for_update: bool = False
+) -> RemainingBookingReturnPlan | None:
+    """How removing the party returns what is left of a partly returned booking.
+
+    The player may already have had part of the booking back: game credit for
+    a host's own spot or for a removed guest, a removed guest's card refund,
+    or a restored credit use (Sections 3.4 and 3.5). Removing the party then
+    returns only what the booking paid and has not had back, credit first.
+    A refund attempt not yet settled, or reversed credit, stays with money
+    support review, so there is no plan.
+    """
+    payments = list(
+        db.scalars(select(Payment).where(Payment.booking_id == booking.id)).all()
+    )
+    payment_ids = [payment.id for payment in payments]
+    refund_conditions = [Refund.booking_id == booking.id]
+    if payment_ids:
+        refund_conditions.append(Refund.payment_id.in_(payment_ids))
+    has_refunds = (
+        db.scalar(select(Refund.id).where(or_(*refund_conditions)).limit(1)) is not None
+    )
+    usage_statuses = set(
+        db.scalars(
+            select(GameCreditUsage.usage_status).where(
+                GameCreditUsage.booking_id == booking.id
+            )
+        ).all()
+    )
+    returned_before = (
+        has_refunds
+        or "restored" in usage_statuses
+        or credit_given_back_cents(db, booking.id) > 0
+    )
+    if not returned_before or "reversed" in usage_statuses:
+        return None
+    for payment in payments:
+        if payment.payment_status not in COLLECTED_PAYMENT_STATUSES:
+            continue
+        ledger = get_refund_payment_ledger(
+            db, payment_id=payment.id, payment_amount_cents=payment.amount_cents
+        )
+        if ledger.reserved_cents or ledger.unresolved_attempt_cents:
+            return None
+    return plan_remaining_booking_return(db, booking, for_update=for_update)
 
 
 def preview_official_game_player_removal(
@@ -379,6 +444,22 @@ def preview_official_game_player_removal(
         credit_totals["redeemed"] - credit_totals["restored"],
         0,
     )
+    previously_issued_credit_cents = (
+        credit_given_back_cents(db, booking.id) if booking is not None else 0
+    )
+    remaining_return_plan = (
+        plan_partly_returned_booking_removal(db, booking, for_update=for_update)
+        if booking is not None and removal_scope == "booking_party"
+        else None
+    )
+    credit_issuable_cents = 0
+    if remaining_return_plan is not None:
+        cash_refundable_cents = sum(remaining_return_plan.cash_by_payment.values())
+        credit_restorable_cents = sum(
+            usage.amount_cents for usage in remaining_return_plan.usages_to_restore
+        )
+        credit_issuable_cents = remaining_return_plan.credit_to_issue_cents
+    credit_returnable_cents = credit_restorable_cents + credit_issuable_cents
 
     affected_capacity_count = sum(
         item.participant_status in ADMIN_REMOVABLE_PLAYER_STATUSES
@@ -422,28 +503,27 @@ def preview_official_game_player_removal(
     blocking_reasons: list[str] = []
     allowed_outcomes = ["remove_only"]
 
-    if game.publish_status != "published" or game.game_status not in OPEN_GAME_STATUSES:
+    if game.game_status not in OPEN_GAME_STATUSES:
         classification = "blocked_game_state"
         blocking_reasons.append(
             "Players can only be removed from published active official games."
         )
+    elif datetime.now(UTC) >= ensure_timezone(game.starts_at):
+        classification = "blocked_game_started"
+        blocking_reasons.append("Players can only be removed before the game starts.")
     elif participant.participant_status not in ADMIN_REMOVABLE_PLAYER_STATUSES:
         classification = "blocked_participant_status"
         blocking_reasons.append(
             "Only pending or confirmed roster participants can be removed here."
-        )
-    elif participant.participant_type == "host" or (
-        participant.user_id is not None and participant.user_id == game.host_user_id
-    ):
-        classification = "blocked_host"
-        blocking_reasons.append(
-            "Remove the host designation before removing this player."
         )
     elif booking is None:
         classification = "blocked_missing_booking"
         blocking_reasons.append(
             "This roster row has no booking record, so its money impact cannot be verified."
         )
+    elif booking_has_guest_in_checkout(db, booking):
+        classification = "guest_checkout_in_progress"
+        blocking_reasons.append(GUEST_IN_CHECKOUT_DETAIL)
     elif any(payment.payment_status == "processing" for payment in payments):
         classification = "payment_processing"
         blocking_reasons.append(
@@ -470,22 +550,28 @@ def preview_official_game_player_removal(
             "Payment and credit are stored for the whole booking, so one paid "
             "guest cannot be allocated automatically."
         )
-    elif refunds and not (
-        credit_restorable_cents > 0
-        and cash_collected_cents > 0
-        and cash_refunded_cents >= cash_collected_cents
-        and cash_refund_pending_cents == 0
+    elif (
+        refunds
+        and remaining_return_plan is None
+        and not (
+            credit_restorable_cents > 0
+            and cash_collected_cents > 0
+            and cash_refunded_cents >= cash_collected_cents
+            and cash_refund_pending_cents == 0
+        )
     ):
         classification = "manual_review_required"
         blocking_reasons.append(
             "Existing refund history requires money support review before another removal outcome."
         )
-    elif credit_totals["restored"] > 0 or credit_totals["reversed"] > 0:
+    elif credit_totals["reversed"] > 0 or (
+        credit_totals["restored"] > 0 and remaining_return_plan is None
+    ):
         classification = "manual_review_required"
         blocking_reasons.append(
             "Existing restored or reversed credit requires money support review."
         )
-    elif credit_given_back_cents(db, booking.id) > 0:
+    elif previously_issued_credit_cents > 0 and remaining_return_plan is None:
         # A player who cancelled places may already hold game credit for them
         # (Game Details, Section 4.3), so a full refund could pay twice.
         classification = "manual_review_required"
@@ -508,18 +594,23 @@ def preview_official_game_player_removal(
     ):
         classification = "release_pending_hold"
         allowed_outcomes = ["release_pending_hold_and_remove_party"]
-    elif cash_refundable_cents > 0 and credit_restorable_cents > 0:
+    elif cash_refundable_cents > 0 and credit_returnable_cents > 0:
         classification = "refund_cash_and_restore_credit"
         allowed_outcomes = ["refund_cash_restore_credit_and_remove_party"]
     elif cash_refundable_cents > 0:
         classification = "refund_cash"
         allowed_outcomes = ["refund_cash_and_remove_party"]
-    elif credit_restorable_cents > 0:
+    elif credit_returnable_cents > 0:
         classification = "restore_credit"
         allowed_outcomes = ["restore_credit_and_remove_party"]
-    elif (
-        booking.payment_status
-        in {"paid", "partially_refunded", "refunded", "credit_restored", "disputed"}
+    elif remaining_return_plan is None and (
+        # A free official booking is marked paid at checkout with nothing
+        # collected; only a booking that cost something needs money review.
+        (
+            booking.payment_status
+            in {"paid", "partially_refunded", "refunded", "credit_restored", "disputed"}
+            and booking.total_cents > 0
+        )
         or cash_collected_cents > 0
         or credit_totals["redeemed"] > 0
     ):
@@ -546,8 +637,10 @@ def preview_official_game_player_removal(
         refunds=refunds,
         credit_usages=credit_usages,
         active_waitlist_entries=active_waitlist_entries,
+        previously_issued_credit_cents=previously_issued_credit_cents,
     )
     return AdminOfficialGamePlayerRemovalPreviewRead(
+        clears_host_designation=removal_clears_host(game, affected_participants),
         game_id=game.id,
         selected_participant_id=participant.id,
         selected_participant_name=participant.display_name_snapshot,
@@ -582,6 +675,7 @@ def preview_official_game_player_removal(
         credit_restored_cents=credit_totals["restored"],
         credit_reversed_cents=credit_totals["reversed"],
         credit_restorable_cents=credit_restorable_cents,
+        credit_issuable_cents=credit_issuable_cents,
         spots_opened=affected_capacity_count,
         available_spots_after_removal=available_spots_after_removal,
         active_waitlist_entry_count=len(active_waitlist_entries),
@@ -719,6 +813,7 @@ def execute_admin_removal_refunds(
     booking: Booking,
     payments: list[Payment],
     now: datetime,
+    cash_by_payment: dict[uuid.UUID, int] | None = None,
 ) -> tuple[list[Refund], list[uuid.UUID]]:
     refunds: list[Refund] = []
     money_issue_ids: list[uuid.UUID] = []
@@ -727,7 +822,9 @@ def execute_admin_removal_refunds(
         if payment.payment_status != "succeeded":
             continue
 
-        origin_key = f"player_removal:booking:{booking.id}:payment:{payment.id}"
+        origin_key = (
+            f"{admin_player_removal_operation_key(booking.id)}:payment:{payment.id}"
+        )
         existing = db.scalars(
             select(Refund).where(Refund.origin_operation_key == origin_key).limit(1)
         ).first()
@@ -740,6 +837,8 @@ def execute_admin_removal_refunds(
             payment_id=payment.id,
             payment_amount_cents=payment.amount_cents,
         ).available_cents
+        if cash_by_payment is not None:
+            available_cents = min(available_cents, cash_by_payment.get(payment.id, 0))
         if available_cents <= 0:
             continue
 
@@ -808,6 +907,8 @@ def record_credit_return_failure(
                 GameCreditUsage.booking_id == booking_id,
                 GameCreditUsage.usage_type == "redeem",
                 GameCreditUsage.usage_status == usage_status,
+                # Only credit still spent is unresolved (Section 3.5).
+                credit_usage_not_restored(),
             )
             .order_by(GameCreditUsage.created_at.asc(), GameCreditUsage.id.asc())
             .with_for_update()
@@ -839,7 +940,6 @@ def record_credit_return_failure(
             ),
             now=now,
         )
-    db.commit()
 
 
 def execute_official_game_player_removal(
@@ -864,6 +964,17 @@ def execute_official_game_player_removal(
         participant_id=participant_id,
         for_update=True,
     )
+    # A removal the preview cannot carry out is refused as such, before the
+    # comparison with the earlier preview, which has no outcome to match.
+    if (
+        execute_request.outcome not in REMOVAL_EXECUTION_OUTCOMES
+        or not preview.automatic_outcome_available
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This removal outcome cannot be executed automatically.",
+        )
+
     expected_outcome = (
         preview.allowed_outcomes[0] if len(preview.allowed_outcomes) == 1 else None
     )
@@ -876,16 +987,12 @@ def execute_official_game_player_removal(
             detail="Removal impact changed. Review the latest preview before confirming.",
         )
 
-    if (
-        execute_request.outcome not in REMOVAL_EXECUTION_OUTCOMES
-        or not preview.automatic_outcome_available
+    # One guest leaves alone only when the preview found no money to move;
+    # every other removal takes the whole booking party.
+    removes_single_guest = preview.removal_scope == "single_participant"
+    if preview.booking_id is None or (
+        removes_single_guest and execute_request.outcome != "remove_only"
     ):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="This removal outcome cannot be executed automatically.",
-        )
-
-    if preview.booking_id is None or preview.removal_scope != "booking_party":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Paid removal execution requires an unambiguous booking party.",
@@ -900,11 +1007,14 @@ def execute_official_game_player_removal(
             detail="Removal records changed. Review the latest preview.",
         )
 
-    participants_to_remove = list_booking_participants_for_removal_preview(
+    booking_participants = list_booking_participants_for_removal_preview(
         db,
         game_id=game.id,
         booking_id=booking.id,
         for_update=True,
+    )
+    participants_to_remove = (
+        [participant] if removes_single_guest else booking_participants
     )
     payments = list(
         db.scalars(
@@ -918,22 +1028,55 @@ def execute_official_game_player_removal(
     old_booking_status = booking.booking_status
     old_payment_status = booking.payment_status
     old_reservation_status = booking.reservation_status
-    original_participant_status = participant.participant_status
 
+    remaining_return_plan = (
+        None
+        if removes_single_guest
+        else plan_partly_returned_booking_removal(db, booking, for_update=True)
+    )
     restored_credit_usages: list[GameCreditUsage] = []
+    credit_issued_cents = 0
     if execute_request.outcome in {
         "restore_credit_and_remove_party",
         "refund_cash_restore_credit_and_remove_party",
     }:
         try:
-            restored_credit_usages = restore_redeemed_game_credits(
-                db,
-                booking.id,
-                now=now,
-                restore_reason="admin_player_removed",
-                user_id=booking.buyer_user_id,
-            )
-        except GameCreditLedgerError as exc:
+            if remaining_return_plan is None:
+                restored_credit_usages = restore_redeemed_game_credits(
+                    db,
+                    booking.id,
+                    now=now,
+                    restore_reason="admin_player_removed",
+                    user_id=booking.buyer_user_id,
+                )
+            else:
+                restored_credit_usages = [
+                    restore_redeemed_game_credit_usage_record(
+                        db, usage, now=now, restore_reason="admin_player_removed"
+                    )
+                    for usage in remaining_return_plan.usages_to_restore
+                ]
+                credit_issued_cents = remaining_return_plan.credit_to_issue_cents
+                if credit_issued_cents > 0:
+                    db.add(
+                        GameCredit(
+                            id=uuid.uuid4(),
+                            user_id=booking.buyer_user_id,
+                            amount_cents=credit_issued_cents,
+                            available_cents=credit_issued_cents,
+                            currency=booking.currency,
+                            credit_status="active",
+                            credit_reason="admin_credit",
+                            source_game_id=game.id,
+                            source_booking_id=booking.id,
+                            issued_by_user_id=admin_user.id,
+                            idempotency_key=f"{admin_player_removal_operation_key(booking.id)}:credit",
+                            created_at=now,
+                            updated_at=now,
+                        )
+                    )
+                    db.flush()
+        except (GameCreditLedgerError, IntegrityError) as exc:
             db.rollback()
             record_credit_return_failure(
                 db,
@@ -942,6 +1085,7 @@ def execute_official_game_player_removal(
                 booking_id=preview.booking_id,
                 detail=str(exc),
             )
+            db.commit()
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=(
@@ -964,6 +1108,9 @@ def execute_official_game_player_removal(
             booking=booking,
             payments=payments,
             now=now,
+            cash_by_payment=remaining_return_plan.cash_by_payment
+            if remaining_return_plan
+            else None,
         )
 
     if execute_request.outcome == "release_pending_hold_and_remove_party":
@@ -984,6 +1131,7 @@ def execute_official_game_player_removal(
                 detail=str(exc),
                 operation="release",
             )
+            db.commit()
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=(
@@ -1015,7 +1163,7 @@ def execute_official_game_player_removal(
         new_payment_status = "refunded"
     elif old_payment_status in {"partially_refunded", "refunded"}:
         new_payment_status = old_payment_status
-    elif credit_restored_cents > 0:
+    elif credit_restored_cents > 0 or credit_issued_cents > 0:
         new_payment_status = "credit_restored"
 
     financial_reason = (
@@ -1042,59 +1190,60 @@ def execute_official_game_player_removal(
             reason=financial_reason,
         )
 
-    lifecycle_old_booking_status = booking.booking_status
-    lifecycle_old_payment_status = booking.payment_status
-    lifecycle_old_reservation_status = booking.reservation_status
-    booking.booking_status = "cancelled"
-    booking.reservation_status = (
-        "not_required" if booking.reservation_status == "not_required" else "released"
-    )
-    booking.expires_at = None
-    booking.payment_status = new_payment_status
-    booking.cancelled_at = booking.cancelled_at or now
-    booking.cancelled_by_user_id = admin_user.id
-    booking.cancel_reason = reason
-    booking.updated_at = now
-    db.add(booking)
-    add_booking_status_history_if_changed(
-        db,
-        booking,
-        old_booking_status=lifecycle_old_booking_status,
-        old_payment_status=lifecycle_old_payment_status,
-        old_reservation_status=lifecycle_old_reservation_status,
-        changed_by_user_id=admin_user.id,
-        change_source="admin",
-        reason="player_removed",
-    )
+    # Removing the host as a player clears the host designation in the same
+    # change; the removal notice is the person's only notice (Section 3.5).
+    host_designation_cleared = removal_clears_host(game, participants_to_remove)
+    if host_designation_cleared:
+        game.host_user_id = None
+
+    if removes_single_guest:
+        lifecycle_old_booking_status = booking.booking_status
+        lifecycle_old_payment_status = booking.payment_status
+        lifecycle_old_reservation_status = booking.reservation_status
+        remaining_participants = [
+            item for item in booking_participants if item.id != participant.id
+        ]
+        booking.participant_count = len(remaining_participants)
+        booking.subtotal_cents = sum(
+            item.price_cents for item in remaining_participants
+        )
+        booking.discount_cents = min(
+            booking.discount_cents,
+            booking.subtotal_cents + booking.platform_fee_cents,
+        )
+        booking.total_cents = (
+            booking.subtotal_cents + booking.platform_fee_cents - booking.discount_cents
+        )
+        booking.booking_status = "partially_cancelled"
+        booking.updated_at = now
+        db.add(booking)
+        add_booking_status_history_if_changed(
+            db,
+            booking,
+            old_booking_status=lifecycle_old_booking_status,
+            old_payment_status=lifecycle_old_payment_status,
+            old_reservation_status=lifecycle_old_reservation_status,
+            changed_by_user_id=admin_user.id,
+            change_source="admin",
+            reason="guest_removed",
+        )
+    else:
+        cancel_booking_for_admin_removal(
+            db,
+            booking=booking,
+            admin_user=admin_user,
+            reason=reason,
+            payment_status=new_payment_status,
+            now=now,
+        )
     game.updated_at = now
     db.add(game)
 
-    db.flush()
-    waitlist_candidates = list(
-        db.scalars(
-            select(WaitlistEntry)
-            .where(
-                WaitlistEntry.game_id == game.id,
-                WaitlistEntry.waitlist_status == "active",
-            )
-            .order_by(WaitlistEntry.position.asc(), WaitlistEntry.id.asc())
-        ).all()
-    )
-    waitlist_status_before = {
-        entry.id: entry.waitlist_status for entry in waitlist_candidates
-    }
-    promote_waitlist_entries(db, game, now)
-    db.flush()
-    waitlist_advanced_entry_ids = [
-        entry.id
-        for entry in waitlist_candidates
-        if waitlist_status_before[entry.id] == "active"
-        and entry.waitlist_status in {"accepted", "payment_processing"}
-    ]
+    waitlist_advanced_entry_ids = promote_waitlist_after_removal(db, game=game, now=now)
 
-    successful_refund_ids = {refund.id for refund in successful_refunds}
+    # A refund waiting for Stripe needs no review; one that failed does.
     refund_follow_up_required = any(
-        refund.id not in successful_refund_ids for refund in refunds
+        refund.refund_status in {"failed", "cancelled"} for refund in refunds
     )
     admin_action = record_admin_action(
         db,
@@ -1126,19 +1275,24 @@ def execute_official_game_player_removal(
             "refund_follow_up_required": refund_follow_up_required,
             "credit_restored_count": len(restored_credit_usages),
             "credit_restored_cents": credit_restored_cents,
+            **(
+                {"credit_issued_cents": credit_issued_cents}
+                if credit_issued_cents
+                else {}
+            ),
             "waitlist_advanced_entry_ids": waitlist_advanced_entry_ids,
+            "host_designation_cleared": host_designation_cleared,
         },
     )
-    resolved_origin_issue_ids = resolve_reexecuted_origin_credit_issues(
+    # A run after a credit failure closes the Money Issues that failure
+    # created; closed issues need no review, so the answer leaves them out.
+    resolve_reexecuted_origin_credit_issues(
         db,
         origin_workflow="player_removal",
         target_game_id=game.id,
         target_booking_id=booking.id,
         admin_action=admin_action,
         now=now,
-    )
-    money_issue_ids = list(
-        dict.fromkeys([*money_issue_ids, *resolved_origin_issue_ids])
     )
 
     create_official_game_player_removed_notification(
@@ -1147,10 +1301,15 @@ def execute_official_game_player_removal(
         participant=participant,
         booking=booking,
         admin_user=admin_user,
-        original_participant_status=original_participant_status,
-        original_booking_status=old_booking_status,
         now=now,
     )
+    credit_component = "none"
+    if credit_restored_cents and credit_issued_cents:
+        credit_component = "mixed"
+    elif credit_issued_cents:
+        credit_component = "added"
+    elif credit_restored_cents:
+        credit_component = "restored"
     for refund in successful_refunds:
         payment = next(item for item in payments if item.id == refund.payment_id)
         create_or_reopen_booking_refunded_notification(
@@ -1161,10 +1320,10 @@ def execute_official_game_player_removal(
             refund=refund,
             now=now,
             stripe_refund_processed=True,
-            credit_component="restored" if credit_restored_cents > 0 else "none",
+            credit_component=credit_component,
             notice_context="player_removal",
         )
-    if credit_restored_cents > 0 and not successful_refunds:
+    if credit_component != "none" and not successful_refunds:
         create_or_reopen_booking_refunded_notification(
             db,
             db_game=game,
@@ -1172,7 +1331,7 @@ def execute_official_game_player_removal(
             now=now,
             stripe_refund_processed=old_payment_status
             in {"partially_refunded", "refunded"},
-            credit_component="restored",
+            credit_component=credit_component,
             notice_context="player_removal",
         )
     if released_credit_usages:
@@ -1222,7 +1381,79 @@ def execute_official_game_player_removal(
         ),
         credit_restored_count=len(restored_credit_usages),
         credit_restored_cents=credit_restored_cents,
+        # Only what this removal released: the ledger also hands back uses an
+        # earlier checkout attempt already released.
+        credit_released_cents=sum(
+            usage.amount_cents
+            for usage in released_credit_usages
+            if usage.reason_code == "admin_player_removed"
+        ),
+        credit_issued_cents=credit_issued_cents,
         refund_follow_up_required=refund_follow_up_required,
         money_issue_ids=money_issue_ids,
         waitlist_advanced_entry_ids=waitlist_advanced_entry_ids,
     )
+
+
+def cancel_booking_for_admin_removal(
+    db: Session,
+    *,
+    booking: Booking,
+    admin_user: User,
+    reason: str,
+    payment_status: str,
+    now: datetime,
+) -> None:
+    """Cancel a booking whose whole party staff removed from the game."""
+    old_booking_status = booking.booking_status
+    old_payment_status = booking.payment_status
+    old_reservation_status = booking.reservation_status
+    booking.booking_status = "cancelled"
+    booking.reservation_status = (
+        "not_required" if booking.reservation_status == "not_required" else "released"
+    )
+    booking.expires_at = None
+    booking.payment_status = payment_status
+    booking.cancelled_at = booking.cancelled_at or now
+    booking.cancelled_by_user_id = admin_user.id
+    booking.cancel_reason = reason
+    booking.updated_at = now
+    db.add(booking)
+    add_booking_status_history_if_changed(
+        db,
+        booking,
+        old_booking_status=old_booking_status,
+        old_payment_status=old_payment_status,
+        old_reservation_status=old_reservation_status,
+        changed_by_user_id=admin_user.id,
+        change_source="admin",
+        reason="player_removed",
+    )
+
+
+def promote_waitlist_after_removal(
+    db: Session, *, game: Game, now: datetime
+) -> list[uuid.UUID]:
+    """Promote waiting parties into opened spots; returns the advanced entry ids."""
+    db.flush()
+    waitlist_candidates = list(
+        db.scalars(
+            select(WaitlistEntry)
+            .where(
+                WaitlistEntry.game_id == game.id,
+                WaitlistEntry.waitlist_status == "active",
+            )
+            .order_by(WaitlistEntry.position.asc(), WaitlistEntry.id.asc())
+        ).all()
+    )
+    waitlist_status_before = {
+        entry.id: entry.waitlist_status for entry in waitlist_candidates
+    }
+    promote_waitlist_entries(db, game, now)
+    db.flush()
+    return [
+        entry.id
+        for entry in waitlist_candidates
+        if waitlist_status_before[entry.id] == "active"
+        and entry.waitlist_status in {"accepted", "payment_processing"}
+    ]

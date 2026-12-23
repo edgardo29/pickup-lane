@@ -263,7 +263,6 @@ def build_game_data(
         "payment_collection_type": (
             "external_host" if publish_data.price_per_player_cents > 0 else "none"
         ),
-        "publish_status": "published",
         "game_status": "active",
         "public_visibility_status": "visible",
         "join_enforcement_status": "open",
@@ -322,7 +321,6 @@ def build_game_validation_data(
         "payment_collection_type": (
             "external_host" if publish_data.price_per_player_cents > 0 else "none"
         ),
-        "publish_status": "published",
         "game_status": "active",
         "public_visibility_status": "visible",
         "join_enforcement_status": "open",
@@ -1105,7 +1103,6 @@ def require_no_community_game_on_date(
             exists().where(
                 Game.host_user_id == host_user_id,
                 Game.game_type == "community",
-                Game.publish_status == "published",
                 Game.game_status == "active",
                 Game.deleted_at.is_(None),
                 Game.starts_on_local == starts_on_local,

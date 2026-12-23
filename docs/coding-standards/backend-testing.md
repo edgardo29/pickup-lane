@@ -7,7 +7,7 @@ How backend tests are organized, written, and run in Pickup Lane.
 Backend tests prove three things:
 
 - each page does what its page specification says, scenario by scenario
-  (Section 5 of each page specification under
+  (the Tests & Edge Cases section of each page specification under
   `docs/production-readiness/feature-pages/pages/`);
 - shared protections, such as login checks, the admin gate, security headers,
   and request size limits, behave as the production requirements state;
@@ -48,7 +48,7 @@ Create any folder only when its first test is written.
 
 | Folder | What goes there | Source of expected behavior |
 |---|---|---|
-| `pages/<page>/` | What a page does: its Section 5 scenarios | The page specification |
+| `pages/<page>/` | What a page does: its Tests & Edge Cases scenarios | The page specification |
 | `platform/<area>/` | Shared protections and HTTP behavior: authentication, the admin gate, error responses, headers, size limits, CORS, rate limits | The production requirements and coding standards |
 | `domains/<area>/` | A business rule's own guarantees: concurrency, transactions, every allowed and forbidden state change, repeated or out-of-order events | The production requirements |
 
@@ -68,14 +68,17 @@ Create any folder only when its first test is written.
 
 Every test that proves a page scenario carries the page marker with the page
 ID from `docs/production-readiness/feature-pages/page-inventory.md` and the
-Section 5 scenario numbers it proves:
+number of the one scenario it proves from the page specification's Tests &
+Edge Cases section:
 
 ```python
 @pytest.mark.page("F15", 7)
 def test_game_disappears_from_browse_at_registration_cutoff(client): ...
 ```
 
-A test can carry several page markers when several pages rely on it:
+A test proves one scenario of its page, so it carries one page marker per
+page, each with one scenario number. It carries another page's marker only
+when it directly verifies functionality that page shares:
 
 ```python
 @pytest.mark.page("F15", 9)
@@ -119,11 +122,14 @@ Run every command from the repository root.
 
 Every run:
 
-1. Uses synthetic settings only. `backend/.env` is not loaded, so real keys
-   and the development database never reach a test. The only value read from
-   it is `TEST_DATABASE_URL`, and an environment variable of the same name
-   (used by CI) takes precedence.
-2. Refuses to start unless the database is `pickup_lane_test_db`.
+1. Uses synthetic settings only, including when one folder or file is run
+   alone: the shared `backend/tests/conftest.py` applies them when it is
+   imported, before any folder's `conftest.py`. `backend/.env` is not loaded,
+   so real keys and the development database never reach a test. The only
+   value read from it is `TEST_DATABASE_URL`, and an environment variable of
+   the same name (used by CI) takes precedence.
+2. Refuses to start unless the database the app connects to is
+   `pickup_lane_test_db`.
 3. Waits for any other run using the test database to finish, so two runs
    never share it at once.
 4. Reuses the test database's schema when all of these hold, and otherwise
@@ -292,5 +298,4 @@ specification.
   unless the user explicitly says to. Running pytest can rebuild the test
   database schema.
 - Reading files, searching, and compile checks are always allowed.
-- After running tests, report the exact commands, the results, and anything
-  not run.
+- After running tests, report the results and anything not run.

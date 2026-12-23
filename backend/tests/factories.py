@@ -30,6 +30,7 @@ from backend.models import (
     User,
     UserPaymentMethod,
     Venue,
+    WaitlistEntry,
 )
 from backend.services.admin_action_policy import ADMIN_ACTION_TARGET_FIELDS
 from backend.services.admin_action_service import (
@@ -117,7 +118,6 @@ def make_game(
         "game_type": game_type,
         "payment_collection_type": "in_app" if is_official else "external_host",
         "policy_mode": "official_standard" if is_official else "custom_hosted",
-        "publish_status": "published",
         "published_at": _now(),
         "game_status": "active",
         "public_visibility_status": "visible",
@@ -229,6 +229,23 @@ def make_participant(
     }
     values.update(overrides)
     return _save(db, GameParticipant(**values))
+
+
+def make_waitlist_entry(
+    db: Session, *, game: Game, position: int, user: User | None = None, **overrides
+) -> WaitlistEntry:
+    """Create an active waitlist entry for a party of one at ``position``."""
+    user = user or make_user(db)
+    values = {
+        "id": uuid.uuid4(),
+        "game_id": game.id,
+        "user_id": user.id,
+        "party_size": 1,
+        "position": position,
+        "waitlist_status": "active",
+    }
+    values.update(overrides)
+    return _save(db, WaitlistEntry(**values))
 
 
 def make_community_game_detail(

@@ -93,8 +93,8 @@ the whole creation as failed.
 
 ### 4.5. Location Changes
 
-An active official game's location may be changed through
-[Edit Official Game](F31-edit-official-game-spec.md), including after paid bookings.
+An official game's location cannot be changed after the game is created; see
+[Edit Official Game, Section 4.2](F31-edit-official-game-spec.md#42-what-cannot-change).
 
 ### 4.6. Audit
 

@@ -108,6 +108,21 @@ function AdminOfficialGameRemovalPreviewModal({
 
   const currency = preview?.currency || 'USD'
   const selectedOutcome = preview?.allowed_outcomes?.[0] || ''
+  const issuesCredit = preview?.credit_issuable_cents > 0
+  const creditAction = preview?.credit_restorable_cents > 0 ? 'Return game credit' : 'Issue game credit'
+  const classification = preview?.classification
+  const classificationLabel = issuesCredit && classification === 'restore_credit'
+    ? creditAction
+    : issuesCredit && classification === 'refund_cash_and_restore_credit'
+      ? `Refund cash and ${creditAction.toLowerCase()}`
+      : formatState(classification)
+  const removalOutcomeLabels = issuesCredit
+    ? {
+      ...outcomeLabels,
+      restore_credit_and_remove_party: `${creditAction} and remove party`,
+      refund_cash_restore_credit_and_remove_party: `Refund cash, ${creditAction.toLowerCase()}, and remove party`,
+    }
+    : outcomeLabels
   const canConfirm = Boolean(
     preview?.automatic_outcome_available
     && executableOutcomes.has(selectedOutcome)
@@ -166,6 +181,13 @@ function AdminOfficialGameRemovalPreviewModal({
 
         {preview && !executionResult && (
           <div className="admin-removal-preview__body">
+            {preview.clears_host_designation && (
+              <p className="admin-removal-preview__waitlist-note">
+                This player is the host. Removing them also removes the host
+                designation, and the game continues without a host.
+              </p>
+            )}
+
             {preview.blocking_reasons.length > 0 && (
               <FormErrorMessage className="admin-removal-preview__warning">
                 {[
@@ -181,7 +203,7 @@ function AdminOfficialGameRemovalPreviewModal({
               </PreviewSectionHeading>
               <div className="admin-removal-preview__facts">
                 <PreviewFact label="Scope" value={formatState(preview.removal_scope)} />
-                <PreviewFact label="Outcome" value={formatState(preview.classification)} />
+                <PreviewFact label="Outcome" value={classificationLabel} />
                 <PreviewFact label="Booking" value={formatState(preview.booking_status)} />
                 <PreviewFact label="Payment" value={formatState(preview.booking_payment_status)} />
               </div>
@@ -221,6 +243,18 @@ function AdminOfficialGameRemovalPreviewModal({
                   label="Credit restorable"
                   value={formatAdminMoney(preview.credit_restorable_cents, currency)}
                 />
+                {preview.credit_reserved_cents > 0 && (
+                  <PreviewFact
+                    label="Credit to release"
+                    value={formatAdminMoney(preview.credit_reserved_cents, currency)}
+                  />
+                )}
+                {issuesCredit && (
+                  <PreviewFact
+                    label="Game credit to issue"
+                    value={formatAdminMoney(preview.credit_issuable_cents, currency)}
+                  />
+                )}
               </div>
             </section>
 
@@ -279,7 +313,7 @@ function AdminOfficialGameRemovalPreviewModal({
                 </PreviewSectionHeading>
                 <p className="admin-removal-preview__outcome">
                   {preview.allowed_outcomes
-                    .map((outcome) => outcomeLabels[outcome] || formatState(outcome))
+                    .map((outcome) => removalOutcomeLabels[outcome] || formatState(outcome))
                     .join(', ')}
                 </p>
               </section>
@@ -354,6 +388,18 @@ function AdminOfficialGameRemovalPreviewModal({
                   currency,
                 )}
               />
+              {executionResult.credit_released_cents > 0 && (
+                <PreviewFact
+                  label="Credit released"
+                  value={formatAdminMoney(executionResult.credit_released_cents, currency)}
+                />
+              )}
+              {executionResult.credit_issued_cents > 0 && (
+                <PreviewFact
+                  label="Game credit issued"
+                  value={formatAdminMoney(executionResult.credit_issued_cents, currency)}
+                />
+              )}
               <PreviewFact
                 label="Waitlist advanced"
                 value={executionResult.waitlist_advanced_entry_ids.length}
@@ -365,7 +411,6 @@ function AdminOfficialGameRemovalPreviewModal({
                 {executionResult.refunds.map((refund) => (
                   <div key={refund.id}>
                     <span>
-                      <strong>{formatState(refund.refund_status)}</strong>
                       <RemovalRefundLabel refundStatus={refund.refund_status} />
                     </span>
                     <em>{formatAdminMoney(refund.amount_cents, refund.currency)}</em>

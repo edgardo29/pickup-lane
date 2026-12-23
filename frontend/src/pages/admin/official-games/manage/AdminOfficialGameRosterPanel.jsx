@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   ClipboardListIcon,
   TrashIcon,
@@ -6,11 +6,12 @@ import {
   UsersIcon,
 } from '../../../../components/BrowseIcons.jsx'
 import AdminOfficialGameSimpleConfirmModal from './AdminOfficialGameSimpleConfirmModal.jsx'
+import AdminOfficialGameUserSearchField from './AdminOfficialGameUserSearchField.jsx'
+import { useAdminOfficialGameUserSearch } from './useAdminOfficialGameUserSearch.js'
 
 const removableStatuses = new Set(['confirmed', 'pending_payment'])
 const activeRosterStatuses = new Set(['confirmed', 'pending_payment'])
 const removedRosterStatuses = new Set(['cancelled', 'late_cancelled', 'removed', 'refunded'])
-const USER_SEARCH_MIN_LENGTH = 3
 
 const eligibilityReasonLabels = {
   already_on_roster: 'Already on roster',
@@ -38,21 +39,11 @@ const participantStatusLabels = {
   waitlisted: 'Waitlisted',
 }
 
-function getRemovalState(participant, hostUserId, canPreviewRemovals) {
+function getRemovalState(participant, canPreviewRemovals) {
   if (!removableStatuses.has(participant.participant_status)) {
     return {
       action: 'disabled',
       title: 'This roster row uses a different removal flow',
-    }
-  }
-
-  if (
-    participant.participant_type === 'host'
-    || (participant.user_id && participant.user_id === hostUserId)
-  ) {
-    return {
-      action: 'disabled',
-      title: 'Remove host designation first',
     }
   }
 
@@ -62,6 +53,10 @@ function getRemovalState(participant, hostUserId, canPreviewRemovals) {
       ? 'Preview removal impact'
       : 'Admin access is required to preview removal impact',
   }
+}
+
+function canAddUser(user) {
+  return Boolean(user.eligibility?.can_add)
 }
 
 function getEligibilityLabel(reason) {
@@ -125,7 +120,20 @@ function getHistoryDate(participant) {
   return participant.cancelled_at || participant.updated_at || participant.joined_at
 }
 
-function getHistoryLabel(participant) {
+// Cancelling the game cancels everyone still on it with the game's own
+// cancellation time.
+function wasCancelledWithGame(participant, game) {
+  return game.game_status === 'cancelled'
+    && participant.participant_status === 'cancelled'
+    && Boolean(participant.cancelled_at && game.cancelled_at)
+    && Date.parse(participant.cancelled_at) === Date.parse(game.cancelled_at)
+}
+
+function getHistoryLabel(participant, game) {
+  if (wasCancelledWithGame(participant, game)) {
+    return 'Game cancelled'
+  }
+
   if (
     participant.participant_status === 'removed'
     || participant.cancellation_type === 'admin_cancelled'
@@ -165,14 +173,8 @@ function AdminOfficialGameRosterPanel({
   onSearchUsers,
   participants,
 }) {
-  const [searchQuery, setSearchQuery] = useState('')
-  const [searchResults, setSearchResults] = useState([])
-  const [searchState, setSearchState] = useState('idle')
-  const [searchError, setSearchError] = useState('')
-  const [selectedUser, setSelectedUser] = useState(null)
   const [pendingAddUser, setPendingAddUser] = useState(null)
   const [activeRosterView, setActiveRosterView] = useState('active')
-  const searchRequestIdRef = useRef(0)
   const activeParticipants = participants.filter((participant) =>
     activeRosterStatuses.has(participant.participant_status),
   )
@@ -181,92 +183,12 @@ function AdminOfficialGameRosterPanel({
   )
   const rosterCapacityLabel = `${activeParticipants.length} / ${game.total_spots} players`
 
-  useEffect(() => {
-    if (!canAddPlayer || !onSearchUsers) {
-      return undefined
-    }
-
-    const query = searchQuery.trim()
-    if (selectedUser && query === selectedUser.display_name) {
-      return undefined
-    }
-
-    if (query.length < USER_SEARCH_MIN_LENGTH) {
-      return undefined
-    }
-
-    const requestId = searchRequestIdRef.current + 1
-    const abortController = new AbortController()
-    searchRequestIdRef.current = requestId
-
-    const timeoutId = window.setTimeout(async () => {
-      setSearchState('loading')
-      setSearchError('')
-
-      try {
-        const response = await onSearchUsers({
-          query,
-          signal: abortController.signal,
-        })
-        if (searchRequestIdRef.current !== requestId) {
-          return
-        }
-
-        setSearchResults(response?.results ?? [])
-        setSearchState('ready')
-      } catch (error) {
-        if (
-          abortController.signal.aborted
-          || error?.name === 'AbortError'
-          || searchRequestIdRef.current !== requestId
-        ) {
-          return
-        }
-
-        setSearchResults([])
-        setSearchError(error.message || 'User search failed.')
-        setSearchState('error')
-      }
-    }, 300)
-
-    return () => {
-      window.clearTimeout(timeoutId)
-      abortController.abort()
-    }
-  }, [canAddPlayer, onSearchUsers, searchQuery, selectedUser])
-
-  function handleSearchQueryChange(event) {
-    const nextQuery = event.target.value
-    const shouldSearch =
-      canAddPlayer
-      && onSearchUsers
-      && nextQuery.trim().length >= USER_SEARCH_MIN_LENGTH
-
-    setSearchQuery(nextQuery)
-    setSelectedUser(null)
-
-    if (shouldSearch) {
-      setSearchState('loading')
-      setSearchError('')
-      return
-    }
-
-    setSearchResults([])
-    setSearchState('idle')
-    setSearchError('')
-  }
-
-  function handleSelectUser(user) {
-    if (!user.eligibility?.can_add) {
-      return
-    }
-
-    setSelectedUser(user)
-    setSearchQuery(user.display_name)
-    setSearchResults([])
-    setSearchState('idle')
-    setSearchError('')
-  }
+  const search = useAdminOfficialGameUserSearch({
+    canSelectUser: canAddUser,
+    isEnabled: canAddPlayer,
+    onSearchUsers,
+  })
+  const { selectedUser } = search
 
   function handleAddPlayer(event) {
     event.preventDefault()
@@ -285,20 +207,9 @@ function AdminOfficialGameRosterPanel({
     const didAdd = await onAddPlayer({ userId: pendingAddUser.user_id, reason: '' })
     if (didAdd) {
       setPendingAddUser(null)
-      setSelectedUser(null)
-      setSearchQuery('')
-      setSearchResults([])
-      setSearchState('idle')
-      setSearchError('')
+      search.resetSearch()
     }
   }
-
-  const hasSearchQuery = searchQuery.trim().length >= USER_SEARCH_MIN_LENGTH
-  const shouldShowSearchStatus = hasSearchQuery && (
-    searchState === 'loading'
-    || searchState === 'error'
-    || (searchState === 'ready' && searchResults.length === 0)
-  )
 
   return (
     <>
@@ -319,21 +230,19 @@ function AdminOfficialGameRosterPanel({
         <div
           className="admin-official-inner-tabs"
           aria-label="Roster views"
-          role="tablist"
+          role="group"
         >
           <button
-            aria-selected={activeRosterView === 'active'}
+            aria-pressed={activeRosterView === 'active'}
             className={activeRosterView === 'active' ? 'is-active' : ''}
-            role="tab"
             type="button"
             onClick={() => setActiveRosterView('active')}
           >
             Active ({activeParticipants.length})
           </button>
           <button
-            aria-selected={activeRosterView === 'history'}
+            aria-pressed={activeRosterView === 'history'}
             className={activeRosterView === 'history' ? 'is-active' : ''}
-            role="tab"
             type="button"
             onClick={() => setActiveRosterView('history')}
           >
@@ -346,62 +255,16 @@ function AdminOfficialGameRosterPanel({
             className="admin-official-compact-form admin-official-compact-form--roster"
             onSubmit={handleAddPlayer}
           >
-            <label className="admin-official-field">
-              <span>Add player</span>
-              <div className="admin-official-user-search">
-                <input
-                  autoComplete="off"
-                  placeholder="Search name or email"
-                  type="search"
-                  value={searchQuery}
-                  onChange={handleSearchQueryChange}
-                />
-                {shouldShowSearchStatus && (
-                  <div className="admin-official-user-search__results admin-official-user-search__results--status">
-                    <p
-                      className={[
-                        'admin-official-user-search__status',
-                        searchState === 'error'
-                          ? 'admin-official-user-search__status--error'
-                          : '',
-                      ].filter(Boolean).join(' ')}
-                    >
-                      {searchState === 'loading'
-                        ? 'Searching...'
-                        : searchState === 'error'
-                          ? searchError
-                          : 'No users found'}
-                    </p>
-                  </div>
-                )}
-                {searchResults.length > 0 && (
-                  <div className="admin-official-user-search__results">
-                    {searchResults.map((user) => {
-                      const canSelect = Boolean(user.eligibility?.can_add)
-                      return (
-                        <button
-                          key={user.user_id}
-                          className={selectedUser?.user_id === user.user_id ? 'is-selected' : ''}
-                          disabled={!canSelect}
-                          type="button"
-                          onClick={() => handleSelectUser(user)}
-                        >
-                          <span>
-                            <strong>{user.display_name}</strong>
-                            {user.email && <small>{user.email}</small>}
-                          </span>
-                          <em>
-                            {canSelect
-                              ? formatRosterValue(user.status)
-                              : getEligibilityLabel(user.eligibility?.reason)}
-                          </em>
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            </label>
+            <AdminOfficialGameUserSearchField
+              canSelectUser={canAddUser}
+              getResultLabel={(user) => (
+                canAddUser(user)
+                  ? formatRosterValue(user.status)
+                  : getEligibilityLabel(user.eligibility?.reason)
+              )}
+              label="Add player"
+              search={search}
+            />
             <button
               className="admin-official-button admin-official-button--primary"
               disabled={isSaving || !selectedUser?.eligibility?.can_add}
@@ -428,11 +291,7 @@ function AdminOfficialGameRosterPanel({
           )}
 
           {activeParticipants.map((participant) => {
-            const removalState = getRemovalState(
-              participant,
-              game.host_user_id,
-              canPreviewRemovals,
-            )
+            const removalState = getRemovalState(participant, canPreviewRemovals)
             const isPreview = removalState.action === 'preview'
             const metaLabel = getActiveRosterMetaLabel(participant)
             const email = getParticipantEmail(participant)
@@ -521,7 +380,7 @@ function AdminOfficialGameRosterPanel({
                       </span>
                     </div>
                   <div className="admin-official-roster-event" role="cell">
-                    {getHistoryLabel(participant)}
+                    {getHistoryLabel(participant, game)}
                   </div>
                   <div className="admin-official-roster-added" role="cell">
                     <strong>{formatRosterDate(getHistoryDate(participant))}</strong>

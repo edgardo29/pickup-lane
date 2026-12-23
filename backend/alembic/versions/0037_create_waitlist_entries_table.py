@@ -95,7 +95,10 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index(
-        "ix_waitlist_entries_game_id", "waitlist_entries", ["game_id"], unique=False
+        "ix_waitlist_entries_game_position",
+        "waitlist_entries",
+        ["game_id", "position", "joined_at", "created_at", "id"],
+        unique=False,
     )
     op.create_index(
         "ix_waitlist_entries_game_id_waitlist_status_position",

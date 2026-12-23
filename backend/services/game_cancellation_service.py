@@ -3,12 +3,11 @@
 import hashlib
 import json
 import uuid
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -49,14 +48,15 @@ from backend.services.admin_review_service import (
 )
 from backend.services.auth_service import user_is_active_admin
 from backend.services.booking_paid_value_service import (
+    RemainingBookingReturnPlan,
     booking_returnable_cents,
-    card_available_by_payment,
     credit_given_back_cents,
-    succeeded_payments,
+    credit_paid_cents,
+    plan_remaining_booking_return,
 )
 from backend.services.game_credit_service import (
     GameCreditLedgerError,
-    redeemed_usages_that_fit,
+    credit_usage_not_restored,
     release_reserved_game_credits,
     restore_redeemed_game_credit_usage_record,
     restore_redeemed_game_credits,
@@ -76,6 +76,7 @@ from backend.services.game_rules import (
     CANCELLATION_UNCHARGED_PENDING_PAYMENT_STATUSES,
     MAX_CANCEL_REASON_LENGTH,
     build_game_conflict_detail,
+    ensure_timezone,
     game_requires_app_player_payment,
     require_game_not_started,
 )
@@ -93,6 +94,8 @@ from backend.services.status_history_service import (
     add_game_status_history_if_changed,
     add_participant_status_history_if_changed,
 )
+
+ACTIVE_CANCELLATION_REFUND_STATUSES = {"pending", "approved", "processing"}
 
 
 class OfficialCancellationCreditFailure(Exception):
@@ -196,7 +199,10 @@ def get_game_cancellation_participant_notification_user_id(
         participant.user_id is not None
         and participant.user_id != db_game.host_user_id
         and participant.participant_type in {"registered_user", "admin_added"}
-        and participant.participant_status in {"confirmed", "waitlisted"}
+        # A player whose payment is still processing or waiting for card
+        # confirmation is affected too.
+        and participant.participant_status
+        in {"confirmed", "waitlisted", "pending_payment"}
     )
     return participant.user_id if should_notify else None
 
@@ -204,9 +210,8 @@ def get_game_cancellation_participant_notification_user_id(
 def add_game_cancellation_host_recipient(
     db_game: Game,
     notified_user_ids: list[uuid.UUID],
-    actor_user_id: uuid.UUID,
 ) -> list[uuid.UUID]:
-    if db_game.host_user_id is None or db_game.host_user_id == actor_user_id:
+    if db_game.host_user_id is None:
         return notified_user_ids
 
     return [*notified_user_ids, db_game.host_user_id]
@@ -335,6 +340,48 @@ def map_stripe_refund_status(stripe_status: str) -> str:
     return "processing"
 
 
+def refund_follow_up_reason_for(db: Session, booking: Booking) -> str | None:
+    """Why staff must review a cancelled booking's money, if they must.
+
+    A refund still waiting for Stripe needs no review; one that failed does
+    (Official Game Manage, Section 3.9).
+    """
+    booking_refunds = list_booking_refunds(db, booking)
+    failed_refunds = [
+        refund
+        for refund in booking_refunds
+        if refund.refund_reason == "game_cancelled"
+        and refund.refund_status in {"failed", "cancelled"}
+    ]
+    if any(not refund.provider_charge_id for refund in failed_refunds):
+        return "missing_stripe_charge_id"
+    if failed_refunds:
+        return "stripe_refund_failed"
+    if booking.payment_status == "disputed":
+        return "payment_state_follow_up"
+    if booking.payment_status not in {"paid", "partially_refunded"}:
+        return None
+    # A free booking is marked paid at checkout with nothing collected, so it
+    # has nothing to return (Official Game Manage, Section 3.9).
+    paid_nothing = not any(
+        payment.payment_status in CANCELLATION_REFUND_FOLLOWUP_PAYMENT_STATUSES
+        for payment in list_booking_payments(db, booking)
+    ) and not any(
+        usage.usage_status in {"redeemed", "restored"}
+        for usage in list_booking_credit_usages(db, booking)
+    )
+    if paid_nothing:
+        return None
+
+    return_is_recorded = credit_given_back_cents(db, booking.id) > 0 or any(
+        refund.refund_status in ACTIVE_CANCELLATION_REFUND_STATUSES
+        for refund in booking_refunds
+    )
+    if return_is_recorded and booking_returnable_cents(db, booking) == 0:
+        return None
+    return "payment_state_follow_up"
+
+
 def all_booking_refundable_payments_refunded(
     payments: list[Payment],
     successful_refunds: list[tuple[Payment, Refund]],
@@ -350,13 +397,6 @@ def all_booking_refundable_payments_refunded(
     )
 
 
-def booking_has_refundable_payments(payments: list[Payment]) -> bool:
-    return any(
-        payment.payment_status in CANCELLATION_REFUND_FOLLOWUP_PAYMENT_STATUSES
-        for payment in payments
-    )
-
-
 def build_cancellation_payment_summary() -> dict[str, object]:
     return {
         "cancelled_booking_count": 0,
@@ -364,7 +404,6 @@ def build_cancellation_payment_summary() -> dict[str, object]:
         "processing_payment_booking_count": 0,
         "uncharged_pending_booking_count": 0,
         "refund_followup_required": False,
-        "payment_followup_required": False,
         "payment_refund_created": False,
         "refund_created_count": 0,
         "refund_approved_count": 0,
@@ -389,25 +428,9 @@ def build_cancellation_refund_summary() -> dict[str, object]:
     }
 
 
-@dataclass(frozen=True)
-class OfficialCancellationReturnPlan:
-    """What cancelling returns for a booking that already had game credit back."""
-
-    usages_to_restore: list[GameCreditUsage]
-    cash_by_payment: dict[uuid.UUID, int]
-    credit_to_issue_cents: int
-
-    @property
-    def credit_cents(self) -> int:
-        return (
-            sum(usage.amount_cents for usage in self.usages_to_restore)
-            + self.credit_to_issue_cents
-        )
-
-
 def plan_official_cancellation_return(
     db: Session, booking: Booking, *, for_update: bool = False
-) -> OfficialCancellationReturnPlan | None:
+) -> RemainingBookingReturnPlan | None:
     """Return only what a booking paid and has not had back.
 
     A player who cancelled some places in Game Details may already have game
@@ -418,28 +441,7 @@ def plan_official_cancellation_return(
     """
     if credit_given_back_cents(db, booking.id) <= 0:
         return None
-    owed_cents = booking_returnable_cents(db, booking)
-    usages = redeemed_usages_that_fit(
-        db,
-        booking.id,
-        owed_cents,
-        user_id=booking.buyer_user_id,
-        for_update=for_update,
-    )
-    remaining_cents = owed_cents - sum(usage.amount_cents for usage in usages)
-    payments = succeeded_payments(db, booking)
-    available = card_available_by_payment(db, payments)
-    cash_by_payment: dict[uuid.UUID, int] = {}
-    for payment in payments:
-        amount_cents = min(remaining_cents, available[payment.id])
-        if amount_cents > 0:
-            cash_by_payment[payment.id] = amount_cents
-            remaining_cents -= amount_cents
-    return OfficialCancellationReturnPlan(
-        usages_to_restore=usages,
-        cash_by_payment=cash_by_payment,
-        credit_to_issue_cents=remaining_cents,
-    )
+    return plan_remaining_booking_return(db, booking, for_update=for_update)
 
 
 def prepare_official_cancellation_credit_outcomes(
@@ -447,7 +449,7 @@ def prepare_official_cancellation_credit_outcomes(
     *,
     bookings: list[Booking],
     now: datetime,
-    return_plans: dict[uuid.UUID, OfficialCancellationReturnPlan] | None = None,
+    return_plans: dict[uuid.UUID, RemainingBookingReturnPlan] | None = None,
 ) -> dict[uuid.UUID, dict[str, list[GameCreditUsage]]]:
     credit_outcomes: dict[uuid.UUID, dict[str, list[GameCreditUsage]]] = {}
     return_plans = return_plans or {}
@@ -461,7 +463,6 @@ def prepare_official_cancellation_credit_outcomes(
             booking.payment_status
             in CANCELLATION_REFUND_FOLLOWUP_BOOKING_PAYMENT_STATUSES
         )
-        has_processing_payment = "processing" in payment_statuses
         restored_usages: list[GameCreditUsage] = []
         released_usages: list[GameCreditUsage] = []
 
@@ -474,31 +475,51 @@ def prepare_official_cancellation_credit_outcomes(
                     for usage in return_plans[booking.id].usages_to_restore
                 ]
             elif has_paid_payment:
-                restored_usages = restore_redeemed_game_credits(
-                    db,
-                    booking.id,
-                    now=now,
-                    restore_reason="game_cancelled",
-                    user_id=booking.buyer_user_id,
-                )
-            elif (
-                not has_processing_payment
-                and booking.booking_status == "pending_payment"
-            ):
-                released_usages = release_reserved_game_credits(
-                    db,
-                    booking.id,
-                    now=now,
-                    reason_code="game_cancelled",
-                    user_id=booking.buyer_user_id,
-                )
+                # The ledger also hands back uses an earlier leave or guest
+                # removal already restored; only this cancellation's count.
+                restored_usages = [
+                    usage
+                    for usage in restore_redeemed_game_credits(
+                        db,
+                        booking.id,
+                        now=now,
+                        restore_reason="game_cancelled",
+                        user_id=booking.buyer_user_id,
+                    )
+                    if usage.reason_code == "game_cancelled"
+                ]
         except GameCreditLedgerError as exc:
-            operation = "restore" if has_paid_payment else "release"
             raise OfficialCancellationCreditFailure(
                 booking_id=booking.id,
                 detail=str(exc),
-                operation=operation,
+                operation="restore",
             ) from exc
+
+        # Credit still held for a checkout, the booking's own or a guest's it
+        # is adding, goes back to the player now (Section 3.9). A payment
+        # Stripe later reports as succeeded is refunded then.
+        if any(
+            usage.usage_status == "reserved"
+            for usage in list_booking_credit_usages(db, booking)
+        ):
+            try:
+                released_usages = [
+                    usage
+                    for usage in release_reserved_game_credits(
+                        db,
+                        booking.id,
+                        now=now,
+                        reason_code="game_cancelled",
+                        user_id=booking.buyer_user_id,
+                    )
+                    if usage.reason_code == "game_cancelled"
+                ]
+            except GameCreditLedgerError as exc:
+                raise OfficialCancellationCreditFailure(
+                    booking_id=booking.id,
+                    detail=str(exc),
+                    operation="release",
+                ) from exc
 
         credit_outcomes[booking.id] = {
             "restored": restored_usages,
@@ -533,12 +554,6 @@ def validate_game_cancellation_request(
         db_game, current_user, host_only=host_only
     )
 
-    if db_game.publish_status != "published":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only published games can be cancelled.",
-        )
-
     if db_game.game_status == "cancelled":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -555,6 +570,23 @@ def validate_game_cancellation_request(
         db_game, now, "Games cannot be cancelled after start time."
     )
     return cancellation_type
+
+
+def require_official_game_cancellable(db_game: Game, now: datetime) -> None:
+    """Official cancellation answers 409 when the game's state blocks it.
+
+    Runs before the shared check, which community host cancellation also uses
+    with its older status codes (Official Game Manage, Section 3.9).
+    """
+    if db_game.game_status == "cancelled":
+        detail = "This game is already cancelled."
+    elif db_game.game_status not in CANCELLABLE_GAME_STATUSES:
+        detail = "Only active games can be cancelled."
+    elif now >= ensure_timezone(db_game.starts_at):
+        detail = "Games cannot be cancelled after start time."
+    else:
+        return
+    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
 def require_official_game_for_admin_cancellation(db_game: Game) -> None:
@@ -599,7 +631,9 @@ def build_official_cancellation_booking_impact(
     cash_refundable_cents = sum(
         payment_ledgers[payment.id].available_cents for payment in refundable_payments
     )
-    credit_restorable_cents = sum_credit_usage_cents(credit_usages, {"redeemed"})
+    # A use an earlier leave or guest removal already restored is not restored
+    # again, so only the credit still spent counts.
+    credit_restorable_cents = credit_paid_cents(db, booking.id)
     credit_releasable_cents = sum_credit_usage_cents(credit_usages, {"reserved"})
     return_plan = plan_official_cancellation_return(db, booking)
     if return_plan is not None:
@@ -610,13 +644,9 @@ def build_official_cancellation_booking_impact(
         # Credit coming back, restored or newly issued.
         credit_restorable_cents = return_plan.credit_cents
 
-    follow_up_reason = None
-    if "processing" in payment_statuses:
-        follow_up_reason = "processing_payment"
-    elif missing_charge_payments:
-        follow_up_reason = "missing_stripe_charge_id"
-    elif set(refund_statuses) & {"pending", "approved", "processing"}:
-        follow_up_reason = "active_refund"
+    # A payment Stripe is still processing needs no review: if it succeeds,
+    # it is refunded automatically (Section 3.9).
+    follow_up_reason = "missing_stripe_charge_id" if missing_charge_payments else None
 
     follow_up_required = follow_up_reason is not None
     if follow_up_required:
@@ -627,6 +657,8 @@ def build_official_cancellation_booking_impact(
         result_category = "stripe_refund"
     elif credit_restorable_cents > 0:
         result_category = "credit_restore"
+    elif "processing" in payment_statuses:
+        result_category = "payment_processing"
     elif credit_releasable_cents > 0:
         result_category = "pending_hold_release"
     else:
@@ -704,7 +736,6 @@ def build_official_cancellation_preview_payload(
         "game": {
             "id": db_game.id,
             "game_status": db_game.game_status,
-            "publish_status": db_game.publish_status,
             "starts_at": db_game.starts_at,
             "updated_at": db_game.updated_at,
         },
@@ -759,10 +790,12 @@ def build_official_game_cancellation_preview(
 ) -> AdminOfficialGameCancellationPreviewRead:
     db_game = get_game_for_cancellation_or_404(db, game_id)
     require_official_game_for_admin_cancellation(db_game)
+    now = datetime.now(UTC)
+    require_official_game_cancellable(db_game, now)
     validate_game_cancellation_request(
         db_game,
         admin_user,
-        now=datetime.now(UTC),
+        now=now,
     )
 
     bookings = list_cancellable_bookings(db, db_game)
@@ -793,13 +826,7 @@ def build_official_game_cancellation_preview(
             impact.credit_releasable_cents for impact in booking_impacts
         ),
         refund_follow_up_required=any(
-            impact.follow_up_required
-            and impact.follow_up_reason != "processing_payment"
-            for impact in booking_impacts
-        ),
-        payment_follow_up_required=any(
-            impact.follow_up_reason == "processing_payment"
-            for impact in booking_impacts
+            impact.follow_up_required for impact in booking_impacts
         ),
         booking_impacts=booking_impacts,
     )
@@ -816,7 +843,7 @@ def cancel_game_bookings(
     app_payment_required = game_requires_app_player_payment(db_game)
     payment_summary = build_cancellation_payment_summary()
     # Planned before any credit is restored, from what each booking still has.
-    return_plans: dict[uuid.UUID, OfficialCancellationReturnPlan] = {}
+    return_plans: dict[uuid.UUID, RemainingBookingReturnPlan] = {}
     if app_payment_required:
         for booking in bookings:
             return_plan = plan_official_cancellation_return(
@@ -849,6 +876,7 @@ def cancel_game_bookings(
             has_processing_payment = "processing" in payment_statuses
 
             if has_paid_payment:
+                is_disputed = booking.payment_status == "disputed"
                 payment_summary["paid_booking_count"] = (
                     int(payment_summary["paid_booking_count"]) + 1
                 )
@@ -878,6 +906,9 @@ def cancel_game_bookings(
                     int(payment_summary["credit_restored_cents"])
                     + restored_credit_cents
                 )
+                count_released_credit(
+                    payment_summary, credit_outcomes[booking.id]["released"]
+                )
                 refund_summary = create_official_cancellation_refunds(
                     db,
                     db_game,
@@ -894,7 +925,6 @@ def cancel_game_bookings(
                     payment_summary[key] = int(payment_summary[key]) + value
                 if refund_summary["refund_created_count"] > 0:
                     payment_summary["payment_refund_created"] = True
-                booking_refund_followup_required = True
                 if (
                     refund_summary["refund_failed_count"] == 0
                     and refund_summary["refund_processing_count"] == 0
@@ -910,7 +940,6 @@ def cancel_game_bookings(
                         payment_status="refunded",
                         current_user=current_user,
                     )
-                    booking_refund_followup_required = False
                 elif restored_credit_cents > 0:
                     record_cancellation_financial_summary(
                         db,
@@ -918,19 +947,7 @@ def cancel_game_bookings(
                         payment_status="credit_restored",
                         current_user=current_user,
                     )
-                    if (
-                        refund_summary["refund_failed_count"] == 0
-                        and refund_summary["refund_processing_count"] == 0
-                        and refund_summary["refund_approved_count"] == 0
-                        and refund_summary["refund_missing_charge_count"] == 0
-                        and (
-                            not return_plan.cash_by_payment
-                            if return_plan is not None
-                            else not booking_has_refundable_payments(payments)
-                        )
-                    ):
-                        booking_refund_followup_required = False
-                if booking_refund_followup_required:
+                if is_disputed or refund_follow_up_reason_for(db, booking) is not None:
                     payment_summary["refund_followup_required"] = True
                 if successful_refunds:
                     # Notifications store related_refund_id, so persist refund rows
@@ -964,7 +981,14 @@ def cancel_game_bookings(
                 payment_summary["processing_payment_booking_count"] = (
                     int(payment_summary["processing_payment_booking_count"]) + 1
                 )
-                payment_summary["payment_followup_required"] = True
+                notify_released_credit(
+                    db,
+                    db_game,
+                    booking,
+                    payment_summary,
+                    credit_outcomes[booking.id]["released"],
+                    now,
+                )
             elif booking.booking_status == "pending_payment":
                 for payment in payments:
                     if (
@@ -979,25 +1003,14 @@ def cancel_game_bookings(
                         payment.updated_at = now
                         db.add(payment)
 
-                released_credit_usages = credit_outcomes[booking.id]["released"]
-                payment_summary["credit_released_count"] = int(
-                    payment_summary["credit_released_count"]
-                ) + len(released_credit_usages)
-                payment_summary["credit_released_cents"] = int(
-                    payment_summary["credit_released_cents"]
-                ) + sum(usage.amount_cents for usage in released_credit_usages)
-                if released_credit_usages:
-                    create_or_reopen_booking_refunded_notification(
-                        db,
-                        db_game=db_game,
-                        booking=booking,
-                        payment=None,
-                        refund=None,
-                        now=now,
-                        stripe_refund_processed=False,
-                        credit_component="released",
-                        notice_context="game_cancellation",
-                    )
+                notify_released_credit(
+                    db,
+                    db_game,
+                    booking,
+                    payment_summary,
+                    credit_outcomes[booking.id]["released"],
+                    now,
+                )
 
                 booking.payment_status = "failed"
                 payment_summary["uncharged_pending_booking_count"] = (
@@ -1018,11 +1031,46 @@ def cancel_game_bookings(
     return payment_summary
 
 
+def count_released_credit(
+    payment_summary: dict[str, object], released_usages: list[GameCreditUsage]
+) -> None:
+    payment_summary["credit_released_count"] = int(
+        payment_summary["credit_released_count"]
+    ) + len(released_usages)
+    payment_summary["credit_released_cents"] = int(
+        payment_summary["credit_released_cents"]
+    ) + sum(usage.amount_cents for usage in released_usages)
+
+
+def notify_released_credit(
+    db: Session,
+    db_game: Game,
+    booking: Booking,
+    payment_summary: dict[str, object],
+    released_usages: list[GameCreditUsage],
+    now: datetime,
+) -> None:
+    """Count the held credit a booking got back, and tell the player."""
+    count_released_credit(payment_summary, released_usages)
+    if released_usages:
+        create_or_reopen_booking_refunded_notification(
+            db,
+            db_game=db_game,
+            booking=booking,
+            payment=None,
+            refund=None,
+            now=now,
+            stripe_refund_processed=False,
+            credit_component="released",
+            notice_context="game_cancellation",
+        )
+
+
 def issue_official_cancellation_credit(
     db: Session,
     db_game: Game,
     booking: Booking,
-    return_plan: OfficialCancellationReturnPlan | None,
+    return_plan: RemainingBookingReturnPlan | None,
     now: datetime,
 ) -> int:
     """Issue the game credit a return plan owes beyond what restoring covers."""
@@ -1280,6 +1328,8 @@ def cancel_game_participants(
         participant.cancellation_type = cancellation_type
         participant.cancelled_at = now
         participant.attendance_status = "not_applicable"
+        # A guest still in checkout no longer holds a place.
+        participant.hold_expires_at = None
         participant.updated_at = now
         db.add(participant)
         add_participant_status_history_if_changed(
@@ -1488,7 +1538,6 @@ def create_game_cancellation_history(
     add_game_status_history_if_changed(
         db,
         db_game,
-        old_publish_status=db_game.publish_status,
         old_game_status=old_game_status,
         new_game_status="cancelled",
         changed_by_user_id=current_user.id,
@@ -1577,10 +1626,7 @@ def list_official_cancellation_money_issue_ids(
     db_game: Game,
     payment_summary: dict[str, object],
 ) -> list[uuid.UUID]:
-    if not (
-        payment_summary.get("refund_followup_required")
-        or payment_summary.get("payment_followup_required")
-    ):
+    if not payment_summary.get("refund_followup_required"):
         return []
 
     return list(
@@ -1611,6 +1657,8 @@ def record_official_cancellation_credit_failure(
                 GameCreditUsage.booking_id == failure.booking_id,
                 GameCreditUsage.usage_type == "redeem",
                 GameCreditUsage.usage_status == usage_status,
+                # Only credit still spent is unresolved (Section 3.9).
+                credit_usage_not_restored(),
             )
             .order_by(GameCreditUsage.created_at.asc(), GameCreditUsage.id.asc())
             .with_for_update()
@@ -1709,7 +1757,6 @@ def apply_game_cancellation_state(
         notified_user_ids = add_game_cancellation_host_recipient(
             db_game,
             notified_user_ids,
-            current_user.id,
         )
     cancel_game_waitlist_entries(db, db_game, now)
     payment_summary = cancel_game_bookings(
@@ -1745,7 +1792,9 @@ def apply_game_cancellation_state(
         admin_action_idempotency_key,
         admin_action_type,
     )
-    resolved_origin_issue_ids = (
+    # A run after a credit failure closes the Money Issues that failure
+    # created; closed issues need no review, so the answer leaves them out.
+    if admin_action is not None:
         resolve_reexecuted_origin_credit_issues(
             db,
             origin_workflow="official_game_cancellation",
@@ -1754,16 +1803,10 @@ def apply_game_cancellation_state(
             admin_action=admin_action,
             now=now,
         )
-        if admin_action is not None
-        else []
-    )
     money_issue_ids = list_official_cancellation_money_issue_ids(
         db,
         db_game=db_game,
         payment_summary=payment_summary,
-    )
-    money_issue_ids = list(
-        dict.fromkeys([*money_issue_ids, *resolved_origin_issue_ids])
     )
 
     db_game.game_status = "cancelled"
@@ -1864,63 +1907,64 @@ def build_official_cancellation_booking_result(
         )
 
     payments = list_booking_payments(db, booking)
-    payment_by_id = {payment.id: payment for payment in payments}
     refunds = [
         refund
         for refund in list_booking_refunds(db, booking)
         if refund.refund_reason == "game_cancelled"
     ]
-    credit_usages = list_booking_credit_usages(db, booking)
-    credit_restored_cents = sum_credit_usage_cents(credit_usages, {"restored"})
-    credit_released_cents = sum_credit_usage_cents(credit_usages, {"released"})
+    # Count only what this cancellation returned: an earlier leave or guest
+    # removal may already have restored some of the booking's credit uses.
+    cancellation_credit_usages = [
+        usage
+        for usage in list_booking_credit_usages(db, booking)
+        if usage.reason_code == "game_cancelled"
+    ]
+    issued_credit_cents = int(
+        db.scalar(
+            select(func.coalesce(func.sum(GameCredit.amount_cents), 0)).where(
+                GameCredit.source_booking_id == booking.id,
+                GameCredit.credit_reason == "official_game_cancelled",
+            )
+        )
+        or 0
+    )
+    credit_restored_cents = (
+        sum_credit_usage_cents(cancellation_credit_usages, {"restored"})
+        + issued_credit_cents
+    )
+    credit_released_cents = sum_credit_usage_cents(
+        cancellation_credit_usages, {"released"}
+    )
     succeeded_refunds = [
         refund
         for refund in refunds
         if authoritative_succeeded_amount_for_refunds(db, (refund,)) > 0
     ]
-    processing_refunds = [
+    waiting_refunds = [
         refund
         for refund in refunds
-        if refund.refund_status in {"pending", "approved", "processing"}
+        if refund.refund_status in ACTIVE_CANCELLATION_REFUND_STATUSES
     ]
-    failed_refunds = [
-        refund for refund in refunds if refund.refund_status in {"failed", "cancelled"}
-    ]
-    approved_refunds = [
-        refund for refund in refunds if refund.refund_status == "approved"
-    ]
-    has_processing_payment = any(
-        payment.payment_status == "processing" for payment in payments
-    )
-    missing_charge_failure = any(
-        payment_by_id.get(refund.payment_id) is not None
-        and not payment_by_id[refund.payment_id].provider_charge_id
-        for refund in failed_refunds
-    )
 
-    follow_up_reason = None
-    if missing_charge_failure:
-        follow_up_reason = "missing_stripe_charge_id"
-    elif failed_refunds:
-        follow_up_reason = "stripe_refund_failed"
-    elif approved_refunds:
-        follow_up_reason = "stripe_refund_queued"
-    elif processing_refunds:
-        follow_up_reason = "stripe_refund_processing"
-    elif has_processing_payment:
-        follow_up_reason = "processing_payment"
-    elif booking.payment_status in {"paid", "partially_refunded", "disputed"}:
-        follow_up_reason = "payment_state_follow_up"
+    # A payment Stripe is still processing needs no review: if it succeeds,
+    # it is refunded automatically (Section 3.9).
+    follow_up_reason = refund_follow_up_reason_for(db, booking)
 
     follow_up_required = follow_up_reason is not None
     if follow_up_required:
         result_category = "follow_up_required"
+    elif waiting_refunds and credit_restored_cents > 0:
+        result_category = "stripe_refund_in_progress_and_credit_restored"
+    elif waiting_refunds:
+        result_category = "stripe_refund_in_progress"
     elif succeeded_refunds and credit_restored_cents > 0:
         result_category = "stripe_refunded_and_credit_restored"
     elif succeeded_refunds:
         result_category = "stripe_refunded"
     elif credit_restored_cents > 0:
         result_category = "credit_restored"
+    elif any(payment.payment_status == "processing" for payment in payments):
+        result_category = "payment_processing"
     elif credit_released_cents > 0:
         result_category = "pending_hold_released"
     else:
@@ -1943,6 +1987,9 @@ def build_official_cancellation_booking_result(
             for refund in refunds
         ],
         cash_refunded_cents=sum(refund.amount_cents for refund in succeeded_refunds),
+        cash_refund_in_progress_cents=sum(
+            refund.amount_cents for refund in waiting_refunds
+        ),
         credit_restored_cents=credit_restored_cents,
         credit_released_cents=credit_released_cents,
         follow_up_required=follow_up_required,
@@ -2020,7 +2067,6 @@ def execute_official_game_cancellation(
         credit_released_count=int(payment_summary["credit_released_count"]),
         credit_released_cents=int(payment_summary["credit_released_cents"]),
         refund_follow_up_required=bool(payment_summary["refund_followup_required"]),
-        payment_follow_up_required=bool(payment_summary["payment_followup_required"]),
         money_issue_ids=money_issue_ids,
         booking_results=booking_results,
     )

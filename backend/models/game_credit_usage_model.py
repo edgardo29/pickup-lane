@@ -81,9 +81,9 @@ class GameCreditUsage(Base):
             "game_credit_id",
             "usage_status",
         ),
-        Index("ix_game_credit_usage_game_id", "game_id"),
-        Index("ix_game_credit_usage_booking_id", "booking_id"),
-        Index("ix_game_credit_usage_payment_id", "payment_id"),
+        Index("ix_game_credit_usage_game_created", "game_id", "created_at", "id"),
+        Index("ix_game_credit_usage_booking_created", "booking_id", "created_at", "id"),
+        Index("ix_game_credit_usage_payment_created", "payment_id", "created_at", "id"),
         Index("ix_game_credit_usage_original_usage_id", "original_usage_id"),
         Index(
             "uq_game_credit_usage_one_restore_per_original",

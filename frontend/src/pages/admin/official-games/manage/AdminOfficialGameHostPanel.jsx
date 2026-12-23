@@ -1,38 +1,57 @@
 import { useMemo, useState } from 'react'
-import { ChevronDownIcon, UserIcon } from '../../../../components/BrowseIcons.jsx'
+import { UserIcon } from '../../../../components/BrowseIcons.jsx'
 import AdminOfficialGameSimpleConfirmModal from './AdminOfficialGameSimpleConfirmModal.jsx'
+import AdminOfficialGameUserSearchField from './AdminOfficialGameUserSearchField.jsx'
+import { useAdminOfficialGameUserSearch } from './useAdminOfficialGameUserSearch.js'
 
-const eligibleHostParticipantTypes = new Set(['registered_user', 'admin_added'])
+// Official Game Manage, Section 3.4: a confirmed player's paid spot is credited
+// when they become host. A user outside the roster is added free.
+const hostEligibilityReasonLabels = {
+  current_host: 'Current host',
+  game_full: 'Game is full',
+  game_not_changeable: 'Game cannot change host',
+  game_started: 'Game already started',
+  inactive_user: 'Inactive user',
+  overlapping_hosted_game: 'Hosts an overlapping game',
+  spot_not_confirmed: 'Spot not confirmed',
+}
 
-function getEligibleHostParticipants(participants) {
-  const seenUserIds = new Set()
-  return participants.filter((participant) => {
-    const isEligible = (
-      participant.participant_status === 'confirmed'
-      && eligibleHostParticipantTypes.has(participant.participant_type)
-      && participant.user_id
-      && !seenUserIds.has(participant.user_id)
-    )
-    if (isEligible) {
-      seenUserIds.add(participant.user_id)
-    }
-    return isEligible
-  })
+function canAssignUser(user) {
+  return Boolean(user.host_eligibility?.can_assign)
+}
+
+function isOnRoster(user) {
+  return user.eligibility?.reason === 'already_on_roster'
+}
+
+function getHostResultLabel(user) {
+  if (!canAssignUser(user)) {
+    return hostEligibilityReasonLabels[user.host_eligibility?.reason] || 'Cannot host'
+  }
+
+  return isOnRoster(user) ? 'On roster' : 'Added free'
 }
 
 function AdminOfficialGameHostPanel({
   canAssignHost,
   canRemoveHost,
   game,
+  hostAccountStatus,
   isSaving,
   onAssignHost,
   onRemoveHost,
+  onSearchUsers,
   participants,
 }) {
-  const [hostUserId, setHostUserId] = useState(game.host_user_id ?? '')
-  const [pendingHostParticipant, setPendingHostParticipant] = useState(null)
+  const [pendingHostUser, setPendingHostUser] = useState(null)
   const [isRemoveHostConfirmOpen, setIsRemoveHostConfirmOpen] = useState(false)
   const [removeHostReason, setRemoveHostReason] = useState('')
+  const search = useAdminOfficialGameUserSearch({
+    canSelectUser: canAssignUser,
+    isEnabled: canAssignHost,
+    onSearchUsers,
+  })
+  const { selectedUser } = search
   const currentHostParticipant = useMemo(
     () => participants.find((participant) =>
       participant.user_id === game.host_user_id
@@ -40,35 +59,24 @@ function AdminOfficialGameHostPanel({
     ),
     [game.host_user_id, participants],
   )
-  const eligibleHostParticipants = useMemo(
-    () => getEligibleHostParticipants(participants),
-    [participants],
-  )
-  const selectedHostParticipant = eligibleHostParticipants.find(
-    (participant) => participant.user_id === hostUserId,
-  )
   const currentHostLabel = currentHostParticipant?.display_name_snapshot || 'No host assigned'
+  const isHostSuspended = Boolean(game.host_user_id) && hostAccountStatus === 'suspended'
 
   function handleAssign(event) {
     event.preventDefault()
-    if (!selectedHostParticipant || selectedHostParticipant.user_id === game.host_user_id) {
-      return
+    if (selectedUser && canAssignUser(selectedUser)) {
+      setPendingHostUser(selectedUser)
     }
-
-    setPendingHostParticipant(selectedHostParticipant)
   }
 
   async function handleConfirmAssignHost() {
-    if (!pendingHostParticipant?.user_id) {
-      return
-    }
-
     const didAssign = await onAssignHost({
-      hostUserId: pendingHostParticipant.user_id,
+      hostUserId: pendingHostUser.user_id,
       reason: '',
     })
     if (didAssign) {
-      setPendingHostParticipant(null)
+      setPendingHostUser(null)
+      search.resetSearch()
     }
   }
 
@@ -96,6 +104,9 @@ function AdminOfficialGameHostPanel({
         <div className="admin-official-host-current">
           <span>Current host</span>
           <strong>{currentHostLabel}</strong>
+          {isHostSuspended && (
+            <em className="admin-official-host-flag">Suspended</em>
+          )}
         </div>
 
         <div className="admin-official-host-controls">
@@ -104,27 +115,15 @@ function AdminOfficialGameHostPanel({
               className="admin-official-compact-form admin-official-host-form"
               onSubmit={handleAssign}
             >
-              <label className="admin-official-field">
-                <span>Change host</span>
-                <span className="admin-official-host-select">
-                  <select
-                    required
-                    value={hostUserId}
-                    onChange={(event) => setHostUserId(event.target.value)}
-                  >
-                    <option value="">Select roster player</option>
-                    {eligibleHostParticipants.map((participant) => (
-                      <option key={participant.id} value={participant.user_id}>
-                        {participant.display_name_snapshot}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDownIcon />
-                </span>
-              </label>
+              <AdminOfficialGameUserSearchField
+                canSelectUser={canAssignUser}
+                getResultLabel={getHostResultLabel}
+                label="Change host"
+                search={search}
+              />
               <button
                 className="admin-official-button admin-official-button--primary"
-                disabled={isSaving || !hostUserId || hostUserId === game.host_user_id}
+                disabled={isSaving || !selectedUser || !canAssignUser(selectedUser)}
                 type="submit"
               >
                 <span>Assign host</span>
@@ -138,7 +137,6 @@ function AdminOfficialGameHostPanel({
                 aria-label="Remove host"
                 className="admin-official-button admin-official-button--danger-solid"
                 disabled={isSaving || !game.host_user_id}
-                title="Remove host"
                 type="button"
                 onClick={() => {
                   setRemoveHostReason('')
@@ -152,12 +150,21 @@ function AdminOfficialGameHostPanel({
         </div>
       </section>
 
-      {pendingHostParticipant && (
+      {pendingHostUser && (
         <AdminOfficialGameSimpleConfirmModal
           confirmLabel="Assign host"
+          description={
+            pendingHostUser.host_eligibility?.credit_paid_spot
+              ? 'Any eligible value for their own spot will be returned as game credit.'
+              : undefined
+          }
           isSaving={isSaving}
-          title={`Assign ${pendingHostParticipant.display_name_snapshot} as host?`}
-          onClose={() => setPendingHostParticipant(null)}
+          title={
+            isOnRoster(pendingHostUser)
+              ? `Assign ${pendingHostUser.display_name} as host?`
+              : `Add ${pendingHostUser.display_name} to the roster for free and make them host?`
+          }
+          onClose={() => setPendingHostUser(null)}
           onConfirm={handleConfirmAssignHost}
         />
       )}

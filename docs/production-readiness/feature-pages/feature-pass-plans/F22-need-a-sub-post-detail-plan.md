@@ -2,8 +2,6 @@
 
 **Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F22-need-a-sub-post-detail-spec.md`
 
-**Endpoints:** `GET /need-a-sub/posts/{sub_post_id}`, `GET /need-a-sub/my-requests`, `GET /need-a-sub/posts/{sub_post_id}/requests`, `POST /need-a-sub/posts/{sub_post_id}/requests`, `PATCH /need-a-sub/requests/{request_id}/accept`, `PATCH /need-a-sub/requests/{request_id}/decline`, `PATCH /need-a-sub/requests/{request_id}/cancel`, `PATCH /need-a-sub/requests/{request_id}/cancel-by-owner`, `PATCH /need-a-sub/posts/{sub_post_id}/cancel`, `GET /need-a-sub/posts/{sub_post_id}/chat`, `POST /need-a-sub/posts/{sub_post_id}/chat`, `GET /need-a-sub/posts/{sub_post_id}/chat/messages`, `POST /need-a-sub/posts/{sub_post_id}/chat/messages`, and `POST /need-a-sub/posts/{sub_post_id}/chat/read`.
-
 ## 1. Page requirements
 
 | # | Spec section | Requirement | In the code? | What's missing |
@@ -23,7 +21,7 @@
 | R13 | 3.3, scenarios 7–8, 16, 25 | Edit entry and complete post cancellation | Yes | — |
 | R14 | 4.2, scenario 14 | Request and owner changes close at start | Yes | — |
 | R15 | 4.1, scenario 19 | Unverified reads and verified protected actions | Yes | — |
-| R16 | 4.2; F40 4.10; scenario 23 | Suspended users keep permitted existing arrangements | Yes | — |
+| R16 | 4.2; F40 3.12; scenario 23 | Suspended users keep permitted existing arrangements | Yes | — |
 | R17 | 3.3, 4.3, scenarios 9, 15–16 | Chat membership, revocation, and closing time | Yes | — |
 | R18 | 3.3, 4.3, scenarios 9, 17 | Text chat, complete paging, length, rate, and total limits | Yes | — |
 | R19 | 3.3, scenario 9 | Chat read state and recipient notifications | Yes | — |

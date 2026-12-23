@@ -33,7 +33,7 @@ class AdminAction(Base):
                 "'resolve_manual_review', "
                 "'create_official_game', 'update_official_game', "
                 "'assign_official_host', 'remove_official_host', "
-                "'admin_add_player', 'admin_remove_player', 'waive_payment', "
+                "'admin_add_player', 'admin_remove_player', 'close_game_change_removal_request', 'waive_payment', "
                 "'remove_sub_post', 'hide_unsafe_community_payment_text', "
                 "'hide_need_sub_post', 'restore_need_sub_post', "
                 "'hide_community_game', 'restore_community_game', "

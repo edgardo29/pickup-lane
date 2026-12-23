@@ -96,9 +96,9 @@ def upgrade() -> None:
         ),
     )
     op.create_index(
-        "ix_game_credit_usage_booking_id",
+        "ix_game_credit_usage_booking_created",
         "game_credit_usage",
-        ["booking_id"],
+        ["booking_id", "created_at", "id"],
         unique=False,
     )
     op.create_index(
@@ -126,7 +126,10 @@ def upgrade() -> None:
         unique=False,
     )
     op.create_index(
-        "ix_game_credit_usage_game_id", "game_credit_usage", ["game_id"], unique=False
+        "ix_game_credit_usage_game_created",
+        "game_credit_usage",
+        ["game_id", "created_at", "id"],
+        unique=False,
     )
     op.create_index(
         "ix_game_credit_usage_original_usage_id",
@@ -135,9 +138,9 @@ def upgrade() -> None:
         unique=False,
     )
     op.create_index(
-        "ix_game_credit_usage_payment_id",
+        "ix_game_credit_usage_payment_created",
         "game_credit_usage",
-        ["payment_id"],
+        ["payment_id", "created_at", "id"],
         unique=False,
     )
     op.create_index(

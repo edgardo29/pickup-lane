@@ -56,7 +56,6 @@ class FutureCommunityHostedGame:
     id: uuid.UUID
     title: str
     game_status: str
-    publish_status: str
     starts_at: datetime
     city: str
     state: str
@@ -76,7 +75,6 @@ def list_future_community_hosted_games(
             Game.id,
             Game.title,
             Game.game_status,
-            Game.publish_status,
             Game.starts_at,
             Game.city_snapshot,
             Game.state_snapshot,
@@ -87,7 +85,6 @@ def list_future_community_hosted_games(
         .where(
             Game.host_user_id == user_id,
             Game.game_type == "community",
-            Game.publish_status == "published",
             Game.game_status.in_(OPEN_GAME_STATUSES),
             Game.starts_at > now,
             Game.deleted_at.is_(None),
@@ -99,7 +96,6 @@ def list_future_community_hosted_games(
             id=row.id,
             title=row.title,
             game_status=row.game_status,
-            publish_status=row.publish_status,
             starts_at=row.starts_at,
             city=row.city_snapshot,
             state=row.state_snapshot,
@@ -144,7 +140,6 @@ def hosting_restriction_preview_snapshot_token(
         "future_community_games": [
             {
                 "id": str(game.id),
-                "publish_status": game.publish_status,
                 "game_status": game.game_status,
                 "starts_at": game.starts_at.isoformat(),
                 "host_user_id": (

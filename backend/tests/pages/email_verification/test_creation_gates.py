@@ -42,7 +42,7 @@ def test_one_verification_unlocks_both_creation_actions(
             assert body["status"] == "published"
             game = db.get(Game, uuid.UUID(body["game"]["id"]))
             assert game.host_user_id == user.id
-            assert game.publish_status == "published"
+            assert game.game_status == "active"
             assert db.scalar(
                 select(GameParticipant).where(
                     GameParticipant.game_id == game.id,

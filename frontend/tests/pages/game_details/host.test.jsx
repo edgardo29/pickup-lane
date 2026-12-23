@@ -5,10 +5,12 @@ import { apiRequest } from '../../../src/lib/apiClient.js'
 import {
   asHost,
   asStaff,
+  BOOKING_ID,
   communityGame,
   deferred,
   fakePageApi,
   GAME_ID,
+  guestRow,
   HOST_ID,
   hostRow,
   officialGame,
@@ -243,5 +245,101 @@ describe('Game Details: hosting', () => {
     expect(await screen.findByRole('heading', { name: 'Community Game Detail' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe(`/admin/community-games/${GAME_ID}`)
     expect(vi.mocked(apiRequest).mock.calls.some(([path]) => path.endsWith('/cancel'))).toBe(false)
+  })
+})
+
+// An official game staff made this player host of: their own spot is free,
+// and they hold it on a booking like any other player.
+const OFFICIAL_HOST = rosterRow({
+  participant_type: 'admin_added',
+  user_id: HOST_ID,
+  display_name_snapshot: 'Host Player',
+})
+
+function hostedOfficialGame({ withGuest = false } = {}) {
+  const places = withGuest ? 2 : 1
+  fakePageApi(officialGame({
+    host_user_id: HOST_ID,
+    roster_counts: { occupied_spots: places, spots_remaining: 14 - places, waitlist_count: 0 },
+    viewer_leaving_returns_money: withGuest,
+  }), {
+    'GET /games/{game_id}/participants': withGuest ? [OFFICIAL_HOST, guestRow(OFFICIAL_HOST)] : [OFFICIAL_HOST],
+    'POST /games/{game_id}/leave': {
+      status: 'left_game',
+      message: 'You left the game. $10.00 in game credit was added to your account.',
+      refund_eligible: true,
+      participant_id: OFFICIAL_HOST.id,
+      booking_id: BOOKING_ID,
+    },
+  })
+}
+
+async function openOfficialAttendance(user) {
+  await screen.findByRole('heading', { name: 'Evening Pickup' })
+  await user.click(screen.getAllByRole('button', { name: 'Edit Attendance' })[0])
+  return screen.getByRole('dialog', { name: 'Edit attendance?' })
+}
+
+describe('Game Details: hosting an official game', () => {
+  it('F16-35: an official host sees Hosting with the confirmed player\'s Edit Attendance, not the community host controls', async () => {
+    hostedOfficialGame()
+    renderGame()
+
+    await screen.findByRole('heading', { name: 'Evening Pickup' })
+    expect(screen.queryAllByRole('link', { name: 'Edit Game' })).toHaveLength(0)
+    expect(screen.queryAllByRole('button', { name: /^Manage Guests/ })).toHaveLength(0)
+    expect(screen.queryAllByRole('button', { name: 'Cancel Game' })).toHaveLength(0)
+    expect(screen.getAllByLabelText('Hosting status').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Edit Attendance' })[0]).toBeEnabled()
+  })
+
+  it('F16-35: an official host adds a guest through checkout like any player', async () => {
+    const user = userEvent.setup()
+    hostedOfficialGame()
+    const router = renderGame()
+    const dialog = await openOfficialAttendance(user)
+
+    await user.click(within(dialog).getByRole('button', { name: 'Increase guests' }))
+    const toCheckout = within(dialog).getByRole('button', { name: 'Continue to Checkout' })
+    expect(toCheckout).toBeEnabled()
+    await user.click(toCheckout)
+
+    expect(await screen.findByRole('heading', { name: 'Game Checkout' })).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?mode=add-guests&guest_count=1')
+  })
+
+  it('F16-35: an official host leaving with a paid guest chooses a refund or game credit, as the usual terms ask', async () => {
+    const user = userEvent.setup()
+    hostedOfficialGame({ withGuest: true })
+    renderGame()
+    const dialog = await openOfficialAttendance(user)
+
+    expect(within(dialog).getByRole('group', { name: 'How would you like your money back?' })).toBeInTheDocument()
+    await user.click(within(dialog).getByLabelText('Game credit'))
+    await user.click(within(dialog).getByRole('button', { name: 'Leave Game' }))
+
+    const leave = vi.mocked(apiRequest).mock.calls.find(([path]) => path === `/games/${GAME_ID}/leave`)
+    expect(JSON.parse(leave[1].body)).toEqual({ relief_choice: 'game_credit' })
+  })
+
+  it('F16-35: a fully credited solo host can leave without a refund choice', async () => {
+    const user = userEvent.setup()
+    const host = { ...OFFICIAL_HOST, participant_type: 'registered_user' }
+    fakePageApi(officialGame({ host_user_id: HOST_ID, viewer_leaving_returns_money: false }), {
+      'GET /games/{game_id}/participants': [host],
+      'POST /games/{game_id}/leave': {
+        status: 'left_game', message: 'You left the game.', refund_eligible: false,
+        participant_id: host.id, booking_id: BOOKING_ID,
+      },
+    })
+    renderGame()
+    const dialog = await openOfficialAttendance(user)
+
+    expect(within(dialog).queryByRole('group', { name: 'How would you like your money back?' })).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Leave Game' }))
+
+    const leave = vi.mocked(apiRequest).mock.calls.find(([path]) => path === `/games/${GAME_ID}/leave`)
+    expect(JSON.parse(leave[1].body)).toEqual({})
+    expect(await screen.findAllByText('You left the game.')).not.toHaveLength(0)
   })
 })

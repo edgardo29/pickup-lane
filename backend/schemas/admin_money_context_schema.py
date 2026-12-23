@@ -61,7 +61,6 @@ class AdminMoneyGameContextRead(BaseModel):
     id: UUID
     game_type: str
     payment_collection_type: str
-    publish_status: str
     game_status: str
     title: str
     venue_name_snapshot: str

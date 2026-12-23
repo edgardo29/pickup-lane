@@ -32,7 +32,8 @@ class GameCredit(Base):
             (
                 "credit_reason IN ("
                 "'official_game_cancelled', 'weather_cancelled', "
-                "'player_cancelled_on_time', 'admin_credit', 'support_adjustment'"
+                "'player_cancelled_on_time', 'official_game_changed', "
+                "'official_host_assignment', 'admin_credit', 'support_adjustment'"
                 ")"
             ),
             name="ck_game_credits_credit_reason",
@@ -70,9 +71,21 @@ class GameCredit(Base):
         Index(
             "ix_game_credits_credit_reason_created", "credit_reason", "created_at", "id"
         ),
-        Index("ix_game_credits_source_game_id", "source_game_id"),
-        Index("ix_game_credits_source_booking_id", "source_booking_id"),
-        Index("ix_game_credits_source_payment_id", "source_payment_id"),
+        Index(
+            "ix_game_credits_source_game_created", "source_game_id", "created_at", "id"
+        ),
+        Index(
+            "ix_game_credits_source_booking_created",
+            "source_booking_id",
+            "created_at",
+            "id",
+        ),
+        Index(
+            "ix_game_credits_source_payment_created",
+            "source_payment_id",
+            "created_at",
+            "id",
+        ),
         Index("ix_game_credits_created_at", "created_at"),
         Index(
             "ix_game_credits_user_id_credit_status",

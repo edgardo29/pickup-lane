@@ -1,9 +1,5 @@
 export function canCancelAdminCommunityGame(game, now = new Date()) {
-  if (
-    game?.game_status !== 'active' ||
-    game?.publish_status !== 'published' ||
-    !game?.starts_at
-  ) {
+  if (game?.game_status !== 'active' || !game?.starts_at) {
     return false
   }
 

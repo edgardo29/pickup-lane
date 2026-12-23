@@ -33,7 +33,9 @@ from backend.services.admin_money_issue_service import (
     stage_refund_money_issue,
 )
 from backend.services.booking_paid_value_service import (
+    GAME_CHANGE_REMOVAL_CREDIT_REASON,
     PLAYER_CANCELLATION_CREDIT_REASON,
+    admin_player_removal_operation_key,
 )
 from backend.services.durable_job_service import (
     ConflictingIdempotencyKeyError,
@@ -41,6 +43,9 @@ from backend.services.durable_job_service import (
     HandlerResult,
     InvalidJobPayloadError,
     enqueue_job,
+)
+from backend.services.game_change_removal_request_status_service import (
+    sync_game_change_removal_request_for_refund,
 )
 from backend.services.publish_fee_financial_policy import (
     active_publish_fee_sibling_outcome,
@@ -307,16 +312,30 @@ def _booking_credit_component(
             )
         ).all()
     )
-    # A player who cancelled places chose a refund but got the credit-paid part
-    # back as game credit; that refund's notice keeps saying so (Game Details,
-    # Section 4.3). Other refunds did not add that credit.
+    # Keep any new credit from the same removal in the notice after the card
+    # refund settles. Earlier host grants are a separate return.
+    added_credit_reason = {
+        "player_cancellation": PLAYER_CANCELLATION_CREDIT_REASON,
+        "player_removal": GAME_CHANGE_REMOVAL_CREDIT_REASON,
+    }.get(refund.origin_workflow)
+    added_credit_filter = (
+        GameCredit.credit_reason == added_credit_reason
+        if added_credit_reason is not None
+        else None
+    )
+    if refund.origin_workflow == "player_removal":
+        operation_key = admin_player_removal_operation_key(booking_id)
+        if (refund.origin_operation_key or "").startswith(f"{operation_key}:payment:"):
+            added_credit_filter = (
+                GameCredit.idempotency_key == f"{operation_key}:credit"
+            )
     credit_added = (
-        refund.origin_workflow == "player_cancellation"
+        added_credit_filter is not None
         and db.scalar(
             select(GameCredit.id)
             .where(
                 GameCredit.source_booking_id == booking_id,
-                GameCredit.credit_reason == PLAYER_CANCELLATION_CREDIT_REASON,
+                added_credit_filter,
             )
             .limit(1)
         )
@@ -504,6 +523,8 @@ def _sync_dependents(
         )
 
         advance_required_payment_compensations_for_payment(db, payment=payment, now=now)
+
+    sync_game_change_removal_request_for_refund(db, refund=refund, now=now)
 
 
 def apply_refund_provider_result(

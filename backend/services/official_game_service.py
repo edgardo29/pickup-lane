@@ -35,7 +35,10 @@ from backend.services.game_rules import (
     require_official_start_within_schedule_window,
     validate_game_business_rules,
 )
-from backend.services.game_service import sync_game_capacity_status
+from backend.services.game_service import (
+    lock_host_and_require_no_overlap,
+    sync_game_capacity_status,
+)
 from backend.services.payment_rules import PENDING_PAYMENT_STATUSES
 from backend.services.status_history_service import (
     add_participant_status_history_if_changed,
@@ -208,7 +211,6 @@ def build_official_game_data(
     return {
         "game_type": "official",
         "payment_collection_type": "in_app",
-        "publish_status": "published",
         "game_status": "active",
         "public_visibility_status": "visible",
         "join_enforcement_status": "open",
@@ -370,7 +372,6 @@ def build_effective_official_game_data(
     return {
         "game_type": game.game_type,
         "payment_collection_type": game.payment_collection_type,
-        "publish_status": game.publish_status,
         "game_status": game.game_status,
         "public_visibility_status": game.public_visibility_status,
         "join_enforcement_status": game.join_enforcement_status,
@@ -540,7 +541,7 @@ def update_official_game(
     update_request: AdminOfficialGameUpdate,
 ) -> Game:
     game = get_official_game_or_404(db, game_id, for_update=True)
-    if game.publish_status != "published" or game.game_status not in OPEN_GAME_STATUSES:
+    if game.game_status not in OPEN_GAME_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only published active official games can be edited.",
@@ -607,6 +608,17 @@ def update_official_game(
     field_names = set(request_data)
     before_values = snapshot_game_fields(game, field_names)
     actual_changed_fields = changed_update_fields(game, request_data, field_names)
+    if game.host_user_id is not None and actual_changed_fields & {
+        "starts_at",
+        "ends_at",
+    }:
+        lock_host_and_require_no_overlap(
+            db,
+            game=game,
+            host_user_id=game.host_user_id,
+            starts_at=effective_game_data["starts_at"],
+            ends_at=effective_game_data["ends_at"],
+        )
     checkout_sensitive_changed_fields = (
         actual_changed_fields & ADMIN_EDIT_CHECKOUT_SENSITIVE_FIELDS
     )

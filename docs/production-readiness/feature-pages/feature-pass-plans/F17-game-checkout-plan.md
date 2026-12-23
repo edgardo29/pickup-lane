@@ -1,7 +1,6 @@
 # F17 — Game Checkout Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F17-game-checkout-spec.md`  
-**Endpoints:** `GET /games/{game_id}`, `GET /venues/{venue_id}`, `GET /game-images`, `GET /venue-images`, `GET /games/{game_id}/participants`, `GET /user-payment-methods`, `POST /user-payment-methods/setup-intent`, `POST /user-payment-methods/sync`, `GET /checkout/games/{game_id}/quote`, `POST /games/{game_id}/join`, `POST /games/{game_id}/booking-guests/add`, `POST /checkout/games/{game_id}/payment-intent`, `POST /checkout/games/{game_id}/guest-payment-intent`, `GET /checkout/bookings/{booking_id}/status`
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F17-game-checkout-spec.md`
 
 ## 1. Page requirements
 

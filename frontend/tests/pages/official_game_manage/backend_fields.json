@@ -1,0 +1,4750 @@
+{
+  "$defs": {
+    "AdminActionLogActionTypeOptionRead": {
+      "properties": {
+        "action_type": {
+          "title": "Action Type",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_type",
+        "label"
+      ],
+      "title": "AdminActionLogActionTypeOptionRead",
+      "type": "object"
+    },
+    "AdminActionLogItemRead": {
+      "properties": {
+        "action_label": {
+          "title": "Action Label",
+          "type": "string"
+        },
+        "admin_label": {
+          "title": "Admin Label",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "reason_preview": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason Preview"
+        },
+        "target_label": {
+          "title": "Target Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "action_label",
+        "admin_label",
+        "target_label",
+        "created_at"
+      ],
+      "title": "AdminActionLogItemRead",
+      "type": "object"
+    },
+    "AdminActionLogListRead": {
+      "properties": {
+        "action_type_options": {
+          "items": {
+            "$ref": "#/$defs/AdminActionLogActionTypeOptionRead"
+          },
+          "title": "Action Type Options",
+          "type": "array"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/AdminActionLogItemRead"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "has_more": {
+          "default": false,
+          "title": "Has More",
+          "type": "boolean"
+        },
+        "limit": {
+          "default": 50,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        }
+      },
+      "required": [
+        "actions",
+        "action_type_options"
+      ],
+      "title": "AdminActionLogListRead",
+      "type": "object"
+    },
+    "AdminChatDetectionRead": {
+      "properties": {
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "severity"
+      ],
+      "title": "AdminChatDetectionRead",
+      "type": "object"
+    },
+    "AdminChatMessageContentRead": {
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "message_body": {
+          "title": "Message Body",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "message_body"
+      ],
+      "title": "AdminChatMessageContentRead",
+      "type": "object"
+    },
+    "AdminChatMessageListRead": {
+      "properties": {
+        "limit": {
+          "default": 20,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/AdminChatMessageRead"
+          },
+          "title": "Messages",
+          "type": "array"
+        },
+        "offset": {
+          "default": 0,
+          "title": "Offset",
+          "type": "integer"
+        },
+        "total_count": {
+          "default": 0,
+          "title": "Total Count",
+          "type": "integer"
+        }
+      },
+      "title": "AdminChatMessageListRead",
+      "type": "object"
+    },
+    "AdminChatMessageRead": {
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "detections": {
+          "items": {
+            "$ref": "#/$defs/AdminChatDetectionRead"
+          },
+          "title": "Detections",
+          "type": "array"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "message_excerpt": {
+          "title": "Message Excerpt",
+          "type": "string"
+        },
+        "removed_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Removed Source"
+        },
+        "review_status": {
+          "title": "Review Status",
+          "type": "string"
+        },
+        "sender_display_name": {
+          "title": "Sender Display Name",
+          "type": "string"
+        },
+        "visibility_status": {
+          "title": "Visibility Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "sender_display_name",
+        "message_excerpt",
+        "visibility_status",
+        "review_status",
+        "created_at"
+      ],
+      "title": "AdminChatMessageRead",
+      "type": "object"
+    },
+    "AdminChatModerationActionResultRead": {
+      "properties": {
+        "audit_action_id": {
+          "format": "uuid",
+          "title": "Audit Action Id",
+          "type": "string"
+        },
+        "idempotent_replay": {
+          "default": false,
+          "title": "Idempotent Replay",
+          "type": "boolean"
+        },
+        "message_id": {
+          "format": "uuid",
+          "title": "Message Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "message_id",
+        "audit_action_id"
+      ],
+      "title": "AdminChatModerationActionResultRead",
+      "type": "object"
+    },
+    "AdminChatSummaryRead": {
+      "properties": {
+        "chat_status": {
+          "title": "Chat Status",
+          "type": "string"
+        },
+        "message_count": {
+          "default": 0,
+          "title": "Message Count",
+          "type": "integer"
+        },
+        "needs_review_count": {
+          "default": 0,
+          "title": "Needs Review Count",
+          "type": "integer"
+        },
+        "removed_count": {
+          "default": 0,
+          "title": "Removed Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "chat_status"
+      ],
+      "title": "AdminChatSummaryRead",
+      "type": "object"
+    },
+    "AdminGameChangeRemovalPreviewRead": {
+      "description": "The removal and relief processing a request would carry out; changes nothing.",
+      "properties": {
+        "blocking_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Blocking Reason"
+        },
+        "can_close": {
+          "default": false,
+          "title": "Can Close",
+          "type": "boolean"
+        },
+        "can_process": {
+          "title": "Can Process",
+          "type": "boolean"
+        },
+        "cash_refund_cents": {
+          "title": "Cash Refund Cents",
+          "type": "integer"
+        },
+        "credit_issue_cents": {
+          "title": "Credit Issue Cents",
+          "type": "integer"
+        },
+        "credit_restore_cents": {
+          "title": "Credit Restore Cents",
+          "type": "integer"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "party": {
+          "items": {
+            "$ref": "#/$defs/AdminOfficialGameRemovalParticipantRead"
+          },
+          "title": "Party",
+          "type": "array"
+        },
+        "preview_token": {
+          "title": "Preview Token",
+          "type": "string"
+        },
+        "request": {
+          "$ref": "#/$defs/AdminGameChangeRemovalRequestRead"
+        },
+        "return_cents": {
+          "title": "Return Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "request",
+        "can_process",
+        "party",
+        "return_cents",
+        "cash_refund_cents",
+        "credit_restore_cents",
+        "credit_issue_cents",
+        "currency",
+        "preview_token"
+      ],
+      "title": "AdminGameChangeRemovalPreviewRead",
+      "type": "object"
+    },
+    "AdminGameChangeRemovalRequestPageRead": {
+      "description": "One page of a game's change requests, newest first.",
+      "properties": {
+        "has_more": {
+          "title": "Has More",
+          "type": "boolean"
+        },
+        "limit": {
+          "title": "Limit",
+          "type": "integer"
+        },
+        "offset": {
+          "title": "Offset",
+          "type": "integer"
+        },
+        "requests": {
+          "items": {
+            "$ref": "#/$defs/AdminGameChangeRemovalRequestRead"
+          },
+          "title": "Requests",
+          "type": "array"
+        }
+      },
+      "required": [
+        "requests",
+        "offset",
+        "limit",
+        "has_more"
+      ],
+      "title": "AdminGameChangeRemovalRequestPageRead",
+      "type": "object"
+    },
+    "AdminGameChangeRemovalRequestRead": {
+      "description": "A player's request to leave this official game after its details changed.",
+      "properties": {
+        "booking_id": {
+          "format": "uuid",
+          "title": "Booking Id",
+          "type": "string"
+        },
+        "booking_status": {
+          "title": "Booking Status",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "party_size": {
+          "title": "Party Size",
+          "type": "integer"
+        },
+        "processed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Processed At"
+        },
+        "relief_choice": {
+          "enum": [
+            "original_payment_method",
+            "game_credit"
+          ],
+          "title": "Relief Choice",
+          "type": "string"
+        },
+        "request_status": {
+          "enum": [
+            "pending",
+            "processing",
+            "completed",
+            "rejected",
+            "failed"
+          ],
+          "title": "Request Status",
+          "type": "string"
+        },
+        "requester_email": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Requester Email"
+        },
+        "requester_name": {
+          "title": "Requester Name",
+          "type": "string"
+        },
+        "requester_user_id": {
+          "format": "uuid",
+          "title": "Requester User Id",
+          "type": "string"
+        },
+        "submitted_at": {
+          "format": "date-time",
+          "title": "Submitted At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "booking_id",
+        "booking_status",
+        "requester_user_id",
+        "requester_name",
+        "relief_choice",
+        "request_status",
+        "party_size",
+        "submitted_at"
+      ],
+      "title": "AdminGameChangeRemovalRequestRead",
+      "type": "object"
+    },
+    "AdminGameChangeRemovalResultRead": {
+      "properties": {
+        "cash_refund_cents": {
+          "title": "Cash Refund Cents",
+          "type": "integer"
+        },
+        "credit_returned_cents": {
+          "title": "Credit Returned Cents",
+          "type": "integer"
+        },
+        "money_issue_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Money Issue Ids",
+          "type": "array"
+        },
+        "refund_follow_up_required": {
+          "title": "Refund Follow Up Required",
+          "type": "boolean"
+        },
+        "removed_participant_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Removed Participant Ids",
+          "type": "array"
+        },
+        "request": {
+          "$ref": "#/$defs/AdminGameChangeRemovalRequestRead"
+        }
+      },
+      "required": [
+        "request",
+        "removed_participant_ids",
+        "cash_refund_cents",
+        "credit_returned_cents",
+        "refund_follow_up_required",
+        "money_issue_ids"
+      ],
+      "title": "AdminGameChangeRemovalResultRead",
+      "type": "object"
+    },
+    "AdminMeRead": {
+      "properties": {
+        "account_status": {
+          "title": "Account Status",
+          "type": "string"
+        },
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "role_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Role Updated At"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id",
+        "role",
+        "account_status",
+        "role_updated_at"
+      ],
+      "title": "AdminMeRead",
+      "type": "object"
+    },
+    "AdminOfficialGameBookingPageRead": {
+      "description": "One page of a game's bookings, newest first.",
+      "properties": {
+        "bookings": {
+          "items": {
+            "$ref": "#/$defs/BookingRead"
+          },
+          "title": "Bookings",
+          "type": "array"
+        },
+        "has_more": {
+          "title": "Has More",
+          "type": "boolean"
+        },
+        "limit": {
+          "title": "Limit",
+          "type": "integer"
+        },
+        "offset": {
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "bookings",
+        "offset",
+        "limit",
+        "has_more"
+      ],
+      "title": "AdminOfficialGameBookingPageRead",
+      "type": "object"
+    },
+    "AdminOfficialGameCancellationBookingImpactRead": {
+      "properties": {
+        "booking_id": {
+          "format": "uuid",
+          "title": "Booking Id",
+          "type": "string"
+        },
+        "booking_payment_status": {
+          "title": "Booking Payment Status",
+          "type": "string"
+        },
+        "booking_status": {
+          "title": "Booking Status",
+          "type": "string"
+        },
+        "buyer_user_id": {
+          "format": "uuid",
+          "title": "Buyer User Id",
+          "type": "string"
+        },
+        "cash_refundable_cents": {
+          "default": 0,
+          "title": "Cash Refundable Cents",
+          "type": "integer"
+        },
+        "credit_releasable_cents": {
+          "default": 0,
+          "title": "Credit Releasable Cents",
+          "type": "integer"
+        },
+        "credit_restorable_cents": {
+          "default": 0,
+          "title": "Credit Restorable Cents",
+          "type": "integer"
+        },
+        "follow_up_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Follow Up Reason"
+        },
+        "follow_up_required": {
+          "default": false,
+          "title": "Follow Up Required",
+          "type": "boolean"
+        },
+        "participant_count": {
+          "default": 0,
+          "title": "Participant Count",
+          "type": "integer"
+        },
+        "payment_statuses": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Payment Statuses",
+          "type": "array"
+        },
+        "refund_statuses": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Refund Statuses",
+          "type": "array"
+        },
+        "result_category": {
+          "title": "Result Category",
+          "type": "string"
+        }
+      },
+      "required": [
+        "booking_id",
+        "buyer_user_id",
+        "booking_status",
+        "booking_payment_status",
+        "result_category"
+      ],
+      "title": "AdminOfficialGameCancellationBookingImpactRead",
+      "type": "object"
+    },
+    "AdminOfficialGameCancellationBookingResultRead": {
+      "properties": {
+        "booking_id": {
+          "format": "uuid",
+          "title": "Booking Id",
+          "type": "string"
+        },
+        "booking_payment_status": {
+          "title": "Booking Payment Status",
+          "type": "string"
+        },
+        "booking_status": {
+          "title": "Booking Status",
+          "type": "string"
+        },
+        "buyer_user_id": {
+          "format": "uuid",
+          "title": "Buyer User Id",
+          "type": "string"
+        },
+        "cash_refund_in_progress_cents": {
+          "default": 0,
+          "title": "Cash Refund In Progress Cents",
+          "type": "integer"
+        },
+        "cash_refunded_cents": {
+          "default": 0,
+          "title": "Cash Refunded Cents",
+          "type": "integer"
+        },
+        "credit_released_cents": {
+          "default": 0,
+          "title": "Credit Released Cents",
+          "type": "integer"
+        },
+        "credit_restored_cents": {
+          "default": 0,
+          "title": "Credit Restored Cents",
+          "type": "integer"
+        },
+        "follow_up_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Follow Up Reason"
+        },
+        "follow_up_required": {
+          "default": false,
+          "title": "Follow Up Required",
+          "type": "boolean"
+        },
+        "refunds": {
+          "items": {
+            "$ref": "#/$defs/AdminOfficialGameCancellationRefundRead"
+          },
+          "title": "Refunds",
+          "type": "array"
+        },
+        "result_category": {
+          "title": "Result Category",
+          "type": "string"
+        }
+      },
+      "required": [
+        "booking_id",
+        "buyer_user_id",
+        "booking_status",
+        "booking_payment_status",
+        "result_category"
+      ],
+      "title": "AdminOfficialGameCancellationBookingResultRead",
+      "type": "object"
+    },
+    "AdminOfficialGameCancellationPreviewRead": {
+      "properties": {
+        "booking_count": {
+          "default": 0,
+          "title": "Booking Count",
+          "type": "integer"
+        },
+        "booking_impacts": {
+          "items": {
+            "$ref": "#/$defs/AdminOfficialGameCancellationBookingImpactRead"
+          },
+          "title": "Booking Impacts",
+          "type": "array"
+        },
+        "cash_refundable_cents": {
+          "default": 0,
+          "title": "Cash Refundable Cents",
+          "type": "integer"
+        },
+        "credit_releasable_cents": {
+          "default": 0,
+          "title": "Credit Releasable Cents",
+          "type": "integer"
+        },
+        "credit_restorable_cents": {
+          "default": 0,
+          "title": "Credit Restorable Cents",
+          "type": "integer"
+        },
+        "game_id": {
+          "format": "uuid",
+          "title": "Game Id",
+          "type": "string"
+        },
+        "game_status": {
+          "title": "Game Status",
+          "type": "string"
+        },
+        "participant_count": {
+          "default": 0,
+          "title": "Participant Count",
+          "type": "integer"
+        },
+        "preview_token": {
+          "title": "Preview Token",
+          "type": "string"
+        },
+        "refund_follow_up_required": {
+          "default": false,
+          "title": "Refund Follow Up Required",
+          "type": "boolean"
+        },
+        "waitlist_entry_count": {
+          "default": 0,
+          "title": "Waitlist Entry Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "game_id",
+        "game_status",
+        "preview_token"
+      ],
+      "title": "AdminOfficialGameCancellationPreviewRead",
+      "type": "object"
+    },
+    "AdminOfficialGameCancellationRefundRead": {
+      "properties": {
+        "amount_cents": {
+          "title": "Amount Cents",
+          "type": "integer"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "payment_id": {
+          "format": "uuid",
+          "title": "Payment Id",
+          "type": "string"
+        },
+        "refund_status": {
+          "title": "Refund Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "payment_id",
+        "amount_cents",
+        "currency",
+        "refund_status"
+      ],
+      "title": "AdminOfficialGameCancellationRefundRead",
+      "type": "object"
+    },
+    "AdminOfficialGameCancellationResultRead": {
+      "properties": {
+        "booking_results": {
+          "items": {
+            "$ref": "#/$defs/AdminOfficialGameCancellationBookingResultRead"
+          },
+          "title": "Booking Results",
+          "type": "array"
+        },
+        "cancelled_booking_count": {
+          "default": 0,
+          "title": "Cancelled Booking Count",
+          "type": "integer"
+        },
+        "cancelled_participant_count": {
+          "default": 0,
+          "title": "Cancelled Participant Count",
+          "type": "integer"
+        },
+        "cancelled_waitlist_entry_count": {
+          "default": 0,
+          "title": "Cancelled Waitlist Entry Count",
+          "type": "integer"
+        },
+        "credit_released_cents": {
+          "default": 0,
+          "title": "Credit Released Cents",
+          "type": "integer"
+        },
+        "credit_released_count": {
+          "default": 0,
+          "title": "Credit Released Count",
+          "type": "integer"
+        },
+        "credit_restored_cents": {
+          "default": 0,
+          "title": "Credit Restored Cents",
+          "type": "integer"
+        },
+        "credit_restored_count": {
+          "default": 0,
+          "title": "Credit Restored Count",
+          "type": "integer"
+        },
+        "game": {
+          "$ref": "#/$defs/GameRead"
+        },
+        "money_issue_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Money Issue Ids",
+          "type": "array"
+        },
+        "notified_user_count": {
+          "default": 0,
+          "title": "Notified User Count",
+          "type": "integer"
+        },
+        "preview_token": {
+          "title": "Preview Token",
+          "type": "string"
+        },
+        "refund_approved_count": {
+          "default": 0,
+          "title": "Refund Approved Count",
+          "type": "integer"
+        },
+        "refund_created_count": {
+          "default": 0,
+          "title": "Refund Created Count",
+          "type": "integer"
+        },
+        "refund_failed_count": {
+          "default": 0,
+          "title": "Refund Failed Count",
+          "type": "integer"
+        },
+        "refund_follow_up_required": {
+          "default": false,
+          "title": "Refund Follow Up Required",
+          "type": "boolean"
+        },
+        "refund_missing_charge_count": {
+          "default": 0,
+          "title": "Refund Missing Charge Count",
+          "type": "integer"
+        },
+        "refund_processing_count": {
+          "default": 0,
+          "title": "Refund Processing Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "game",
+        "preview_token"
+      ],
+      "title": "AdminOfficialGameCancellationResultRead",
+      "type": "object"
+    },
+    "AdminOfficialGameMoneyRead": {
+      "properties": {
+        "credit_usages": {
+          "items": {
+            "$ref": "#/$defs/GameCreditUsageRead"
+          },
+          "title": "Credit Usages",
+          "type": "array"
+        },
+        "credits": {
+          "items": {
+            "$ref": "#/$defs/GameCreditRead"
+          },
+          "title": "Credits",
+          "type": "array"
+        },
+        "limit": {
+          "default": 50,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "next_offset": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Offset"
+        },
+        "offset": {
+          "default": 0,
+          "title": "Offset",
+          "type": "integer"
+        },
+        "payments": {
+          "items": {
+            "$ref": "#/$defs/AdminPaymentRead"
+          },
+          "title": "Payments",
+          "type": "array"
+        },
+        "refunds": {
+          "items": {
+            "$ref": "#/$defs/AdminRefundRead"
+          },
+          "title": "Refunds",
+          "type": "array"
+        }
+      },
+      "title": "AdminOfficialGameMoneyRead",
+      "type": "object"
+    },
+    "AdminOfficialGameParticipantPageRead": {
+      "description": "One page of a game's roster rows, in roster order.",
+      "properties": {
+        "has_more": {
+          "title": "Has More",
+          "type": "boolean"
+        },
+        "limit": {
+          "title": "Limit",
+          "type": "integer"
+        },
+        "offset": {
+          "title": "Offset",
+          "type": "integer"
+        },
+        "participants": {
+          "items": {
+            "$ref": "#/$defs/AdminOfficialGameParticipantRead"
+          },
+          "title": "Participants",
+          "type": "array"
+        }
+      },
+      "required": [
+        "participants",
+        "offset",
+        "limit",
+        "has_more"
+      ],
+      "title": "AdminOfficialGameParticipantPageRead",
+      "type": "object"
+    },
+    "AdminOfficialGameParticipantRead": {
+      "properties": {
+        "attendance_decided_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attendance Decided At"
+        },
+        "attendance_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attendance Notes"
+        },
+        "attendance_status": {
+          "title": "Attendance Status",
+          "type": "string"
+        },
+        "booking_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Booking Id"
+        },
+        "cancellation_type": {
+          "title": "Cancellation Type",
+          "type": "string"
+        },
+        "cancelled_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancelled At"
+        },
+        "checked_in_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Checked In At"
+        },
+        "confirmed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confirmed At"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "display_name_snapshot": {
+          "title": "Display Name Snapshot",
+          "type": "string"
+        },
+        "game_id": {
+          "format": "uuid",
+          "title": "Game Id",
+          "type": "string"
+        },
+        "guest_email": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Guest Email"
+        },
+        "guest_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Guest Name"
+        },
+        "guest_of_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Guest Of User Id"
+        },
+        "guest_phone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Guest Phone"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "joined_at": {
+          "format": "date-time",
+          "title": "Joined At",
+          "type": "string"
+        },
+        "marked_attendance_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Marked Attendance By User Id"
+        },
+        "participant_status": {
+          "title": "Participant Status",
+          "type": "string"
+        },
+        "participant_type": {
+          "title": "Participant Type",
+          "type": "string"
+        },
+        "price_cents": {
+          "title": "Price Cents",
+          "type": "integer"
+        },
+        "roster_order": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Roster Order"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "user_email": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "User Email"
+        },
+        "user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "User Id"
+        }
+      },
+      "required": [
+        "id",
+        "game_id",
+        "booking_id",
+        "participant_type",
+        "user_id",
+        "guest_of_user_id",
+        "guest_name",
+        "guest_email",
+        "guest_phone",
+        "display_name_snapshot",
+        "participant_status",
+        "attendance_status",
+        "cancellation_type",
+        "price_cents",
+        "currency",
+        "roster_order",
+        "joined_at",
+        "confirmed_at",
+        "cancelled_at",
+        "checked_in_at",
+        "marked_attendance_by_user_id",
+        "attendance_decided_at",
+        "attendance_notes",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "AdminOfficialGameParticipantRead",
+      "type": "object"
+    },
+    "AdminOfficialGamePlayerRemovalPreviewRead": {
+      "properties": {
+        "active_waitlist_entry_count": {
+          "default": 0,
+          "title": "Active Waitlist Entry Count",
+          "type": "integer"
+        },
+        "active_waitlist_player_count": {
+          "default": 0,
+          "title": "Active Waitlist Player Count",
+          "type": "integer"
+        },
+        "affected_participants": {
+          "items": {
+            "$ref": "#/$defs/AdminOfficialGameRemovalParticipantRead"
+          },
+          "title": "Affected Participants",
+          "type": "array"
+        },
+        "allowed_outcomes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Outcomes",
+          "type": "array"
+        },
+        "automatic_outcome_available": {
+          "title": "Automatic Outcome Available",
+          "type": "boolean"
+        },
+        "available_spots_after_removal": {
+          "default": 0,
+          "title": "Available Spots After Removal",
+          "type": "integer"
+        },
+        "blocking_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocking Reasons",
+          "type": "array"
+        },
+        "booking_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Booking Id"
+        },
+        "booking_payment_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Booking Payment Status"
+        },
+        "booking_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Booking Status"
+        },
+        "booking_total_cents": {
+          "default": 0,
+          "title": "Booking Total Cents",
+          "type": "integer"
+        },
+        "buyer_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Buyer User Id"
+        },
+        "cash_collected_cents": {
+          "default": 0,
+          "title": "Cash Collected Cents",
+          "type": "integer"
+        },
+        "cash_refund_pending_cents": {
+          "default": 0,
+          "title": "Cash Refund Pending Cents",
+          "type": "integer"
+        },
+        "cash_refundable_cents": {
+          "default": 0,
+          "title": "Cash Refundable Cents",
+          "type": "integer"
+        },
+        "cash_refunded_cents": {
+          "default": 0,
+          "title": "Cash Refunded Cents",
+          "type": "integer"
+        },
+        "classification": {
+          "title": "Classification",
+          "type": "string"
+        },
+        "clears_host_designation": {
+          "default": false,
+          "title": "Clears Host Designation",
+          "type": "boolean"
+        },
+        "credit_issuable_cents": {
+          "default": 0,
+          "title": "Credit Issuable Cents",
+          "type": "integer"
+        },
+        "credit_redeemed_cents": {
+          "default": 0,
+          "title": "Credit Redeemed Cents",
+          "type": "integer"
+        },
+        "credit_released_cents": {
+          "default": 0,
+          "title": "Credit Released Cents",
+          "type": "integer"
+        },
+        "credit_reserved_cents": {
+          "default": 0,
+          "title": "Credit Reserved Cents",
+          "type": "integer"
+        },
+        "credit_restorable_cents": {
+          "default": 0,
+          "title": "Credit Restorable Cents",
+          "type": "integer"
+        },
+        "credit_restored_cents": {
+          "default": 0,
+          "title": "Credit Restored Cents",
+          "type": "integer"
+        },
+        "credit_reversed_cents": {
+          "default": 0,
+          "title": "Credit Reversed Cents",
+          "type": "integer"
+        },
+        "currency": {
+          "default": "USD",
+          "title": "Currency",
+          "type": "string"
+        },
+        "game_id": {
+          "format": "uuid",
+          "title": "Game Id",
+          "type": "string"
+        },
+        "next_waitlist_party_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Waitlist Party Size"
+        },
+        "payment_statuses": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Payment Statuses",
+          "type": "array"
+        },
+        "preview_token": {
+          "title": "Preview Token",
+          "type": "string"
+        },
+        "refund_statuses": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Refund Statuses",
+          "type": "array"
+        },
+        "removal_scope": {
+          "title": "Removal Scope",
+          "type": "string"
+        },
+        "selected_participant_id": {
+          "format": "uuid",
+          "title": "Selected Participant Id",
+          "type": "string"
+        },
+        "selected_participant_name": {
+          "title": "Selected Participant Name",
+          "type": "string"
+        },
+        "spots_opened": {
+          "default": 0,
+          "title": "Spots Opened",
+          "type": "integer"
+        },
+        "waitlist_promotion_possible": {
+          "default": false,
+          "title": "Waitlist Promotion Possible",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "game_id",
+        "selected_participant_id",
+        "selected_participant_name",
+        "removal_scope",
+        "classification",
+        "automatic_outcome_available",
+        "preview_token"
+      ],
+      "title": "AdminOfficialGamePlayerRemovalPreviewRead",
+      "type": "object"
+    },
+    "AdminOfficialGamePlayerRemovalResultRead": {
+      "properties": {
+        "booking_id": {
+          "format": "uuid",
+          "title": "Booking Id",
+          "type": "string"
+        },
+        "booking_payment_status": {
+          "title": "Booking Payment Status",
+          "type": "string"
+        },
+        "booking_status": {
+          "title": "Booking Status",
+          "type": "string"
+        },
+        "credit_issued_cents": {
+          "default": 0,
+          "title": "Credit Issued Cents",
+          "type": "integer"
+        },
+        "credit_released_cents": {
+          "default": 0,
+          "title": "Credit Released Cents",
+          "type": "integer"
+        },
+        "credit_restored_cents": {
+          "default": 0,
+          "title": "Credit Restored Cents",
+          "type": "integer"
+        },
+        "credit_restored_count": {
+          "default": 0,
+          "title": "Credit Restored Count",
+          "type": "integer"
+        },
+        "game_id": {
+          "format": "uuid",
+          "title": "Game Id",
+          "type": "string"
+        },
+        "money_issue_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Money Issue Ids",
+          "type": "array"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        },
+        "refund_approved_count": {
+          "default": 0,
+          "title": "Refund Approved Count",
+          "type": "integer"
+        },
+        "refund_created_count": {
+          "default": 0,
+          "title": "Refund Created Count",
+          "type": "integer"
+        },
+        "refund_follow_up_required": {
+          "default": false,
+          "title": "Refund Follow Up Required",
+          "type": "boolean"
+        },
+        "refund_processing_count": {
+          "default": 0,
+          "title": "Refund Processing Count",
+          "type": "integer"
+        },
+        "refunds": {
+          "items": {
+            "$ref": "#/$defs/AdminOfficialGameRemovalRefundRead"
+          },
+          "title": "Refunds",
+          "type": "array"
+        },
+        "removed_participant_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Removed Participant Ids",
+          "type": "array"
+        },
+        "selected_participant_id": {
+          "format": "uuid",
+          "title": "Selected Participant Id",
+          "type": "string"
+        },
+        "waitlist_advanced_entry_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Waitlist Advanced Entry Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "game_id",
+        "selected_participant_id",
+        "booking_id",
+        "outcome",
+        "booking_status",
+        "booking_payment_status"
+      ],
+      "title": "AdminOfficialGamePlayerRemovalResultRead",
+      "type": "object"
+    },
+    "AdminOfficialGameRead": {
+      "properties": {
+        "game": {
+          "$ref": "#/$defs/GameRead"
+        },
+        "host_account_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Host Account Status"
+        }
+      },
+      "required": [
+        "game"
+      ],
+      "title": "AdminOfficialGameRead",
+      "type": "object"
+    },
+    "AdminOfficialGameRemovalParticipantRead": {
+      "properties": {
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_selected": {
+          "title": "Is Selected",
+          "type": "boolean"
+        },
+        "participant_status": {
+          "title": "Participant Status",
+          "type": "string"
+        },
+        "participant_type": {
+          "title": "Participant Type",
+          "type": "string"
+        },
+        "price_cents": {
+          "title": "Price Cents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "display_name",
+        "participant_type",
+        "participant_status",
+        "price_cents",
+        "is_selected"
+      ],
+      "title": "AdminOfficialGameRemovalParticipantRead",
+      "type": "object"
+    },
+    "AdminOfficialGameRemovalRefundRead": {
+      "properties": {
+        "amount_cents": {
+          "title": "Amount Cents",
+          "type": "integer"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "payment_id": {
+          "format": "uuid",
+          "title": "Payment Id",
+          "type": "string"
+        },
+        "refund_status": {
+          "title": "Refund Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "payment_id",
+        "amount_cents",
+        "currency",
+        "refund_status"
+      ],
+      "title": "AdminOfficialGameRemovalRefundRead",
+      "type": "object"
+    },
+    "AdminOfficialGameUserSearchEligibilityRead": {
+      "properties": {
+        "can_add": {
+          "title": "Can Add",
+          "type": "boolean"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "can_add"
+      ],
+      "title": "AdminOfficialGameUserSearchEligibilityRead",
+      "type": "object"
+    },
+    "AdminOfficialGameUserSearchHostEligibilityRead": {
+      "properties": {
+        "can_assign": {
+          "title": "Can Assign",
+          "type": "boolean"
+        },
+        "credit_paid_spot": {
+          "default": false,
+          "title": "Credit Paid Spot",
+          "type": "boolean"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "can_assign"
+      ],
+      "title": "AdminOfficialGameUserSearchHostEligibilityRead",
+      "type": "object"
+    },
+    "AdminOfficialGameUserSearchRead": {
+      "properties": {
+        "results": {
+          "items": {
+            "$ref": "#/$defs/AdminOfficialGameUserSearchResultRead"
+          },
+          "title": "Results",
+          "type": "array"
+        }
+      },
+      "title": "AdminOfficialGameUserSearchRead",
+      "type": "object"
+    },
+    "AdminOfficialGameUserSearchResultRead": {
+      "properties": {
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "eligibility": {
+          "$ref": "#/$defs/AdminOfficialGameUserSearchEligibilityRead"
+        },
+        "email": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Email"
+        },
+        "host_eligibility": {
+          "$ref": "#/$defs/AdminOfficialGameUserSearchHostEligibilityRead"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id",
+        "display_name",
+        "status",
+        "eligibility",
+        "host_eligibility"
+      ],
+      "title": "AdminOfficialGameUserSearchResultRead",
+      "type": "object"
+    },
+    "AdminOfficialGameWaitlistPageRead": {
+      "description": "One page of a game's waitlist entries, in waitlist order.",
+      "properties": {
+        "has_more": {
+          "title": "Has More",
+          "type": "boolean"
+        },
+        "limit": {
+          "title": "Limit",
+          "type": "integer"
+        },
+        "offset": {
+          "title": "Offset",
+          "type": "integer"
+        },
+        "waitlist_entries": {
+          "items": {
+            "$ref": "#/$defs/CurrentUserWaitlistEntryRead"
+          },
+          "title": "Waitlist Entries",
+          "type": "array"
+        }
+      },
+      "required": [
+        "waitlist_entries",
+        "offset",
+        "limit",
+        "has_more"
+      ],
+      "title": "AdminOfficialGameWaitlistPageRead",
+      "type": "object"
+    },
+    "AdminPaymentRead": {
+      "properties": {
+        "amount_cents": {
+          "title": "Amount Cents",
+          "type": "integer"
+        },
+        "booking_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Booking Id"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "creation_fingerprint": {
+          "title": "Creation Fingerprint",
+          "type": "string"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "failure_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Failure Code"
+        },
+        "failure_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Failure Message"
+        },
+        "game_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Game Id"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "metadata": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Metadata"
+        },
+        "paid_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Paid At"
+        },
+        "payer_user_id": {
+          "format": "uuid",
+          "title": "Payer User Id",
+          "type": "string"
+        },
+        "payment_status": {
+          "title": "Payment Status",
+          "type": "string"
+        },
+        "payment_type": {
+          "title": "Payment Type",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "provider_charge_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider Charge Id"
+        },
+        "provider_customer_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider Customer Id"
+        },
+        "provider_payment_intent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider Payment Intent Id"
+        },
+        "provider_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider Status"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "payer_user_id",
+        "booking_id",
+        "game_id",
+        "payment_type",
+        "provider",
+        "provider_payment_intent_id",
+        "provider_charge_id",
+        "provider_customer_id",
+        "provider_status",
+        "idempotency_key",
+        "creation_fingerprint",
+        "amount_cents",
+        "currency",
+        "payment_status",
+        "paid_at",
+        "failure_code",
+        "failure_message",
+        "metadata",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "AdminPaymentRead",
+      "type": "object"
+    },
+    "AdminRefundRead": {
+      "properties": {
+        "amount_cents": {
+          "title": "Amount Cents",
+          "type": "integer"
+        },
+        "approved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Approved At"
+        },
+        "approved_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Approved By User Id"
+        },
+        "automatic_mutation_blocked_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Automatic Mutation Blocked At"
+        },
+        "automatic_mutation_blocked_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Automatic Mutation Blocked Reason"
+        },
+        "booking_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Booking Id"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "current_attempt_number": {
+          "title": "Current Attempt Number",
+          "type": "integer"
+        },
+        "host_publish_fee_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Host Publish Fee Id"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_refund_event_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Refund Event At"
+        },
+        "origin_operation_key": {
+          "title": "Origin Operation Key",
+          "type": "string"
+        },
+        "origin_workflow": {
+          "title": "Origin Workflow",
+          "type": "string"
+        },
+        "participant_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Participant Id"
+        },
+        "payment_id": {
+          "format": "uuid",
+          "title": "Payment Id",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "provider_attempt_started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider Attempt Started At"
+        },
+        "provider_charge_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider Charge Id"
+        },
+        "provider_refund_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider Refund Id"
+        },
+        "provider_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider Status"
+        },
+        "provider_status_observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider Status Observed At"
+        },
+        "refund_reason": {
+          "title": "Refund Reason",
+          "type": "string"
+        },
+        "refund_status": {
+          "title": "Refund Status",
+          "type": "string"
+        },
+        "refunded_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Refunded At"
+        },
+        "requested_at": {
+          "format": "date-time",
+          "title": "Requested At",
+          "type": "string"
+        },
+        "requested_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Requested By User Id"
+        },
+        "stripe_request_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Stripe Request Key"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "payment_id",
+        "booking_id",
+        "participant_id",
+        "host_publish_fee_id",
+        "origin_workflow",
+        "provider",
+        "provider_refund_id",
+        "origin_operation_key",
+        "current_attempt_number",
+        "stripe_request_key",
+        "provider_attempt_started_at",
+        "automatic_mutation_blocked_reason",
+        "automatic_mutation_blocked_at",
+        "provider_charge_id",
+        "provider_status",
+        "provider_status_observed_at",
+        "last_refund_event_at",
+        "amount_cents",
+        "currency",
+        "refund_reason",
+        "refund_status",
+        "requested_by_user_id",
+        "approved_by_user_id",
+        "requested_at",
+        "approved_at",
+        "refunded_at",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "AdminRefundRead",
+      "type": "object"
+    },
+    "BookingRead": {
+      "properties": {
+        "booked_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Booked At"
+        },
+        "booking_status": {
+          "title": "Booking Status",
+          "type": "string"
+        },
+        "buyer_user_id": {
+          "format": "uuid",
+          "title": "Buyer User Id",
+          "type": "string"
+        },
+        "cancel_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancel Reason"
+        },
+        "cancelled_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancelled At"
+        },
+        "cancelled_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancelled By User Id"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "discount_cents": {
+          "title": "Discount Cents",
+          "type": "integer"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expires At"
+        },
+        "game_id": {
+          "format": "uuid",
+          "title": "Game Id",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "participant_count": {
+          "title": "Participant Count",
+          "type": "integer"
+        },
+        "payment_status": {
+          "title": "Payment Status",
+          "type": "string"
+        },
+        "platform_fee_cents": {
+          "title": "Platform Fee Cents",
+          "type": "integer"
+        },
+        "platform_fee_snapshot_cents": {
+          "title": "Platform Fee Snapshot Cents",
+          "type": "integer"
+        },
+        "price_per_player_snapshot_cents": {
+          "title": "Price Per Player Snapshot Cents",
+          "type": "integer"
+        },
+        "reservation_status": {
+          "title": "Reservation Status",
+          "type": "string"
+        },
+        "subtotal_cents": {
+          "title": "Subtotal Cents",
+          "type": "integer"
+        },
+        "total_cents": {
+          "title": "Total Cents",
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "game_id",
+        "buyer_user_id",
+        "booking_status",
+        "payment_status",
+        "reservation_status",
+        "participant_count",
+        "subtotal_cents",
+        "platform_fee_cents",
+        "discount_cents",
+        "total_cents",
+        "currency",
+        "price_per_player_snapshot_cents",
+        "platform_fee_snapshot_cents",
+        "booked_at",
+        "cancelled_at",
+        "cancelled_by_user_id",
+        "cancel_reason",
+        "expires_at",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "BookingRead",
+      "type": "object"
+    },
+    "ChatMessageParticipantRead": {
+      "properties": {
+        "chat_id": {
+          "format": "uuid",
+          "title": "Chat Id",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_pinned": {
+          "title": "Is Pinned",
+          "type": "boolean"
+        },
+        "message_body": {
+          "title": "Message Body",
+          "type": "string"
+        },
+        "message_type": {
+          "title": "Message Type",
+          "type": "string"
+        },
+        "pinned_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pinned At"
+        },
+        "sender_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sender User Id"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "chat_id",
+        "sender_user_id",
+        "message_type",
+        "message_body",
+        "is_pinned",
+        "pinned_at",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ChatMessageParticipantRead",
+      "type": "object"
+    },
+    "CurrentUserWaitlistEntryRead": {
+      "properties": {
+        "authorized_amount_cents": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Authorized Amount Cents"
+        },
+        "authorized_payment_method_brand": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Authorized Payment Method Brand"
+        },
+        "authorized_payment_method_last4": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Authorized Payment Method Last4"
+        },
+        "auto_charge_consent_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Auto Charge Consent At"
+        },
+        "auto_charge_consent_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Auto Charge Consent Version"
+        },
+        "cancelled_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancelled At"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "expired_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expired At"
+        },
+        "game_id": {
+          "format": "uuid",
+          "title": "Game Id",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "joined_at": {
+          "format": "date-time",
+          "title": "Joined At",
+          "type": "string"
+        },
+        "party_size": {
+          "title": "Party Size",
+          "type": "integer"
+        },
+        "position": {
+          "title": "Position",
+          "type": "integer"
+        },
+        "promoted_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Promoted At"
+        },
+        "promoted_booking_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Promoted Booking Id"
+        },
+        "promotion_expires_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Promotion Expires At"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        },
+        "waitlist_status": {
+          "title": "Waitlist Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "game_id",
+        "user_id",
+        "party_size",
+        "position",
+        "waitlist_status",
+        "promoted_booking_id",
+        "promotion_expires_at",
+        "auto_charge_consent_at",
+        "auto_charge_consent_version",
+        "authorized_payment_method_brand",
+        "authorized_payment_method_last4",
+        "authorized_amount_cents",
+        "joined_at",
+        "promoted_at",
+        "cancelled_at",
+        "expired_at",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "CurrentUserWaitlistEntryRead",
+      "type": "object"
+    },
+    "GameChangeRemovalRequestRead": {
+      "properties": {
+        "booking_id": {
+          "format": "uuid",
+          "title": "Booking Id",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "relief_choice": {
+          "title": "Relief Choice",
+          "type": "string"
+        },
+        "request_status": {
+          "title": "Request Status",
+          "type": "string"
+        },
+        "submitted_at": {
+          "format": "date-time",
+          "title": "Submitted At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "booking_id",
+        "relief_choice",
+        "request_status",
+        "submitted_at"
+      ],
+      "title": "GameChangeRemovalRequestRead",
+      "type": "object"
+    },
+    "GameChangeReviewRead": {
+      "description": "What changed since the player booked, and their request to leave, if any.",
+      "properties": {
+        "active_request": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GameChangeRemovalRequestRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "can_request_removal": {
+          "title": "Can Request Removal",
+          "type": "boolean"
+        },
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/GameDetailChangeRead"
+          },
+          "title": "Changes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "changes",
+        "active_request",
+        "can_request_removal"
+      ],
+      "title": "GameChangeReviewRead",
+      "type": "object"
+    },
+    "GameChatRead": {
+      "properties": {
+        "chat_status": {
+          "title": "Chat Status",
+          "type": "string"
+        },
+        "closed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Closed At"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "game_id": {
+          "format": "uuid",
+          "title": "Game Id",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_read_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Read At"
+        },
+        "latest_message_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latest Message At"
+        },
+        "latest_message_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latest Message Id"
+        },
+        "latest_message_preview": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latest Message Preview"
+        },
+        "message_count": {
+          "default": 0,
+          "title": "Message Count",
+          "type": "integer"
+        },
+        "needs_review_count": {
+          "default": 0,
+          "title": "Needs Review Count",
+          "type": "integer"
+        },
+        "removed_count": {
+          "default": 0,
+          "title": "Removed Count",
+          "type": "integer"
+        },
+        "unread_count": {
+          "default": 0,
+          "title": "Unread Count",
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "game_id",
+        "chat_status",
+        "created_at",
+        "updated_at",
+        "closed_at"
+      ],
+      "title": "GameChatRead",
+      "type": "object"
+    },
+    "GameCreditRead": {
+      "properties": {
+        "amount_cents": {
+          "title": "Amount Cents",
+          "type": "integer"
+        },
+        "available_cents": {
+          "title": "Available Cents",
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "credit_reason": {
+          "title": "Credit Reason",
+          "type": "string"
+        },
+        "credit_status": {
+          "title": "Credit Status",
+          "type": "string"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "issued_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Issued By User Id"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Note"
+        },
+        "reversed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reversed At"
+        },
+        "reversed_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reversed By User Id"
+        },
+        "source_booking_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Booking Id"
+        },
+        "source_game_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Game Id"
+        },
+        "source_payment_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Payment Id"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "user_id",
+        "amount_cents",
+        "available_cents",
+        "currency",
+        "credit_status",
+        "credit_reason",
+        "source_game_id",
+        "source_booking_id",
+        "source_payment_id",
+        "issued_by_user_id",
+        "reversed_by_user_id",
+        "idempotency_key",
+        "note",
+        "reversed_at",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "GameCreditRead",
+      "type": "object"
+    },
+    "GameCreditUsageRead": {
+      "properties": {
+        "amount_cents": {
+          "title": "Amount Cents",
+          "type": "integer"
+        },
+        "booking_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Booking Id"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "game_credit_id": {
+          "format": "uuid",
+          "title": "Game Credit Id",
+          "type": "string"
+        },
+        "game_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Game Id"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "original_usage_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Original Usage Id"
+        },
+        "payment_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Payment Id"
+        },
+        "reason_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason Code"
+        },
+        "redeemed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Redeemed At"
+        },
+        "released_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Released At"
+        },
+        "reserved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reserved At"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "usage_status": {
+          "title": "Usage Status",
+          "type": "string"
+        },
+        "usage_type": {
+          "title": "Usage Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "game_credit_id",
+        "booking_id",
+        "game_id",
+        "payment_id",
+        "original_usage_id",
+        "amount_cents",
+        "currency",
+        "usage_type",
+        "usage_status",
+        "idempotency_key",
+        "reason_code",
+        "reserved_at",
+        "redeemed_at",
+        "released_at",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "GameCreditUsageRead",
+      "type": "object"
+    },
+    "GameDetailChangeRead": {
+      "description": "One game detail that staff changed after the player booked.",
+      "properties": {
+        "after": {
+          "title": "After"
+        },
+        "before": {
+          "title": "Before"
+        },
+        "changed_at": {
+          "format": "date-time",
+          "title": "Changed At",
+          "type": "string"
+        },
+        "field": {
+          "title": "Field",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "before",
+        "after",
+        "changed_at"
+      ],
+      "title": "GameDetailChangeRead",
+      "type": "object"
+    },
+    "GameDetailRead": {
+      "properties": {
+        "address_snapshot": {
+          "title": "Address Snapshot",
+          "type": "string"
+        },
+        "allow_guests": {
+          "title": "Allow Guests",
+          "type": "boolean"
+        },
+        "cancel_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancel Reason"
+        },
+        "cancelled_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancelled At"
+        },
+        "city_snapshot": {
+          "title": "City Snapshot",
+          "type": "string"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "custom_cancellation_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Custom Cancellation Text"
+        },
+        "custom_rules_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Custom Rules Text"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Description"
+        },
+        "ends_at": {
+          "format": "date-time",
+          "title": "Ends At",
+          "type": "string"
+        },
+        "environment_type": {
+          "title": "Environment Type",
+          "type": "string"
+        },
+        "format_label": {
+          "title": "Format Label",
+          "type": "string"
+        },
+        "game_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Game Notes"
+        },
+        "game_player_group": {
+          "title": "Game Player Group",
+          "type": "string"
+        },
+        "game_status": {
+          "title": "Game Status",
+          "type": "string"
+        },
+        "game_type": {
+          "title": "Game Type",
+          "type": "string"
+        },
+        "host_guest_max": {
+          "default": 0,
+          "title": "Host Guest Max",
+          "type": "integer"
+        },
+        "host_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Host User Id"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_chat_enabled": {
+          "title": "Is Chat Enabled",
+          "type": "boolean"
+        },
+        "join_enforcement_status": {
+          "title": "Join Enforcement Status",
+          "type": "string"
+        },
+        "max_guests_per_booking": {
+          "title": "Max Guests Per Booking",
+          "type": "integer"
+        },
+        "neighborhood_snapshot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Neighborhood Snapshot"
+        },
+        "parking_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parking Notes"
+        },
+        "payment_collection_type": {
+          "title": "Payment Collection Type",
+          "type": "string"
+        },
+        "price_per_player_cents": {
+          "title": "Price Per Player Cents",
+          "type": "integer"
+        },
+        "public_visibility_status": {
+          "title": "Public Visibility Status",
+          "type": "string"
+        },
+        "roster_counts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GameRosterCountsRead"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "skill_level": {
+          "title": "Skill Level",
+          "type": "string"
+        },
+        "starts_at": {
+          "format": "date-time",
+          "title": "Starts At",
+          "type": "string"
+        },
+        "starts_on_local": {
+          "format": "date",
+          "title": "Starts On Local",
+          "type": "string"
+        },
+        "state_snapshot": {
+          "title": "State Snapshot",
+          "type": "string"
+        },
+        "timezone": {
+          "title": "Timezone",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "total_spots": {
+          "title": "Total Spots",
+          "type": "integer"
+        },
+        "venue_id": {
+          "format": "uuid",
+          "title": "Venue Id",
+          "type": "string"
+        },
+        "venue_name_snapshot": {
+          "title": "Venue Name Snapshot",
+          "type": "string"
+        },
+        "viewer_leaving_returns_money": {
+          "default": false,
+          "title": "Viewer Leaving Returns Money",
+          "type": "boolean"
+        },
+        "waitlist_enabled": {
+          "title": "Waitlist Enabled",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "game_type",
+        "payment_collection_type",
+        "game_status",
+        "public_visibility_status",
+        "join_enforcement_status",
+        "title",
+        "description",
+        "venue_id",
+        "venue_name_snapshot",
+        "address_snapshot",
+        "city_snapshot",
+        "state_snapshot",
+        "neighborhood_snapshot",
+        "starts_at",
+        "ends_at",
+        "starts_on_local",
+        "timezone",
+        "format_label",
+        "game_player_group",
+        "skill_level",
+        "environment_type",
+        "total_spots",
+        "price_per_player_cents",
+        "currency",
+        "allow_guests",
+        "max_guests_per_booking",
+        "waitlist_enabled",
+        "is_chat_enabled",
+        "custom_rules_text",
+        "custom_cancellation_text",
+        "game_notes",
+        "parking_notes",
+        "cancelled_at",
+        "cancel_reason"
+      ],
+      "title": "GameDetailRead",
+      "type": "object"
+    },
+    "GameImagePublicRead": {
+      "properties": {
+        "game_id": {
+          "format": "uuid",
+          "title": "Game Id",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "image_role": {
+          "title": "Image Role",
+          "type": "string"
+        },
+        "image_url": {
+          "title": "Image Url",
+          "type": "string"
+        },
+        "is_primary": {
+          "title": "Is Primary",
+          "type": "boolean"
+        },
+        "sort_order": {
+          "title": "Sort Order",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "game_id",
+        "image_url",
+        "image_role",
+        "is_primary",
+        "sort_order"
+      ],
+      "title": "GameImagePublicRead",
+      "type": "object"
+    },
+    "GameLeaveRead": {
+      "properties": {
+        "booking_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Booking Id"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "participant_id": {
+          "format": "uuid",
+          "title": "Participant Id",
+          "type": "string"
+        },
+        "refund_eligible": {
+          "title": "Refund Eligible",
+          "type": "boolean"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "message",
+        "refund_eligible",
+        "participant_id"
+      ],
+      "title": "GameLeaveRead",
+      "type": "object"
+    },
+    "GameParticipantRead": {
+      "properties": {
+        "attendance_decided_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attendance Decided At"
+        },
+        "attendance_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attendance Notes"
+        },
+        "attendance_status": {
+          "title": "Attendance Status",
+          "type": "string"
+        },
+        "booking_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Booking Id"
+        },
+        "cancellation_type": {
+          "title": "Cancellation Type",
+          "type": "string"
+        },
+        "cancelled_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancelled At"
+        },
+        "checked_in_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Checked In At"
+        },
+        "confirmed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confirmed At"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "display_name_snapshot": {
+          "title": "Display Name Snapshot",
+          "type": "string"
+        },
+        "game_id": {
+          "format": "uuid",
+          "title": "Game Id",
+          "type": "string"
+        },
+        "guest_email": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Guest Email"
+        },
+        "guest_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Guest Name"
+        },
+        "guest_of_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Guest Of User Id"
+        },
+        "guest_phone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Guest Phone"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "joined_at": {
+          "format": "date-time",
+          "title": "Joined At",
+          "type": "string"
+        },
+        "marked_attendance_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Marked Attendance By User Id"
+        },
+        "participant_status": {
+          "title": "Participant Status",
+          "type": "string"
+        },
+        "participant_type": {
+          "title": "Participant Type",
+          "type": "string"
+        },
+        "price_cents": {
+          "title": "Price Cents",
+          "type": "integer"
+        },
+        "roster_order": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Roster Order"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "User Id"
+        }
+      },
+      "required": [
+        "id",
+        "game_id",
+        "booking_id",
+        "participant_type",
+        "user_id",
+        "guest_of_user_id",
+        "guest_name",
+        "guest_email",
+        "guest_phone",
+        "display_name_snapshot",
+        "participant_status",
+        "attendance_status",
+        "cancellation_type",
+        "price_cents",
+        "currency",
+        "roster_order",
+        "joined_at",
+        "confirmed_at",
+        "cancelled_at",
+        "checked_in_at",
+        "marked_attendance_by_user_id",
+        "attendance_decided_at",
+        "attendance_notes",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "GameParticipantRead",
+      "type": "object"
+    },
+    "GameRead": {
+      "properties": {
+        "address_snapshot": {
+          "title": "Address Snapshot",
+          "type": "string"
+        },
+        "allow_guests": {
+          "title": "Allow Guests",
+          "type": "boolean"
+        },
+        "cancel_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancel Reason"
+        },
+        "cancellation_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancellation Source"
+        },
+        "cancelled_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancelled At"
+        },
+        "cancelled_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancelled By User Id"
+        },
+        "city_snapshot": {
+          "title": "City Snapshot",
+          "type": "string"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed At"
+        },
+        "completed_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed By User Id"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "created_by_user_id": {
+          "format": "uuid",
+          "title": "Created By User Id",
+          "type": "string"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "custom_cancellation_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Custom Cancellation Text"
+        },
+        "custom_rules_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Custom Rules Text"
+        },
+        "deleted_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Deleted At"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Description"
+        },
+        "ends_at": {
+          "format": "date-time",
+          "title": "Ends At",
+          "type": "string"
+        },
+        "environment_type": {
+          "title": "Environment Type",
+          "type": "string"
+        },
+        "format_label": {
+          "title": "Format Label",
+          "type": "string"
+        },
+        "game_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Game Notes"
+        },
+        "game_player_group": {
+          "title": "Game Player Group",
+          "type": "string"
+        },
+        "game_status": {
+          "title": "Game Status",
+          "type": "string"
+        },
+        "game_type": {
+          "title": "Game Type",
+          "type": "string"
+        },
+        "host_guest_max": {
+          "title": "Host Guest Max",
+          "type": "integer"
+        },
+        "host_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Host User Id"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_chat_enabled": {
+          "title": "Is Chat Enabled",
+          "type": "boolean"
+        },
+        "join_enforcement_status": {
+          "title": "Join Enforcement Status",
+          "type": "string"
+        },
+        "max_guests_per_booking": {
+          "title": "Max Guests Per Booking",
+          "type": "integer"
+        },
+        "neighborhood_snapshot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Neighborhood Snapshot"
+        },
+        "parking_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parking Notes"
+        },
+        "payment_collection_type": {
+          "title": "Payment Collection Type",
+          "type": "string"
+        },
+        "policy_mode": {
+          "title": "Policy Mode",
+          "type": "string"
+        },
+        "price_per_player_cents": {
+          "title": "Price Per Player Cents",
+          "type": "integer"
+        },
+        "public_visibility_status": {
+          "title": "Public Visibility Status",
+          "type": "string"
+        },
+        "published_at": {
+          "format": "date-time",
+          "title": "Published At",
+          "type": "string"
+        },
+        "skill_level": {
+          "title": "Skill Level",
+          "type": "string"
+        },
+        "sport_type": {
+          "title": "Sport Type",
+          "type": "string"
+        },
+        "starts_at": {
+          "format": "date-time",
+          "title": "Starts At",
+          "type": "string"
+        },
+        "starts_on_local": {
+          "format": "date",
+          "title": "Starts On Local",
+          "type": "string"
+        },
+        "state_snapshot": {
+          "title": "State Snapshot",
+          "type": "string"
+        },
+        "timezone": {
+          "title": "Timezone",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "total_spots": {
+          "title": "Total Spots",
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "venue_id": {
+          "format": "uuid",
+          "title": "Venue Id",
+          "type": "string"
+        },
+        "venue_name_snapshot": {
+          "title": "Venue Name Snapshot",
+          "type": "string"
+        },
+        "waitlist_enabled": {
+          "title": "Waitlist Enabled",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "game_type",
+        "payment_collection_type",
+        "game_status",
+        "public_visibility_status",
+        "join_enforcement_status",
+        "title",
+        "description",
+        "venue_id",
+        "venue_name_snapshot",
+        "address_snapshot",
+        "city_snapshot",
+        "state_snapshot",
+        "neighborhood_snapshot",
+        "host_user_id",
+        "created_by_user_id",
+        "starts_at",
+        "ends_at",
+        "starts_on_local",
+        "timezone",
+        "sport_type",
+        "format_label",
+        "game_player_group",
+        "skill_level",
+        "environment_type",
+        "total_spots",
+        "price_per_player_cents",
+        "currency",
+        "allow_guests",
+        "max_guests_per_booking",
+        "host_guest_max",
+        "waitlist_enabled",
+        "is_chat_enabled",
+        "policy_mode",
+        "custom_rules_text",
+        "custom_cancellation_text",
+        "game_notes",
+        "parking_notes",
+        "published_at",
+        "cancelled_at",
+        "cancelled_by_user_id",
+        "cancellation_source",
+        "cancel_reason",
+        "completed_at",
+        "completed_by_user_id",
+        "created_at",
+        "updated_at",
+        "deleted_at"
+      ],
+      "title": "GameRead",
+      "type": "object"
+    },
+    "GameRosterCountsRead": {
+      "description": "Roster totals a game detail shows to every visitor, without names.",
+      "properties": {
+        "occupied_spots": {
+          "title": "Occupied Spots",
+          "type": "integer"
+        },
+        "spots_remaining": {
+          "title": "Spots Remaining",
+          "type": "integer"
+        },
+        "waitlist_count": {
+          "title": "Waitlist Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "occupied_spots",
+        "spots_remaining",
+        "waitlist_count"
+      ],
+      "title": "GameRosterCountsRead",
+      "type": "object"
+    },
+    "PublicGameParticipantRead": {
+      "properties": {
+        "booking_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Booking Id"
+        },
+        "cancellation_type": {
+          "title": "Cancellation Type",
+          "type": "string"
+        },
+        "cancelled_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cancelled At"
+        },
+        "confirmed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confirmed At"
+        },
+        "display_name_snapshot": {
+          "title": "Display Name Snapshot",
+          "type": "string"
+        },
+        "game_id": {
+          "format": "uuid",
+          "title": "Game Id",
+          "type": "string"
+        },
+        "guest_of_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Guest Of User Id"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "joined_at": {
+          "format": "date-time",
+          "title": "Joined At",
+          "type": "string"
+        },
+        "participant_status": {
+          "title": "Participant Status",
+          "type": "string"
+        },
+        "participant_type": {
+          "title": "Participant Type",
+          "type": "string"
+        },
+        "roster_order": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Roster Order"
+        },
+        "user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "User Id"
+        }
+      },
+      "required": [
+        "id",
+        "game_id",
+        "booking_id",
+        "participant_type",
+        "user_id",
+        "guest_of_user_id",
+        "display_name_snapshot",
+        "participant_status",
+        "cancellation_type",
+        "roster_order",
+        "joined_at",
+        "confirmed_at",
+        "cancelled_at"
+      ],
+      "title": "PublicGameParticipantRead",
+      "type": "object"
+    },
+    "VenueImagePublicRead": {
+      "properties": {
+        "alt_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Alt Text"
+        },
+        "caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Caption"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "image_role": {
+          "title": "Image Role",
+          "type": "string"
+        },
+        "image_url": {
+          "title": "Image Url",
+          "type": "string"
+        },
+        "is_primary": {
+          "title": "Is Primary",
+          "type": "boolean"
+        },
+        "sort_order": {
+          "title": "Sort Order",
+          "type": "integer"
+        },
+        "venue_id": {
+          "format": "uuid",
+          "title": "Venue Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "venue_id",
+        "image_url",
+        "image_role",
+        "is_primary",
+        "sort_order",
+        "alt_text",
+        "caption"
+      ],
+      "title": "VenueImagePublicRead",
+      "type": "object"
+    },
+    "VenueRead": {
+      "properties": {
+        "address_line_1": {
+          "title": "Address Line 1",
+          "type": "string"
+        },
+        "approved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Approved At"
+        },
+        "approved_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Approved By User Id"
+        },
+        "city": {
+          "title": "City",
+          "type": "string"
+        },
+        "country_code": {
+          "title": "Country Code",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "created_by_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created By User Id"
+        },
+        "deleted_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Deleted At"
+        },
+        "external_place_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "External Place Id"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_active": {
+          "title": "Is Active",
+          "type": "boolean"
+        },
+        "latitude": {
+          "anyOf": [
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latitude"
+        },
+        "longitude": {
+          "anyOf": [
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Longitude"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "neighborhood": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Neighborhood"
+        },
+        "postal_code": {
+          "title": "Postal Code",
+          "type": "string"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "venue_status": {
+          "title": "Venue Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "address_line_1",
+        "city",
+        "state",
+        "postal_code",
+        "country_code",
+        "neighborhood",
+        "latitude",
+        "longitude",
+        "external_place_id",
+        "venue_status",
+        "created_by_user_id",
+        "approved_by_user_id",
+        "approved_at",
+        "is_active",
+        "created_at",
+        "updated_at",
+        "deleted_at"
+      ],
+      "title": "VenueRead",
+      "type": "object"
+    }
+  },
+  "endpoints": {
+    "GET /admin/actions/log": {
+      "$ref": "#/$defs/AdminActionLogListRead"
+    },
+    "GET /admin/me": {
+      "$ref": "#/$defs/AdminMeRead"
+    },
+    "GET /admin/official-games/{game_id}": {
+      "$ref": "#/$defs/AdminOfficialGameRead"
+    },
+    "GET /admin/official-games/{game_id}/bookings": {
+      "$ref": "#/$defs/AdminOfficialGameBookingPageRead"
+    },
+    "GET /admin/official-games/{game_id}/change-removal-requests": {
+      "$ref": "#/$defs/AdminGameChangeRemovalRequestPageRead"
+    },
+    "GET /admin/official-games/{game_id}/chat/messages": {
+      "$ref": "#/$defs/AdminChatMessageListRead"
+    },
+    "GET /admin/official-games/{game_id}/chat/messages/{message_id}/content": {
+      "$ref": "#/$defs/AdminChatMessageContentRead"
+    },
+    "GET /admin/official-games/{game_id}/chat/summary": {
+      "$ref": "#/$defs/AdminChatSummaryRead"
+    },
+    "GET /admin/official-games/{game_id}/money": {
+      "$ref": "#/$defs/AdminOfficialGameMoneyRead"
+    },
+    "GET /admin/official-games/{game_id}/participants": {
+      "$ref": "#/$defs/AdminOfficialGameParticipantPageRead"
+    },
+    "GET /admin/official-games/{game_id}/user-search": {
+      "$ref": "#/$defs/AdminOfficialGameUserSearchRead"
+    },
+    "GET /admin/official-games/{game_id}/waitlist": {
+      "$ref": "#/$defs/AdminOfficialGameWaitlistPageRead"
+    },
+    "GET /chat-messages": {
+      "items": {
+        "$ref": "#/$defs/ChatMessageParticipantRead"
+      },
+      "title": "Response List Chat Messages Chat Messages Get",
+      "type": "array"
+    },
+    "GET /game-images": {
+      "items": {
+        "$ref": "#/$defs/GameImagePublicRead"
+      },
+      "title": "Response List Game Images Game Images Get",
+      "type": "array"
+    },
+    "GET /games/{game_id}": {
+      "$ref": "#/$defs/GameDetailRead"
+    },
+    "GET /games/{game_id}/change-review": {
+      "$ref": "#/$defs/GameChangeReviewRead"
+    },
+    "GET /games/{game_id}/participants": {
+      "items": {
+        "$ref": "#/$defs/PublicGameParticipantRead"
+      },
+      "title": "Response List Game Roster Participants Games  Game Id  Participants Get",
+      "type": "array"
+    },
+    "GET /venue-images": {
+      "items": {
+        "$ref": "#/$defs/VenueImagePublicRead"
+      },
+      "title": "Response List Venue Images Venue Images Get",
+      "type": "array"
+    },
+    "GET /venues/{venue_id}": {
+      "$ref": "#/$defs/VenueRead"
+    },
+    "POST /admin/official-games/{game_id}/cancel": {
+      "$ref": "#/$defs/AdminOfficialGameCancellationResultRead"
+    },
+    "POST /admin/official-games/{game_id}/cancel-preview": {
+      "$ref": "#/$defs/AdminOfficialGameCancellationPreviewRead"
+    },
+    "POST /admin/official-games/{game_id}/change-removal-requests/{request_id}/close": {
+      "$ref": "#/$defs/AdminGameChangeRemovalRequestRead"
+    },
+    "POST /admin/official-games/{game_id}/change-removal-requests/{request_id}/preview": {
+      "$ref": "#/$defs/AdminGameChangeRemovalPreviewRead"
+    },
+    "POST /admin/official-games/{game_id}/change-removal-requests/{request_id}/process": {
+      "$ref": "#/$defs/AdminGameChangeRemovalResultRead"
+    },
+    "POST /admin/official-games/{game_id}/chat/messages/{message_id}/remove": {
+      "$ref": "#/$defs/AdminChatModerationActionResultRead"
+    },
+    "POST /admin/official-games/{game_id}/chat/messages/{message_id}/restore": {
+      "$ref": "#/$defs/AdminChatModerationActionResultRead"
+    },
+    "POST /admin/official-games/{game_id}/chat/messages/{message_id}/review": {
+      "$ref": "#/$defs/AdminChatModerationActionResultRead"
+    },
+    "POST /admin/official-games/{game_id}/host": {
+      "$ref": "#/$defs/AdminOfficialGameRead"
+    },
+    "POST /admin/official-games/{game_id}/host/remove": {
+      "$ref": "#/$defs/AdminOfficialGameRead"
+    },
+    "POST /admin/official-games/{game_id}/participants/{participant_id}/remove": {
+      "$ref": "#/$defs/AdminOfficialGamePlayerRemovalResultRead"
+    },
+    "POST /admin/official-games/{game_id}/participants/{participant_id}/remove-preview": {
+      "$ref": "#/$defs/AdminOfficialGamePlayerRemovalPreviewRead"
+    },
+    "POST /admin/official-games/{game_id}/players": {
+      "$ref": "#/$defs/GameParticipantRead"
+    },
+    "POST /game-chats/for-game/{game_id}": {
+      "$ref": "#/$defs/GameChatRead"
+    },
+    "POST /games/{game_id}/leave": {
+      "$ref": "#/$defs/GameLeaveRead"
+    }
+  }
+}

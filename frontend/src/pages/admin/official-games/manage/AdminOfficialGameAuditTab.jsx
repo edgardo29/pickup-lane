@@ -16,7 +16,14 @@ function getShortId(value, fallback = 'Unknown') {
   return value ? String(value).slice(0, 8) : fallback
 }
 
-function AdminOfficialGameAuditTab({ actions, error, loadState }) {
+function AdminOfficialGameAuditTab({
+  actions,
+  error,
+  hasOlderActions,
+  isLoadingOlder,
+  loadState,
+  onLoadOlder,
+}) {
   return (
     <section className="admin-manage-tab-panel admin-bookings-panel" aria-label="Official game activity">
       <div className="admin-manage-panel-heading admin-bookings-heading">
@@ -81,6 +88,19 @@ function AdminOfficialGameAuditTab({ actions, error, loadState }) {
             })}
           </div>
         )
+      )}
+
+      {loadState === 'ready' && hasOlderActions && (
+        <div className="admin-official-load-more">
+          <button
+            className="admin-official-button"
+            disabled={isLoadingOlder}
+            type="button"
+            onClick={onLoadOlder}
+          >
+            {isLoadingOlder ? 'Loading older activity' : 'Load older activity'}
+          </button>
+        </div>
       )}
     </section>
   )

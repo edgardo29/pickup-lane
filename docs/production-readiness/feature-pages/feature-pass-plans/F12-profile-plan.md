@@ -2,8 +2,6 @@
 
 **Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F12-profile-spec.md`
 
-**Endpoints:** `GET /users/me`, `PATCH /users/me`, `GET /user-settings/me`, `PATCH /user-settings/me`, `GET /user-stats/me`, `GET /game-credits/balance`, `GET /user-payment-methods`, and `DELETE /auth/account`. Password linking and recent account confirmation use Firebase.
-
 ## 1. Page requirements
 
 | # | Spec section | Requirement | In the code? | What's missing |
@@ -19,9 +17,9 @@
 | R9 | 3.2, 4.3, scenarios 6, 12–13 | Eligible Google password linking after confirmation | Yes | — |
 | R10 | 3.2, scenario 7 | Log Out returns to Landing | Yes | — |
 | R11 | 3.2, 4.3, scenarios 7, 14 | Typed and recently authenticated account deletion | Yes | — |
-| R12 | 4.4; F40 4.6; scenarios 7–8 | Remove Firebase identity, personal details, and saved cards | Yes | — |
+| R12 | 4.4; F40 3.9; scenarios 7–8 | Remove Firebase identity, personal details, and saved cards | Yes | — |
 | R13 | 4.4, scenario 8 | Cancel future game commitments and release spots to waitlisted players | Yes | — |
-| R14 | 4.4; F40 4.6; scenario 8 | Cancel owned Need a Sub posts and requests | Yes | — |
+| R14 | 4.4; F40 3.9; scenario 8 | Cancel owned Need a Sub posts and requests | Yes | — |
 | R15 | 4.4, scenario 8 | Deletion issues no refund or game credit | Yes | — |
 | R16 | 4.4, scenario 15 | Preserve the last active administrator | Yes | — |
 | R17 | 4.4, scenario 16 | Clear a future official host assignment without cancelling the game | Yes | — |
@@ -62,7 +60,7 @@ One row per specified case from Sections 3–5 of the page specification.
 | 16 | F12-7, Section 4.4 | Successful deletion removes the sign-in identity and personal details; the account ends deleted and not eligible to host. | R12 | `test_deletion_removes_identity_and_personal_details` | Left email and phone details on deleted accounts. | `account_deletion_service.py` |
 | 17 | F12-7, Section 4.4 | Self-service and admin deletion detach active and expired saved cards at Stripe, skip cards already detached, and remove only the deleted account’s saved-card records. | R12 | `test_deletion_detaches_and_removes_own_cards` | Skipped attached cards and re-detached cards already detached. | `account_deletion_service.py` |
 | 18 | F12-8, Section 4.4 | The user’s future booking and guest spots are released while unrelated bookings remain. | R13 | `test_deletion_releases_booked_player_and_guest_spots` | Skipped future roster and booking cleanup. | `account_deletion_service.py` |
-| 19 | F12-8, Section 4.4; F40-8 | The user’s existing waitlist entries are cancelled. | R13 | `test_deletion_cancels_own_waitlist_entries` | Skipped roster and waitlist cancellation for self and admin deletion. | `account_deletion_service.py` |
+| 19 | F12-8, Section 4.4; F40-23 | The user’s existing waitlist entries are cancelled. | R13 | `test_deletion_cancels_own_waitlist_entries` | Skipped roster and waitlist cancellation for self and admin deletion. | `account_deletion_service.py` |
 | 20 | F12-8, Section 4.4 | Released spots go to eligible waitlisted players when available. | R13 | `test_deletion_promotes_the_waiting_player` | Skipped waitlist promotion after releasing the booked spot. | `account_deletion_service.py` |
 | 21 | F12-8, Section 4.4 | Future community games hosted by the deleted account are cancelled with their bookings, guests, and waitlist entries. | R13 | `test_deletion_cancels_hosted_community_game` | Skipped cancellation of the hosted community game. | `account_deletion_service.py` |
 | 22 | F12-8, Section 4.4 | The user’s owned Need a Sub posts are cancelled together with their active requests. | R14 | `test_deletion_cancels_owned_posts_and_their_requests` | Skipped cancellation of owned Need a Sub posts. | `account_deletion_service.py` |
@@ -71,8 +69,8 @@ One row per specified case from Sections 3–5 of the page specification.
 | 25 | F12-15, Section 4.4 | Deletion of the last active admin is rejected and the account remains. | R16, R18 | `test_last_active_admin_cannot_delete_their_account` | Allowed deletion of the last active admin. | `account_deletion_service.py` |
 | 26 | F12-15, Section 4.4 | An administrator can delete their own account when another active administrator remains. | R16 | `test_admin_can_delete_when_another_active_admin_remains` | Blocked deletion when another active admin remained. | `account_deletion_service.py` |
 | 27 | F12-16, Section 4.4 | A user assigned to host a future official game can delete their account; the assignment is cleared and the game stays scheduled. | R17 | `test_official_host_deletion_keeps_the_game_scheduled` | Kept the future official-game host assignment. | `account_deletion_service.py` |
-| 28 | F12-11, F12-14, Sections 4.3–4.4; F40 Section 4.6 | Firebase deletion failure reports an error and restores the account instead of claiming successful deletion. | R12, R18 | `test_failed_firebase_deletion_restores_the_account` | Left the account pending deletion after Firebase deletion failed. | `account_deletion_service.py` |
-| 29 | F12-11, Sections 4.3–4.4; F40 Section 4.6 | A Stripe detachment failure for an active or expired card after Firebase deletion records a partial-cleanup support flag and is not reported as clean deletion. | R12, R18 | `test_failed_card_cleanup_records_a_partial_deletion` | Omitted the partial-deletion support flag. | `account_deletion_service.py` |
+| 28 | F12-11, F12-14, Sections 4.3–4.4; F40 Section 3.9 | Firebase deletion failure reports an error and restores the account instead of claiming successful deletion. | R12, R18 | `test_failed_firebase_deletion_restores_the_account` | Left the account pending deletion after Firebase deletion failed. | `account_deletion_service.py` |
+| 29 | F12-11, Sections 4.3–4.4; F40 Section 3.9 | A Stripe detachment failure for an active or expired card after Firebase deletion records a partial-cleanup support flag and is not reported as clean deletion. | R12, R18 | `test_failed_card_cleanup_records_a_partial_deletion` | Omitted the partial-deletion support flag. | `account_deletion_service.py` |
 | 30 | F12-8, Section 4.4 | A place released by a cancelled Need a Sub request goes to an eligible waiting sub when available. | R14 | `test_deletion_promotes_a_waiting_sub` | Skipped promotion after cancelling the active sub request. | `account_deletion_service.py` |
 
 ### 2.2 Frontend tests

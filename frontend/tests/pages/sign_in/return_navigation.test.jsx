@@ -26,10 +26,10 @@ it.each([undefined, GAME_PATH])('F07-9: an already signed-in incomplete account 
   expect(router.state.location.state?.from).toBe(from)
 })
 const recordPaths = [`/games/${GAME_ID}`, `/games/${GAME_ID}/checkout`, `/games/${GAME_ID}/edit`, `/need-a-sub/posts/${POST_ID}`, `/need-a-sub/posts/${POST_ID}/edit`, `/need-a-sub/posts/${POST_ID}/published`]
-it.each([...recordPaths.map((path) => [path, 'missing']), ...recordPaths.filter((path) => /\/edit$/.test(path)).map((path) => [path, 'not owner']), ...['official', 'inactive', 'unpublished', 'started'].map((reason) => [`/games/${GAME_ID}/edit`, reason])])('F07-11: an unavailable destination falls back after authentication (%s, %s)', async (from, reason) => {
+it.each([...recordPaths.map((path) => [path, 'missing']), ...recordPaths.filter((path) => /\/edit$/.test(path)).map((path) => [path, 'not owner']), ...['official', 'inactive', 'started'].map((reason) => [`/games/${GAME_ID}/edit`, reason])])('F07-11: an unavailable destination falls back after authentication (%s, %s)', async (from, reason) => {
   if (reason === 'missing') server.returnError = error(from.startsWith('/games/') ? 'Game not found.' : 'Need a Sub post not found.', 404)
   else if (reason === 'not owner') server.resourceOwner = '00000000-0000-4000-8000-000000000099'
-  else server.gameOverrides = { official: { game_type: 'official' }, inactive: { game_status: 'cancelled' }, unpublished: { publish_status: 'draft' }, started: { starts_at: '2020-06-15T23:00:00Z' } }[reason]
+  else server.gameOverrides = { official: { game_type: 'official' }, inactive: { game_status: 'cancelled' }, started: { starts_at: '2020-06-15T23:00:00Z' } }[reason]
   const router = renderSignIn({ from }); await signIn(); await at(router, '/games')
   expect(screen.queryByText(new RegExp(from))).not.toBeInTheDocument()
 })

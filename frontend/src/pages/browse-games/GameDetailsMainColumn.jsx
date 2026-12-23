@@ -38,7 +38,7 @@ export function GameDetailsMainColumn({
   isAddingHostGuest,
   isCancelledGame,
   isCancellingGame,
-  isHost,
+  isCommunityHost,
   isJoinWindowClosed,
   isPausedGame,
   isUpdatingGuests,
@@ -132,7 +132,7 @@ export function GameDetailsMainColumn({
         hostGuestMax={hostGuestMax}
         isAddingHostGuest={isAddingHostGuest}
         isCancellingGame={isCancellingGame}
-        isHost={isHost}
+        isCommunityHost={isCommunityHost}
         isJoinWindowClosed={isJoinWindowClosed}
         isPausedGame={isPausedGame}
         isUpdatingGuests={isUpdatingGuests}

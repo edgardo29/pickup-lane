@@ -117,7 +117,6 @@ def build_game_detail_read(
         id=game.id,
         game_type=game.game_type,
         payment_collection_type=game.payment_collection_type,
-        publish_status=game.publish_status,
         game_status=game.game_status,
         public_visibility_status=game.public_visibility_status,
         join_enforcement_status=game.join_enforcement_status,
@@ -228,7 +227,6 @@ def build_game_create_data(
             if price_per_player_cents > 0
             else "none"
         ),
-        "publish_status": "published",
         "game_status": "active",
         "public_visibility_status": "visible",
         "join_enforcement_status": "open",
@@ -582,7 +580,6 @@ def build_browse_game_eligibility_conditions(
 ) -> tuple[object, ...]:
     registration_cutoff = now - timedelta(minutes=JOIN_WINDOW_MINUTES)
     return (
-        Game.publish_status == "published",
         Game.deleted_at.is_(None),
         Game.public_visibility_status == "visible",
         Game.join_enforcement_status == "open",
@@ -875,7 +872,6 @@ def get_game_availability_status(
 def game_waitlist_is_accepting(game: Game, *, now: datetime) -> bool:
     return (
         game.waitlist_enabled
-        and game.publish_status == "published"
         and game.game_status in OPEN_GAME_STATUSES
         and game.public_visibility_status == "visible"
         and game.deleted_at is None
@@ -1064,7 +1060,6 @@ def list_my_game_cards(
     )
 
     statement = select(Game).where(
-        Game.publish_status == "published",
         Game.deleted_at.is_(None),
         Game.game_status != "removed",
     )
@@ -1322,6 +1317,48 @@ def build_my_games_cursor_filter(
     )
 
 
+HOST_OVERLAP_DETAIL = (
+    "This person already hosts an official game at an overlapping time."
+)
+
+
+def lock_host_and_require_no_overlap(
+    db: Session,
+    *,
+    game: Game,
+    host_user_id: uuid.UUID,
+    starts_at: datetime,
+    ends_at: datetime,
+) -> None:
+    """Reject a host whose other official games overlap this game's time.
+
+    Official Game Manage, Section 3.4: a person cannot host two official games
+    whose times overlap; games where one ends when the other starts do not.
+    Every caller locks the game first and this locks the host's account
+    second, so a host assignment and a game-time edit involving the same host
+    run one after the other and the later one sees the earlier one's result.
+    """
+    db.scalar(select(User.id).where(User.id == host_user_id).with_for_update())
+    overlapping_game_id = db.scalar(
+        select(Game.id)
+        .where(
+            Game.host_user_id == host_user_id,
+            Game.id != game.id,
+            Game.game_type == "official",
+            Game.game_status.in_(OPEN_GAME_STATUSES),
+            Game.deleted_at.is_(None),
+            Game.starts_at < ends_at,
+            Game.ends_at > starts_at,
+        )
+        .limit(1)
+    )
+    if overlapping_game_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=HOST_OVERLAP_DETAIL,
+        )
+
+
 def update_game_workflow(
     db: Session,
     game_id: uuid.UUID,
@@ -1352,7 +1389,6 @@ def update_game_workflow(
         "payment_collection_type": update_data.get(
             "payment_collection_type", db_game.payment_collection_type
         ),
-        "publish_status": update_data.get("publish_status", db_game.publish_status),
         "game_status": update_data.get("game_status", db_game.game_status),
         "public_visibility_status": update_data.get(
             "public_visibility_status",
@@ -1434,6 +1470,21 @@ def update_game_workflow(
         normalize_game_lifecycle_fields(effective_game_data, db_game)
     )
     validate_game_business_rules(effective_game_data)
+    if (
+        effective_game_data["game_type"] == "official"
+        and effective_game_data["host_user_id"] is not None
+        and (
+            effective_game_data["starts_at"] != db_game.starts_at
+            or effective_game_data["ends_at"] != db_game.ends_at
+        )
+    ):
+        lock_host_and_require_no_overlap(
+            db,
+            game=db_game,
+            host_user_id=effective_game_data["host_user_id"],
+            starts_at=effective_game_data["starts_at"],
+            ends_at=effective_game_data["ends_at"],
+        )
 
     for lifecycle_field in (
         "published_at",
@@ -1503,13 +1554,25 @@ def update_game_workflow(
         db.add(db_game)
         if admin_user is not None:
             try:
+                # Before and after values let a player whose official game
+                # changed ask to leave (Official Game Manage, Section 3.6).
                 record_admin_action(
                     db,
                     admin_user_id=admin_user.id,
                     action_type="update_game",
                     outcome="succeeded",
                     target_game_id=db_game.id,
-                    metadata={"changed_fields": changed_fields},
+                    metadata={
+                        "changed_fields": changed_fields,
+                        "before": {
+                            field_name: submitted_prior_values[field_name]
+                            for field_name in changed_fields
+                        },
+                        "after": {
+                            field_name: getattr(db_game, field_name)
+                            for field_name in changed_fields
+                        },
+                    },
                 )
             except (HTTPException, ValueError):
                 db.rollback()

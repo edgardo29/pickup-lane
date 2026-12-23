@@ -4,6 +4,7 @@ import AdminOfficialGameEmptyState from './AdminOfficialGameEmptyState.jsx'
 import {
   formatAdminDateTime,
   getStatusLabel,
+  getTitleLabel,
   getWaitlistTimelineLabel,
   getWaitlistUserLabel,
 } from './adminOfficialGameManageDisplay.js'
@@ -12,7 +13,7 @@ const activeWaitlistStatuses = new Set(['active', 'payment_processing'])
 
 function getWaitlistPaymentMethodLabel(entry) {
   if (entry.authorized_payment_method_brand && entry.authorized_payment_method_last4) {
-    return `${entry.authorized_payment_method_brand} ending ${entry.authorized_payment_method_last4}`
+    return `${getTitleLabel(entry.authorized_payment_method_brand)} ending ${entry.authorized_payment_method_last4}`
   }
   return 'No saved card'
 }

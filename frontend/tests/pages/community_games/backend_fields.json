@@ -113,10 +113,6 @@
           "title": "Price Per Player Cents",
           "type": "integer"
         },
-        "publish_status": {
-          "title": "Publish Status",
-          "type": "string"
-        },
         "starts_at": {
           "format": "date-time",
           "title": "Starts At",
@@ -156,7 +152,6 @@
       "required": [
         "id",
         "title",
-        "publish_status",
         "game_status",
         "payment_collection_type",
         "starts_at",

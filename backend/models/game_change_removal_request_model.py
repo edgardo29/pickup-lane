@@ -1,7 +1,15 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -25,6 +33,18 @@ class GameChangeRemovalRequest(Base):
             "request_status IN ('pending', 'processing', 'completed', 'rejected', 'failed')",
             name="ck_game_change_removal_requests_status",
         ),
+        # The request's game is always its booking's game.
+        ForeignKeyConstraint(
+            ["booking_id", "game_id"],
+            ["bookings.id", "bookings.game_id"],
+        ),
+        # A game's request list, newest first.
+        Index(
+            "ix_game_change_removal_requests_game_submitted",
+            "game_id",
+            "submitted_at",
+            "id",
+        ),
         Index(
             "ix_game_change_removal_requests_booking_submitted",
             "booking_id",
@@ -43,6 +63,9 @@ class GameChangeRemovalRequest(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     booking_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("bookings.id"), nullable=False
+    )
+    game_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("games.id"), nullable=False
     )
     requester_user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=False

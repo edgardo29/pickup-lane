@@ -66,7 +66,7 @@ export function dueFee() {
 export function publishedGame(overrides = {}) {
   return {
     id: GAME_ID, game_type: 'community', payment_collection_type: 'none',
-    publish_status: 'published', game_status: 'active', public_visibility_status: 'visible',
+    game_status: 'active', public_visibility_status: 'visible',
     join_enforcement_status: 'open', title: 'Harrison Park 7v7', description: null,
     venue_id: VENUE_ID, venue_name_snapshot: 'Harrison Park',
     address_snapshot: '1824 S Wood St, Chicago, IL 60608', city_snapshot: 'Chicago',

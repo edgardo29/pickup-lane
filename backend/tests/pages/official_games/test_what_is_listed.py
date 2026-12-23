@@ -44,17 +44,3 @@ def test_a_deleted_official_game_is_not_listed(now, official_game, official_game
     official_game(starts_at=now + timedelta(days=1), deleted_at=now)
 
     assert ids(official_games()) == [str(listed.id)]
-
-
-@pytest.mark.parametrize("publish_status", ["draft", "archived"])
-def test_an_unpublished_official_game_is_not_listed(
-    now, official_game, official_games, publish_status
-):
-    listed = official_game(starts_at=now + timedelta(days=1))
-    official_game(
-        starts_at=now + timedelta(days=1),
-        publish_status=publish_status,
-        published_at=None,
-    )
-
-    assert ids(official_games()) == [str(listed.id)]

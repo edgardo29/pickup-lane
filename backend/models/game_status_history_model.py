@@ -8,22 +8,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from backend.database_metadata import Base
 
 
-# Game status history stores append-only lifecycle audit rows for publish and
-# gameplay status changes on a game.
+# Game status history stores append-only lifecycle audit rows for status
+# changes on a game.
 class GameStatusHistory(Base):
     __tablename__ = "game_status_history"
     __table_args__ = (
-        CheckConstraint(
-            (
-                "(old_publish_status IS NULL OR old_publish_status IN "
-                "('draft', 'published', 'archived'))"
-            ),
-            name="ck_game_status_history_old_publish_status",
-        ),
-        CheckConstraint(
-            "new_publish_status IN ('draft', 'published', 'archived')",
-            name="ck_game_status_history_new_publish_status",
-        ),
         CheckConstraint(
             (
                 "(old_game_status IS NULL OR old_game_status IN "
@@ -61,10 +50,6 @@ class GameStatusHistory(Base):
         ForeignKey("games.id", ondelete="CASCADE"),
         nullable=False,
     )
-
-    old_publish_status: Mapped[str | None] = mapped_column(String(30), nullable=True)
-
-    new_publish_status: Mapped[str] = mapped_column(String(30), nullable=False)
 
     old_game_status: Mapped[str | None] = mapped_column(String(30), nullable=True)
 

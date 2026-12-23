@@ -30,6 +30,9 @@ docs/coding-standards/pickup-lane-standards-review-findings.md
 !docs/production-readiness/**
 docs/production-readiness/pass-codex-prompt-template.md
 docs/production-readiness/program/archive/
+!docs/feature-notes/
+docs/feature-notes/*
+!docs/feature-notes/followups.md
 
 # Old tests, kept locally as reference only
 backend/tests_archive/

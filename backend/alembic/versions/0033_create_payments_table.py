@@ -87,8 +87,18 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("idempotency_key", name="uq_payments_idempotency_key"),
     )
-    op.create_index("ix_payments_booking_id", "payments", ["booking_id"], unique=False)
-    op.create_index("ix_payments_game_id", "payments", ["game_id"], unique=False)
+    op.create_index(
+        "ix_payments_booking_created",
+        "payments",
+        ["booking_id", "created_at", "id"],
+        unique=False,
+    )
+    op.create_index(
+        "ix_payments_game_created",
+        "payments",
+        ["game_id", "created_at", "id"],
+        unique=False,
+    )
     op.create_index(
         "ix_payments_payer_created",
         "payments",

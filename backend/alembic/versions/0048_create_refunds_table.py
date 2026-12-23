@@ -141,7 +141,12 @@ def upgrade() -> None:
         ["approved_by_user_id"],
         unique=False,
     )
-    op.create_index("ix_refunds_booking_id", "refunds", ["booking_id"], unique=False)
+    op.create_index(
+        "ix_refunds_booking_created",
+        "refunds",
+        ["booking_id", "created_at", "id"],
+        unique=False,
+    )
     op.create_index(
         "ix_refunds_host_publish_fee_id",
         "refunds",
@@ -161,9 +166,17 @@ def upgrade() -> None:
         unique=False,
     )
     op.create_index(
-        "ix_refunds_participant_id", "refunds", ["participant_id"], unique=False
+        "ix_refunds_participant_created",
+        "refunds",
+        ["participant_id", "created_at", "id"],
+        unique=False,
     )
-    op.create_index("ix_refunds_payment_id", "refunds", ["payment_id"], unique=False)
+    op.create_index(
+        "ix_refunds_payment_created",
+        "refunds",
+        ["payment_id", "created_at", "id"],
+        unique=False,
+    )
     op.create_index(
         "ix_refunds_provider_charge_id", "refunds", ["provider_charge_id"], unique=False
     )

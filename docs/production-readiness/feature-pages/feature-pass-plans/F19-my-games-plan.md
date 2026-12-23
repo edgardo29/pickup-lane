@@ -1,7 +1,6 @@
 # F19 — My Games Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F19-my-games-spec.md`  
-**Endpoints:** `GET /my-games`, `GET /my-games/need-a-sub`
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F19-my-games-spec.md`
 
 ## 1. Page requirements
 

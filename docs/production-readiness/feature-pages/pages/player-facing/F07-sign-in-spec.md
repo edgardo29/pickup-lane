@@ -16,7 +16,7 @@ Visitors can enter email and password or use Google. The form has a password vis
 
 ### 3.2. Continue After Sign-In
 
-An active account with a complete profile returns to its saved destination when supplied, otherwise to game discovery. An incomplete account continues to [Finish Profile](F06-finish-profile-spec.md) first, carrying the original destination through profile completion. A suspended account can authenticate and reaches `/account-suspended` for its restricted experience and notice; the suspended-account rules belong to [User Detail](../admin/F40-user-detail-spec.md#410-suspended-player-experience). A successful password reset can display confirmation on Sign In.
+An active account with a complete profile returns to its saved destination when supplied, otherwise to game discovery. An incomplete account continues to [Finish Profile](F06-finish-profile-spec.md) first, carrying the original destination through profile completion. A suspended account can authenticate and reaches `/account-suspended` for its restricted experience and notice; the suspended-account rules belong to [User Detail](../admin/F40-user-detail-spec.md#312-suspended-player-experience). A successful password reset can display confirmation on Sign In.
 
 ## 4. Important Behavior & Decisions
 

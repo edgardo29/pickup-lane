@@ -23,6 +23,7 @@ import {
 import { useAdminAccess } from '../../shared/useAdminAccess.js'
 import AdminOfficialGameAuditTab from './AdminOfficialGameAuditTab.jsx'
 import AdminOfficialGameBookingsTab from './AdminOfficialGameBookingsTab.jsx'
+import AdminOfficialGameChangeRequestsPanel from './AdminOfficialGameChangeRequestsPanel.jsx'
 import AdminOfficialGameChatTab from './AdminOfficialGameChatTab.jsx'
 import AdminOfficialGameHostPanel from './AdminOfficialGameHostPanel.jsx'
 import AdminOfficialGameMoneyTab from './AdminOfficialGameMoneyTab.jsx'
@@ -34,17 +35,22 @@ import {
   getCancellationCategoryLabel,
   CancellationFollowUpLabel,
 } from './adminOfficialGameFinancialPresentation.js'
+import { loadEveryAdminOfficialGameRow } from './adminOfficialGameRows.js'
 import { useAdminOfficialGameLedgers } from './useAdminOfficialGameLedgers.js'
 import {
   addAdminOfficialGamePlayer,
   assignAdminOfficialGameHost,
   cancelAdminOfficialGame,
+  closeAdminOfficialGameChangeRemoval,
   executeAdminOfficialGamePlayerRemoval,
   getAdminOfficialGame,
+  listAdminOfficialGameChangeRemovalRequests,
   listOfficialGameVenueImages,
   listAdminOfficialGameParticipants,
   previewAdminOfficialGameCancellation,
+  previewAdminOfficialGameChangeRemoval,
   previewAdminOfficialGamePlayerRemoval,
+  processAdminOfficialGameChangeRemoval,
   removeAdminOfficialGameHost,
   searchAdminOfficialGameUsers,
 } from '../shared/adminOfficialGamesApi.js'
@@ -84,6 +90,12 @@ function getCancelDisabledReason(game) {
   return ''
 }
 
+// A preview row says what would go back to the card. A result row says what went
+// back, including a refund Stripe has not confirmed yet.
+function getCancellationCashCents(row) {
+  return row.cash_refundable_cents ?? row.cash_refunded_cents + row.cash_refund_in_progress_cents
+}
+
 function getCancellationCreditCents(row) {
   const restoredCents = row.credit_restored_cents ?? row.credit_restorable_cents ?? 0
   const releasedCents = row.credit_released_cents ?? row.credit_releasable_cents ?? 0
@@ -102,6 +114,17 @@ function AdminOfficialGameCancelModal({
   preview,
   result,
 }) {
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        onClose()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
   const bookingRows = result?.booking_results || preview?.booking_impacts || []
   const canConfirm = Boolean(preview?.preview_token && cancelReason.trim()) && !isCancelling
   const summary = result || preview
@@ -150,7 +173,7 @@ function AdminOfficialGameCancelModal({
               <strong>
                 {formatAdminMoney(
                   result
-                    ? result.booking_results.reduce((total, row) => total + row.cash_refunded_cents, 0)
+                    ? result.booking_results.reduce((total, row) => total + getCancellationCashCents(row), 0)
                     : preview.cash_refundable_cents,
                   game.currency,
                 )}
@@ -183,13 +206,13 @@ function AdminOfficialGameCancelModal({
               <div key={row.booking_id} className="admin-official-cancel-row">
                 <div>
                   <strong>{getCancellationCategoryLabel(row.result_category)}</strong>
-                  <span>{row.booking_payment_status}</span>
+                  <span>{formatOfficialStatusValue(row.booking_payment_status)}</span>
                 </div>
                 <div>
                   <span>Cash</span>
                   <strong>
                     {formatAdminMoney(
-                      row.cash_refunded_cents ?? row.cash_refundable_cents ?? 0,
+                      getCancellationCashCents(row),
                       game.currency,
                     )}
                   </strong>
@@ -226,7 +249,7 @@ function AdminOfficialGameCancelModal({
           </label>
         )}
 
-        {result?.money_issue_ids?.length > 0 && (
+        {result?.refund_follow_up_required && (
           <p className="admin-official-warning">
             Money Issues were created for unresolved money state.
           </p>
@@ -341,16 +364,6 @@ function formatOfficialStatusValue(value) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase())
 }
 
-function formatOfficialOverviewStatus(game) {
-  const lifecycleStatus = formatOfficialStatusValue(game.game_status)
-
-  if (game.publish_status === 'published') {
-    return lifecycleStatus
-  }
-
-  return `${lifecycleStatus} · ${formatOfficialStatusValue(game.publish_status)}`
-}
-
 function getOfficialActiveParticipants(participants) {
   return participants.filter((participant) =>
     officialActiveRosterStatuses.has(participant.participant_status),
@@ -375,18 +388,12 @@ function OfficialOverviewField({ label, value }) {
   )
 }
 
-function AdminOfficialGameOverviewTab({
-  canViewMoneyData,
-  game,
-  participants,
-  waitlistEntries,
-}) {
+function AdminOfficialGameOverviewTab({ game, participants }) {
   const activeParticipants = getOfficialActiveParticipants(participants)
   const guestCount = activeParticipants.filter(
     (participant) => participant.participant_type === 'guest',
   ).length
   const playerCount = activeParticipants.length - guestCount
-  const waitlistCount = canViewMoneyData ? waitlistEntries.length : 'Not available'
 
   return (
     <section className="admin-manage-tab-panel admin-bookings-panel" aria-label="Official game overview">
@@ -401,7 +408,7 @@ function AdminOfficialGameOverviewTab({
         <div className="admin-official-overview-fields">
           <OfficialOverviewField
             label="Status"
-            value={formatOfficialOverviewStatus(game)}
+            value={formatOfficialStatusValue(game.game_status)}
           />
           <OfficialOverviewField
             label="Host"
@@ -428,10 +435,6 @@ function AdminOfficialGameOverviewTab({
             value={guestCount}
           />
           <OfficialOverviewField
-            label="Waitlist"
-            value={waitlistCount}
-          />
-          <OfficialOverviewField
             label="Payment"
             value={`${formatAdminMoney(game.price_per_player_cents, game.currency)} per player · In-app checkout`}
           />
@@ -456,6 +459,7 @@ function AdminOfficialGamePageContent({ gameId }) {
   } = useAdminAccess()
   const currentAdminDataContextKey = currentUser ? `${currentUser.uid}:${gameId}` : ''
   const [game, setGame] = useState(null)
+  const [hostAccountStatus, setHostAccountStatus] = useState(null)
   const [workspaceContextKey, setWorkspaceContextKey] = useState('')
   const [participants, setParticipants] = useState([])
   const [chatSummary, setChatSummary] = useState(null)
@@ -464,12 +468,16 @@ function AdminOfficialGamePageContent({ gameId }) {
   const [chatError, setChatError] = useState('')
   const [chatRefreshCount, setChatRefreshCount] = useState(0)
   const [auditActions, setAuditActions] = useState([])
+  const [auditNextCursor, setAuditNextCursor] = useState('')
+  const [isLoadingOlderAudit, setIsLoadingOlderAudit] = useState(false)
   const [auditContextKey, setAuditContextKey] = useState('')
   const [auditLoadState, setAuditLoadState] = useState('loading')
   const [auditError, setAuditError] = useState('')
   const [auditRefreshCount, setAuditRefreshCount] = useState(0)
+  const [changeRequestRefreshCount, setChangeRequestRefreshCount] = useState(0)
   const [venueImages, setVenueImages] = useState([])
   const [activeTab, setActiveTab] = useState('overview')
+  const [tabOpenCount, setTabOpenCount] = useState(0)
   const [loadState, setLoadState] = useState('loading')
   const [mutationState, setMutationState] = useState('idle')
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false)
@@ -485,16 +493,42 @@ function AdminOfficialGamePageContent({ gameId }) {
   const [cancelPreviewState, setCancelPreviewState] = useState('idle')
   const [cancelError, setCancelError] = useState('')
   const [cancelResult, setCancelResult] = useState(null)
+  const [cancelClockTick, setCancelClockTick] = useState(0)
   const [pageError, setPageError] = useState('')
   const [pageNotice, setPageNotice] = useState('')
   const removalPreviewRequestIdRef = useRef(0)
   const cancelPreviewRequestIdRef = useRef(0)
+
+  useEffect(() => {
+    if (!game || getCancelDisabledReason(game)) return undefined
+
+    const remaining = new Date(game.starts_at).getTime() - Date.now()
+    if (!Number.isFinite(remaining)) return undefined
+    const timeout = window.setTimeout(
+      () => setCancelClockTick((tick) => tick + 1),
+      Math.min(Math.max(remaining, 0), 2_147_483_647),
+    )
+    const refreshClock = () => setCancelClockTick((tick) => tick + 1)
+    window.addEventListener('focus', refreshClock)
+    document.addEventListener('visibilitychange', refreshClock)
+
+    return () => {
+      window.clearTimeout(timeout)
+      window.removeEventListener('focus', refreshClock)
+      document.removeEventListener('visibilitychange', refreshClock)
+    }
+  }, [game, cancelClockTick])
+
   const canEditGame = hasAdminAccess
   const canManageRoster = hasAdminAccess
   const canSearchRosterUsers = hasAdminAccess
   const canPreviewRemovals = hasAdminAccess
   const canViewMoneyData = hasAdminAccess
   const currentWorkspaceContextKey = currentAdminDataContextKey
+  const visibleManageTabs = manageTabs
+  const selectedTab = visibleManageTabs.some((tab) => tab.id === activeTab)
+    ? activeTab
+    : visibleManageTabs[0]?.id || 'overview'
   const {
     bookings,
     bookingsError,
@@ -514,14 +548,12 @@ function AdminOfficialGamePageContent({ gameId }) {
     currentUser,
     gameId,
     isAdminAccessLoading,
+    openTab: selectedTab,
+    tabOpenCount,
   })
   const canViewChat = hasAdminAccess
   const canViewAudit = hasAdminAccess
   const canCancelGame = hasAdminAccess
-  const visibleManageTabs = manageTabs
-  const selectedTab = visibleManageTabs.some((tab) => tab.id === activeTab)
-    ? activeTab
-    : visibleManageTabs[0]?.id || 'overview'
   const workspaceIsCurrent = workspaceContextKey === currentWorkspaceContextKey
   const chatIsCurrent = chatContextKey === currentAdminDataContextKey
   const auditIsCurrent = auditContextKey === currentAdminDataContextKey
@@ -532,10 +564,21 @@ function AdminOfficialGamePageContent({ gameId }) {
   const visibleAuditError = auditIsCurrent ? auditError : ''
   const visibleAuditLoadState = auditIsCurrent ? auditLoadState : 'loading'
 
+  function loadEveryParticipant() {
+    return loadEveryAdminOfficialGameRow(async (page) => {
+      const answer = await listAdminOfficialGameParticipants({
+        firebaseUser: currentUser,
+        gameId,
+        ...page,
+      })
+      return answer.participants
+    })
+  }
+
   async function refreshWorkspace() {
     const [gameResponse, participantResponse] = await Promise.all([
       getAdminOfficialGame({ firebaseUser: currentUser, gameId }),
-      listAdminOfficialGameParticipants({ firebaseUser: currentUser, gameId }),
+      loadEveryParticipant(),
     ])
     const nextVenueImages = gameResponse.game.venue_id
       ? await listOfficialGameVenueImages({
@@ -544,11 +587,13 @@ function AdminOfficialGamePageContent({ gameId }) {
       : []
 
     setGame(gameResponse.game)
+    setHostAccountStatus(gameResponse.host_account_status ?? null)
     setParticipants(participantResponse ?? [])
     setVenueImages(nextVenueImages ?? [])
     refreshLedgers()
     setChatRefreshCount((count) => count + 1)
     setAuditRefreshCount((count) => count + 1)
+    setChangeRequestRefreshCount((count) => count + 1)
   }
 
   useEffect(() => {
@@ -568,7 +613,14 @@ function AdminOfficialGamePageContent({ gameId }) {
           participantResponse,
         ] = await Promise.all([
           getAdminOfficialGame({ firebaseUser: currentUser, gameId }),
-          listAdminOfficialGameParticipants({ firebaseUser: currentUser, gameId }),
+          loadEveryAdminOfficialGameRow(async (page) => {
+            const answer = await listAdminOfficialGameParticipants({
+              firebaseUser: currentUser,
+              gameId,
+              ...page,
+            })
+            return answer.participants
+          }),
         ])
         if (!isMounted) {
           return
@@ -585,6 +637,7 @@ function AdminOfficialGamePageContent({ gameId }) {
         }
 
         setGame(gameResponse.game)
+        setHostAccountStatus(gameResponse.host_account_status ?? null)
         setParticipants(participantResponse ?? [])
         setVenueImages(nextVenueImages ?? [])
         setWorkspaceContextKey(currentWorkspaceContextKey)
@@ -682,11 +735,12 @@ function AdminOfficialGamePageContent({ gameId }) {
 
     async function loadAuditActions() {
       setAuditActions([])
+      setAuditNextCursor('')
       setAuditError('')
       setAuditLoadState('loading')
 
       try {
-        const nextActions = await listAdminOfficialGameActivity({
+        const firstPage = await listAdminOfficialGameActivity({
           firebaseUser: currentUser,
           gameId,
         })
@@ -694,7 +748,8 @@ function AdminOfficialGamePageContent({ gameId }) {
           return
         }
 
-        setAuditActions(nextActions ?? [])
+        setAuditActions(firstPage.actions ?? [])
+        setAuditNextCursor(firstPage.next_cursor || '')
         setAuditContextKey(currentAdminDataContextKey)
         setAuditError('')
         setAuditLoadState('ready')
@@ -723,6 +778,25 @@ function AdminOfficialGamePageContent({ gameId }) {
     gameId,
     isAdminAccessLoading,
   ])
+
+  async function handleLoadOlderAudit() {
+    setIsLoadingOlderAudit(true)
+    setAuditError('')
+
+    try {
+      const olderPage = await listAdminOfficialGameActivity({
+        cursor: auditNextCursor,
+        firebaseUser: currentUser,
+        gameId,
+      })
+      setAuditActions((actions) => [...actions, ...(olderPage.actions ?? [])])
+      setAuditNextCursor(olderPage.next_cursor || '')
+    } catch (error) {
+      setAuditError(error.message || 'Older activity could not be loaded.')
+    } finally {
+      setIsLoadingOlderAudit(false)
+    }
+  }
 
   useEffect(() => {
     if (!pageNotice) {
@@ -794,6 +868,59 @@ function AdminOfficialGamePageContent({ gameId }) {
       signal,
     })
   }, [currentUser, gameId])
+
+  const handleListChangeRequests = useCallback(() => {
+    return loadEveryAdminOfficialGameRow(async (page) => {
+      const answer = await listAdminOfficialGameChangeRemovalRequests({
+        firebaseUser: currentUser,
+        gameId,
+        ...page,
+      })
+      return answer.requests
+    })
+  }, [currentUser, gameId])
+
+  const handlePreviewChangeRequest = useCallback((requestId) => {
+    return previewAdminOfficialGameChangeRemoval({
+      firebaseUser: currentUser,
+      gameId,
+      requestId,
+    })
+  }, [currentUser, gameId])
+
+  // Other roster actions stay disabled while a request is processed or closed.
+  async function runChangeRequestAction(action) {
+    setMutationState('saving')
+    try {
+      const result = await action()
+      await refreshWorkspace()
+      return result
+    } finally {
+      setMutationState('idle')
+    }
+  }
+
+  function handleProcessChangeRequest({ previewToken, reason, requestId }) {
+    return runChangeRequestAction(() => runWithStepUp(
+      () => processAdminOfficialGameChangeRemoval({
+        firebaseUser: currentUser,
+        gameId,
+        previewToken,
+        reason,
+        requestId,
+      }),
+      { actionLabel: 'process this change request' },
+    ))
+  }
+
+  function handleCloseChangeRequest({ reason, requestId }) {
+    return runChangeRequestAction(() => closeAdminOfficialGameChangeRemoval({
+      firebaseUser: currentUser,
+      gameId,
+      reason,
+      requestId,
+    }))
+  }
 
   async function handlePreviewRemoval(participant) {
     const requestId = removalPreviewRequestIdRef.current + 1
@@ -964,7 +1091,7 @@ function AdminOfficialGamePageContent({ gameId }) {
       setGame(result.game)
       await refreshWorkspace()
       setPageNotice(
-        result.refund_follow_up_required || result.payment_follow_up_required
+        result.refund_follow_up_required
           ? 'Official game cancelled. Money Issue review is required.'
           : 'Official game cancelled.',
       )
@@ -1002,15 +1129,23 @@ function AdminOfficialGamePageContent({ gameId }) {
             )}
             {workspaceIsCurrent && game?.id === gameId && canCancelGame && (
               <button
+                aria-describedby={cancelDisabledReason ? 'admin-official-cancel-disabled-reason' : undefined}
                 className="admin-official-button admin-official-button--danger"
                 disabled={isMutating || Boolean(cancelDisabledReason)}
-                title={cancelDisabledReason || 'Cancel game'}
                 type="button"
                 onClick={handleOpenCancelModal}
               >
                 <TrashIcon />
                 Cancel game
               </button>
+            )}
+            {workspaceIsCurrent && game?.id === gameId && canCancelGame && cancelDisabledReason && (
+              <span
+                className="admin-official-header-note"
+                id="admin-official-cancel-disabled-reason"
+              >
+                {cancelDisabledReason}
+              </span>
             )}
           </div>
         )}
@@ -1039,9 +1174,13 @@ function AdminOfficialGamePageContent({ gameId }) {
               {visibleManageTabs.map((tab) => (
                 <button
                   key={tab.id}
+                  aria-pressed={selectedTab === tab.id}
                   className={selectedTab === tab.id ? 'is-active' : ''}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                    setActiveTab(tab.id)
+                    setTabOpenCount((count) => count + 1)
+                  }}
                 >
                   {tab.label}
                 </button>
@@ -1050,24 +1189,24 @@ function AdminOfficialGamePageContent({ gameId }) {
 
             {selectedTab === 'overview' && (
               <AdminOfficialGameOverviewTab
-                canViewMoneyData={canViewMoneyData}
                 game={game}
                 participants={participants}
-                waitlistEntries={waitlistEntries}
               />
             )}
 
             {selectedTab === 'roster' && (
-              <section className="admin-manage-roster-layout" aria-label="Official game roster">
+              <section className="admin-manage-roster-layout" aria-label="Roster and host">
                 <AdminOfficialGameHostPanel
                   key={`${game.updated_at}-${game.host_user_id ?? 'unassigned'}`}
                   canAssignHost={canManageRoster}
                   canRemoveHost={canManageRoster}
                   game={game}
+                  hostAccountStatus={hostAccountStatus}
                   isSaving={isMutating}
                   participants={participants}
                   onAssignHost={handleAssignHost}
                   onRemoveHost={handleRemoveHost}
+                  onSearchUsers={handleSearchRosterUsers}
                 />
                 <AdminOfficialGameRosterPanel
                   canAddPlayer={canSearchRosterUsers}
@@ -1079,6 +1218,15 @@ function AdminOfficialGamePageContent({ gameId }) {
                   onAddPlayer={handleAddPlayer}
                   onPreviewRemoval={handlePreviewRemoval}
                   onSearchUsers={handleSearchRosterUsers}
+                />
+                <AdminOfficialGameChangeRequestsPanel
+                  canProcess={canManageRoster}
+                  isSaving={isMutating}
+                  refreshToken={changeRequestRefreshCount}
+                  onCloseRequest={handleCloseChangeRequest}
+                  onListRequests={handleListChangeRequests}
+                  onPreviewRequest={handlePreviewChangeRequest}
+                  onProcessRequest={handleProcessChangeRequest}
                 />
               </section>
             )}
@@ -1172,7 +1320,10 @@ function AdminOfficialGamePageContent({ gameId }) {
                 <AdminOfficialGameAuditTab
                   actions={visibleAuditActions}
                   error={visibleAuditError}
+                  hasOlderActions={auditIsCurrent && Boolean(auditNextCursor)}
+                  isLoadingOlder={isLoadingOlderAudit}
                   loadState={visibleAuditLoadState}
+                  onLoadOlder={handleLoadOlderAudit}
                 />
               ) : (
                 <AdminOfficialGameLockedTab

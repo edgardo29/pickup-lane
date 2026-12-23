@@ -1,7 +1,6 @@
 # F27 — Admin Action Log Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/admin/F27-admin-action-log-spec.md`  
-**Endpoints:** `GET /admin/actions/log`, `GET /admin/actions/{admin_action_id}`, `GET /admin/actions/admins` (new, Section 3 item 5); also `POST /admin/actions`, `POST /admin/actions/{admin_action_id}/notes` (retired, Section 4.5)
+**Page specification:** `docs/production-readiness/feature-pages/pages/admin/F27-admin-action-log-spec.md`
 
 ## 1. Page requirements
 
@@ -125,4 +124,4 @@ None. All work is done.
 
 ## Blocked
 
-- **Scenario 20 (rows 2.1-35 to 2.1-37):** granting or revoking administrator access, and resolving a deletion-failure issue, are User Detail actions (User Detail Sections 3.10, 3.11, 4.11, 4.12; database architecture Section 3.1) that do not exist yet. The log will show them once User Detail records them.
+- **Scenario 20 (R13; rows 2.1-35 to 2.1-37):** granting or revoking administrator access, and resolving a deletion-failure issue, are User Detail (F40) actions (User Detail Sections 3.10 and 3.11; database architecture Section 3.1) that do not exist yet. The log will show them once User Detail records them.

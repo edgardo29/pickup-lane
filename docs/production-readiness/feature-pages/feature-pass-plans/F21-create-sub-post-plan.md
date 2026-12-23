@@ -1,7 +1,6 @@
 # F21 — Create Sub Post Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F21-create-sub-post-spec.md`  
-**Endpoints:** `GET /need-a-sub/posts/cards` (the first step's date check, My Posts for the chosen date), `POST /need-a-sub/posts`; email verification uses the shared [Email Verification](../pages/player-facing/F11-email-verification-spec.md) flow. Edit Sub Post's time-zone check also uses `GET /need-a-sub/posts/{sub_post_id}` and `PATCH /need-a-sub/posts/{sub_post_id}`.
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F21-create-sub-post-spec.md`
 
 ## 1. Page requirements
 

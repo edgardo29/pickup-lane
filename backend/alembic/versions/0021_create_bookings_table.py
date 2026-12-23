@@ -132,6 +132,7 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(["game_id"], ["games.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("id", "game_id", name="uq_bookings_id_game_id"),
     )
     op.create_index(
         "ix_bookings_booking_status", "bookings", ["booking_status"], unique=False
@@ -145,7 +146,12 @@ def upgrade() -> None:
         ["buyer_user_id", "booking_status"],
         unique=False,
     )
-    op.create_index("ix_bookings_game_id", "bookings", ["game_id"], unique=False)
+    op.create_index(
+        "ix_bookings_game_created",
+        "bookings",
+        ["game_id", "created_at", "id"],
+        unique=False,
+    )
     op.create_index(
         "ix_bookings_game_id_booking_status",
         "bookings",

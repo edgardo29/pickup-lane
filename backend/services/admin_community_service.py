@@ -665,7 +665,6 @@ def flag_admin_community_game_for_review(
             metadata={
                 "source": "admin_community_game_detail",
                 "game_status": game.game_status,
-                "publish_status": game.publish_status,
             },
             idempotency_key=idempotency_key,
             created_by_user_id=admin_user.id,
@@ -1335,7 +1334,6 @@ def serialize_list_item(
     return AdminCommunityGameListItemRead(
         id=game.id,
         title=game.title,
-        publish_status=game.publish_status,
         game_status=game.game_status,
         public_visibility_status=game.public_visibility_status,
         join_enforcement_status=game.join_enforcement_status,

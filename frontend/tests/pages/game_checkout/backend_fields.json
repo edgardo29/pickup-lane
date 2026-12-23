@@ -546,10 +546,6 @@
           "title": "Public Visibility Status",
           "type": "string"
         },
-        "publish_status": {
-          "title": "Publish Status",
-          "type": "string"
-        },
         "roster_counts": {
           "anyOf": [
             {
@@ -613,7 +609,6 @@
         "id",
         "game_type",
         "payment_collection_type",
-        "publish_status",
         "game_status",
         "public_visibility_status",
         "join_enforcement_status",

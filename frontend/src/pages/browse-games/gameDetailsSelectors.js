@@ -48,7 +48,6 @@ export function getJoinLabel({
   isJoinWindowClosed,
   isCancelledGame,
   isGameClosed,
-  isPublished,
   isHost,
   isJoining,
   isPaused = false,
@@ -85,10 +84,6 @@ export function getJoinLabel({
   }
 
   if (isGameClosed) {
-    if (!isPublished) {
-      return 'Game Closed'
-    }
-
     if (gameStatus === 'completed') {
       return 'Completed'
     }

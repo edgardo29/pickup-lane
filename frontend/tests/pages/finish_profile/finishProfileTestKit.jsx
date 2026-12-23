@@ -185,7 +185,7 @@ export async function at(router, path) { await waitFor(() => expect(`${router.st
 export async function go(router, path) { await act(async () => router.navigate(path)) }
 
 function game() {
-  return { id: GAME_ID, game_type: 'official', payment_collection_type: 'in_app', publish_status: 'published', game_status: 'active', public_visibility_status: 'visible', join_enforcement_status: 'open', title: 'Evening Pickup', description: null,
+  return { id: GAME_ID, game_type: 'official', payment_collection_type: 'in_app', game_status: 'active', public_visibility_status: 'visible', join_enforcement_status: 'open', title: 'Evening Pickup', description: null,
     venue_id: '00000000-0000-4000-8000-000000000022', venue_name_snapshot: 'Central Field', address_snapshot: '100 Main St', city_snapshot: 'Chicago', state_snapshot: 'IL', neighborhood_snapshot: null,
     starts_at: '2026-06-15T23:00:00Z', ends_at: '2026-06-16T00:00:00Z', starts_on_local: '2026-06-15', timezone: 'America/Chicago', format_label: '7v7', game_player_group: 'coed', skill_level: 'all', environment_type: 'outdoor', total_spots: 14, price_per_player_cents: 1000, currency: 'USD', allow_guests: true, max_guests_per_booking: 2, waitlist_enabled: true, is_chat_enabled: true, custom_rules_text: null, custom_cancellation_text: null, game_notes: null, parking_notes: null, cancelled_at: null, cancel_reason: null, host_guest_max: 0, host_user_id: null, roster_counts: { occupied_spots: 0, spots_remaining: 14, waitlist_count: 0 } }
 }

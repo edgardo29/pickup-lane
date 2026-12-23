@@ -3,7 +3,6 @@ import {
   buildReviewCaseClosePayload,
   buildReviewCaseNotePayload,
 } from '../review-cases/adminReviewLifecycle.js'
-import { collectOfficialGameActivityPages } from '../official-games/manage/adminOfficialGameActivity.js'
 
 export async function getAdminHeaders(firebaseUser, includeJson = false) {
   if (!firebaseUser) {
@@ -1038,17 +1037,16 @@ export async function searchAdminActionLogAdmins({
 }
 
 export async function listAdminOfficialGameActivity({
+  cursor = '',
   firebaseUser,
   gameId,
   signal,
 } = {}) {
-  return collectOfficialGameActivityPages({
-    loadPage: (cursor) => listAdminActionLog({
-      cursor,
-      firebaseUser,
-      filters: { target_game_id: gameId },
-      signal,
-    }),
+  return listAdminActionLog({
+    cursor,
+    firebaseUser,
+    filters: { target_game_id: gameId },
+    signal,
   })
 }
 

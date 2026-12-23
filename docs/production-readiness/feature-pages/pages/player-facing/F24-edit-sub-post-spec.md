@@ -22,7 +22,7 @@ Edit Sub Post lets the owner correct an active, upcoming outside-game post while
 
 ### 4.1. Owner and Lifecycle Limits
 
-Only the post owner can edit an active post before its start. A suspended owner may still manage a post created before suspension under the [suspension rule](../admin/F40-user-detail-spec.md#410-suspended-player-experience). A missing, inaccessible, cancelled, expired, or already-started post cannot be edited. The backend also requires verified email for the edit request. The date cannot be changed, including by changing the start time across the local calendar-day boundary.
+Only the post owner can edit an active post before its start. A suspended owner may still manage a post created before suspension under the [suspension rule](../admin/F40-user-detail-spec.md#312-suspended-player-experience). A missing, inaccessible, cancelled, expired, or already-started post cannot be edited. The backend also requires verified email for the edit request. The date cannot be changed, including by changing the start time across the local calendar-day boundary.
 
 ### 4.2. Existing Requests
 

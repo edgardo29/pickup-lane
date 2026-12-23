@@ -33,7 +33,7 @@ There is at most one active default card. A successful change updates the list a
 
 ### 4.3. Suspended Players
 
-A suspended player can view their saved cards and remove them; removal still requires recent account confirmation. They cannot add a card or change the default card, and the page explains why those actions are not offered. This follows the [suspension rule](../admin/F40-user-detail-spec.md#410-suspended-player-experience).
+A suspended player can view their saved cards and remove them; removal still requires recent account confirmation. They cannot add a card or change the default card, and the page explains why those actions are not offered. This follows the [suspension rule](../admin/F40-user-detail-spec.md#312-suspended-player-experience).
 
 ## 5. Tests & Edge Cases
 

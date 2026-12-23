@@ -68,8 +68,8 @@ class Payment(Base):
         ),
         UniqueConstraint("idempotency_key", name="uq_payments_idempotency_key"),
         Index("ix_payments_payer_created", "payer_user_id", "created_at", "id"),
-        Index("ix_payments_booking_id", "booking_id"),
-        Index("ix_payments_game_id", "game_id"),
+        Index("ix_payments_booking_created", "booking_id", "created_at", "id"),
+        Index("ix_payments_game_created", "game_id", "created_at", "id"),
         Index("ix_payments_payment_type_created", "payment_type", "created_at", "id"),
         Index(
             "ix_payments_payment_status_created",

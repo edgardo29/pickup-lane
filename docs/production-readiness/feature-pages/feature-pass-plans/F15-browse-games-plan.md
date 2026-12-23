@@ -1,7 +1,6 @@
 # F15 — Browse Games Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F15-browse-games-spec.md`  
-**Endpoints:** `GET /games/browse`
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F15-browse-games-spec.md`
 
 ## 1. Page requirements
 
@@ -63,7 +62,7 @@ One row per specified case from Sections 3–5 of the page specification.
 | 3 | F15-2, Section 3.1 | Today’s results load when no date is selected. | R4 | `test_missing_date_returns_todays_games` | Returned the following date instead of today | `game_service.py` |
 | 4 | F15-3, Section 3.1 | The chosen date’s games load. | R4 | `test_valid_date_returns_that_days_games` | Returned the following date instead of the selected date | `game_service.py` |
 | 5 | F15-6, Section 3.2, Section 4.1 | Published, active, visible, join-open games for the selected date appear together. | R6, R18 | `test_official_and_community_games_for_the_date_appear_together` | Community games excluded | `game_service.py` |
-| 6 | F15-6, Section 4.1 | Draft, hidden, paused, cancelled, completed, removed, deleted, and wrong-date games do not appear. | R18 | `test_ineligible_games_are_not_listed` | Removed the public listing filters | `game_service.py` |
+| 6 | F15-6, Section 4.1 | Hidden, paused, cancelled, completed, removed, deleted, and wrong-date games do not appear. | R18 | `test_ineligible_games_are_not_listed` | Removed the public listing filters | `game_service.py` |
 | 7 | F15-6, Section 4.1 | Ineligible games do not count toward hour totals. | R5, R18 | `test_ineligible_games_are_not_counted_in_hour_totals` | Counted ineligible games in hour totals | `game_service.py` |
 | 8 | F15-7, Section 4.2 | A game remains listed while registration is open. | R19 | `test_game_stays_listed_until_just_before_the_cutoff` | Excluded a game before its cutoff | `game_service.py` |
 | 9 | F15-7, Section 4.2 | A game disappears when its cutoff is reached, exactly five minutes after start. | R19 | `test_game_disappears_exactly_at_the_registration_cutoff` | Included a game exactly at its cutoff | `game_service.py` |

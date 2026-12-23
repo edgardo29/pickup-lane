@@ -51,7 +51,7 @@ These scenarios are for future verification; none are marked complete.
 | # | Done | Scenario | Expected result |
 |---:|:---:|---|---|
 | 6 | ☐ | Open as a signed-out visitor, non-owner, or with a missing or non-community game. | Sign-in or access checks prevent editing; no unauthorized game changes occur. |
-| 7 | ☐ | Try to edit a cancelled, inactive, unpublished, or already-started game. | The change is rejected and the existing game remains unchanged. |
+| 7 | ☐ | Try to edit a cancelled, inactive, or already-started game. | The change is rejected and the existing game remains unchanged. |
 | 8 | ☐ | Change date, time, location, format, environment, or price after a non-host player is confirmed or waitlisted. | Save is rejected for the protected fields even if the form was opened before that player became active. |
 | 9 | ☐ | Reduce capacity after active non-host participation. | Save is rejected and the prior capacity remains in effect. |
 | 10 | ☐ | Submit invalid schedule, capacity, location, or paid-game payment details. | Validation identifies the affected step; invalid values are not saved. |

@@ -24,20 +24,29 @@ Start here for a feature pass. For the 21 production-launch passes, start with
 1. Use the handoff in the new request to identify the page specification, gate,
    next action, and branch or pull request, if one exists. The completion log
    does not identify unfinished work.
-2. Read that page's complete specification, its existing assessment if one was
-   created, and `docs/production-readiness/feature-pages/feature-pass-workflow.md`. Check the
-   current branch, implementation, and verification results before continuing
-   at the gate identified in the handoff.
-3. Read the supporting documents in Section 2 that apply to the remaining
-   work. If the handoff is missing or inaccurate, establish what the repository
+2. For Gate D, perform the review directly, without spawning subagents or
+   delegating any review work, and follow D1–D3 in the workflow. Each
+   round completes all three phases before reporting, with security
+   verification in D3.
+3. At the other gates, read the page's complete specification, its existing
+   assessment if one was created, and
+   `docs/production-readiness/feature-pages/feature-pass-workflow.md`. Check
+   the current branch, implementation, and verification results before
+   continuing at the gate identified in the handoff.
+   Read the supporting documents in Section 2 that apply to the remaining
+   work.
+4. If the handoff is missing or inaccurate, establish what the repository
    shows and obtain the missing page or next action before continuing.
 
 Before switching chats during an unfinished pass, provide a short handoff with
 the page specification, gate, next action, and branch or pull request, if one
 exists. Keep temporary progress out of this README.
 
-The selected page specification defines required behavior in Sections 3 and 4
-and verification scenarios in Section 5. Existing code and tests show what is
+The selected page specification defines required behavior in Section 3
+(Functional Requirements) and verification scenarios in Section 4 (Tests &
+Edge Cases). Specifications not yet converted to the current template still
+use the earlier layout: requirements in Sections 3 and 4 and scenarios in
+Section 5. Existing code and tests show what is
 present; they do not replace the specification.
 
 ## 2. Supporting documents
@@ -61,5 +70,5 @@ or review evidence.
 
 Final legal wording remains open in the Terms of Service, Privacy Policy, and
 Cancellation & Refunds Policy specifications (F02, F03, and F04) under
-`docs/production-readiness/feature-pages/pages/player-facing/`. Each specification's Section 6
-identifies its unresolved items.
+`docs/production-readiness/feature-pages/pages/player-facing/`. Each specification's Open Items to Resolve
+section identifies its unresolved items.

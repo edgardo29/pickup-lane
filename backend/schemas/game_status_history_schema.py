@@ -7,13 +7,11 @@ REQUEST_MODEL_CONFIG = ConfigDict(extra="forbid")
 
 
 # GameStatusHistoryCreate defines the fields allowed when recording a game
-# publish/status lifecycle audit row.
+# status lifecycle audit row.
 class GameStatusHistoryCreate(BaseModel):
     model_config = REQUEST_MODEL_CONFIG
 
     game_id: UUID
-    old_publish_status: str | None = None
-    new_publish_status: str
     old_game_status: str | None = None
     new_game_status: str
     changed_by_user_id: UUID | None = None
@@ -28,8 +26,6 @@ class GameStatusHistoryRead(BaseModel):
 
     id: UUID
     game_id: UUID
-    old_publish_status: str | None
-    new_publish_status: str
     old_game_status: str | None
     new_game_status: str
     changed_by_user_id: UUID | None
@@ -44,8 +40,6 @@ class GameStatusHistoryUpdate(BaseModel):
     model_config = REQUEST_MODEL_CONFIG
 
     game_id: UUID | None = None
-    old_publish_status: str | None = None
-    new_publish_status: str | None = None
     old_game_status: str | None = None
     new_game_status: str | None = None
     changed_by_user_id: UUID | None = None

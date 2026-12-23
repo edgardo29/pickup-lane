@@ -1,7 +1,6 @@
 # F10 — Reset Password Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F10-reset-password-spec.md`  
-**Endpoints:** None. Firebase’s browser SDK checks the reset link and updates the password.
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F10-reset-password-spec.md`
 
 ## 1. Page requirements
 

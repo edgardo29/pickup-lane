@@ -71,8 +71,6 @@ def test_official_and_community_games_for_the_date_appear_together(
 @pytest.mark.parametrize(
     "overrides",
     [
-        pytest.param({"publish_status": "draft", "published_at": None}, id="draft"),
-        pytest.param({"publish_status": "archived"}, id="archived"),
         pytest.param({"public_visibility_status": "hidden"}, id="hidden"),
         pytest.param({"join_enforcement_status": "paused"}, id="paused"),
         pytest.param(
@@ -111,8 +109,6 @@ def test_ineligible_games_are_not_listed(clock, browse_game, browse, overrides):
 @pytest.mark.parametrize(
     "overrides",
     [
-        pytest.param({"publish_status": "draft", "published_at": None}, id="draft"),
-        pytest.param({"publish_status": "archived"}, id="archived"),
         pytest.param({"public_visibility_status": "hidden"}, id="hidden"),
         pytest.param({"join_enforcement_status": "paused"}, id="paused"),
         pytest.param(

@@ -112,7 +112,13 @@ class GameParticipant(Base):
         ),
         # These indexes support roster lookups, booking joins, and operational
         # views without trying to encode capacity rules at the database level.
-        Index("ix_game_participants_game_id", "game_id"),
+        Index(
+            "ix_game_participants_game_roster_order",
+            "game_id",
+            "roster_order",
+            "created_at",
+            "id",
+        ),
         Index("ix_game_participants_booking_id", "booking_id"),
         Index("ix_game_participants_user_id", "user_id"),
         Index("ix_game_participants_guest_of_user_id", "guest_of_user_id"),

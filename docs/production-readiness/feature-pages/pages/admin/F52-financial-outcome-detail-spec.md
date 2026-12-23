@@ -50,7 +50,7 @@ financial transaction requires a separately authorized action.
 ### 4.1. How Outcomes Are Created
 
 Outcomes are recorded when staff cancel a community game, as described in
-[Community Game Detail](F33-community-game-detail-spec.md#33-publish-fee-outcome-on-cancellation).
+[Community Game Detail](F33-community-game-detail-spec.md#37-cancel-game).
 This page can resolve a pending manual-review outcome without changing an
 already applied refund, credit, forfeit, or no-fee outcome.
 

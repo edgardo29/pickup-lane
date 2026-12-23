@@ -22,7 +22,7 @@ export function AuthReturnGuard({ children }) {
       const ownerOnly = /\/(edit|manage)$/.test(location.pathname)
       const owner = record?.owner_user_id ?? record?.host_user_id
       const gameEdit = /^\/games\/[^/]+\/edit$/.test(location.pathname)
-      const editableGame = record?.game_type === 'community' && record.publish_status === 'published' && record.game_status === 'active' && Date.parse(record.starts_at) > Date.now()
+      const editableGame = record?.game_type === 'community' && record.game_status === 'active' && Date.parse(record.starts_at) > Date.now()
       const postEdit = /^\/need-a-sub\/posts\/[^/]+\/edit$/.test(location.pathname)
       const editablePost = record?.post_status === 'active' && Date.parse(record.starts_at) > Date.now()
       if ((ownerOnly && owner !== appUser?.id) || (gameEdit && !editableGame) || (postEdit && !editablePost)) {

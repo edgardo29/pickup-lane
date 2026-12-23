@@ -222,7 +222,7 @@ function NeedASubPage() {
           <section className="need-sub-panel need-sub-create-panel">
             {appUser?.account_status === 'suspended' ? (
               // Suspension blocks new posts but leaves existing ones in place
-              // (User Detail, Section 4.10).
+              // (User Detail, Section 3.12).
               <NeedASubState
                 title="You can't create new posts"
                 message="Your account is suspended, so you can't create a new Need a Sub post. Your existing posts stay as they are."

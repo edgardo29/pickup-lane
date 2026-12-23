@@ -1,7 +1,6 @@
 # F16 — Game Details Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F16-game-details-spec.md`  
-**Endpoints:** `GET /games/{game_id}`, `GET /games/{game_id}/participants`, `GET /game-images`, `GET /venue-images`, `GET /venues/{venue_id}`, `GET /community-game-details`, `POST /games/{game_id}/leave`, `POST /games/{game_id}/guests/add`, `POST /games/{game_id}/guests/remove`, `POST /games/{game_id}/cancel`, `GET /games/{game_id}/change-review`, `POST /games/{game_id}/change-removal-requests`, `POST /game-chats/for-game/{game_id}`, `GET /game-chats/{game_chat_id}/read-state`, `POST /game-chats/{game_chat_id}/read`, `GET /chat-messages`, `POST /chat-messages`
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F16-game-details-spec.md`
 
 ## 1. Page requirements
 
@@ -13,7 +12,7 @@
 | R4 | 3.2 | Join sends a signed-out visitor to account creation, an incomplete account to Finish Profile, and a complete account to checkout | Yes | — |
 | R5 | 3.2 | Joined with Edit Attendance (leave, remove guests, add-guest checkout); Waitlisted with leave waitlist | Yes | — |
 | R6 | 3.2, 4.3 | A player whose official game changed reviews the changes and may request removal with a refund or credit choice; the booking stays confirmed until processed | Yes | — |
-| R7 | 3.2, 4.3 | Host sees Hosting, Edit Game, Manage Guests, Cancel Game, and Share Game; for staff, Cancel Game opens the official or community game's admin workflow; Game Details cancels a game only for its community host | Yes | — |
+| R7 | 3.2, 4.3 | A community host sees Hosting, Edit Game, Manage Guests, Cancel Game, and Share Game; for staff, Cancel Game opens the official or community game's admin workflow; Game Details cancels a game only for its community host | Yes | — |
 | R8 | 3.3 | Hosts and confirmed players open chat, read recent messages, and send text | Yes | — |
 | R9 | 3.3 | Share uses the device share action when available, otherwise copies the link; closing the share sheet is harmless | Yes | — |
 | R10 | 3.3 | Game terms open the policy in a modal; community cancellation summary uses organizer terms or points to the host payment note without promising a refund | Yes | — |
@@ -31,6 +30,7 @@
 | R22 | 4.6 | A paused community game shows Joining Temporarily Paused, suppresses Join and guest changes, and keeps booking and leave; the backend rejects new participation | Yes | — |
 | R23 | 3.2, 4.3 | Leaving, or removing guests from, a paid official game at least 24 hours before start offers a refund-or-credit choice and returns the cancelled places' paid value that way; within 24 hours nothing is returned; a refund that cannot complete creates a Money Issue and is not shown as refunded | Yes | — |
 | R24 | 4.3 | After cancelling places with value returned, the page states what is coming back; returned game credit also arrives as an Inbox notice | Yes | — |
+| R25 | 3.2, 4.3 | An official game's host sees Hosting and otherwise has the same controls as any confirmed player, including Edit Attendance: they add guests through checkout and leave like any player, and leaving clears the host designation | Yes | — |
 
 ## 2. Test scenarios
 
@@ -170,6 +170,11 @@ One row per specified case from Sections 3–5 of the page specification.
 | 122 | Section 4.3; Official Game Manage, Section 4.4 | After a guest's value came back as game credit on a booking paid with game credit, staff cancelling the game return only the rest | R23 | `test_leave_returns.py::test_after_a_guests_value_came_back_on_a_credit_paid_booking_staff_cancelling_return_only_the_rest` | Failed before the change | — |
 | 123 | Section 4.3; Official Game Manage, Section 4.3 | Staff removal sends a booking that already had game credit given back to money review | R23 | `test_leave_returns.py::test_staff_removal_sends_a_booking_that_already_had_credit_back_to_money_review` | Failed before the change | — |
 | 124 | F16-34, Section 4.3 | A refund-complete notice for a staff cancellation does not claim game credit came back | R24 | `test_leave_returns.py::test_a_refund_complete_notice_for_a_staff_cancellation_does_not_claim_credit_came_back` | Failed before the change | — |
+| 125 | F16-35 | An official host with a free spot pays only for their guest through checkout | R25 | `test_leave_returns.py::test_an_official_host_pays_only_for_their_guest_through_checkout` | Guest checkout also charged the host's own spot | `checkout_service.py` |
+| 126 | F16-35 | An official host with a paid guest leaves on the usual terms: the guest's paid value is refunded, both places are cancelled, and the host designation clears; the game details first say leaving returns value | R23, R25 | `test_leave_returns.py::test_an_official_host_with_a_paid_guest_leaves_on_the_usual_terms` | (1) An official host's leave returned nothing; (2) Failed before the change | (1) `game_roster_service.py`; (2) — |
+| 127 | F16-35, Section 4.3 | A solo host whose own spot staff already credited leaves without a choice and gets nothing back: the game details first say leaving returns nothing, the designation clears, the booking is cancelled, no refund or game credit is returned, and the host credit stays as issued | R23, R25 | `test_leave_returns.py::test_a_fully_credited_solo_host_leaves_without_a_choice_and_gets_nothing_back` | (1) Choice required from every official host; (2) Host credit counted as unpaid | (1) `game_roster_service.py`; (2) `booking_paid_value_service.py` |
+| 128 | F16-35, Section 4.3 | A host whose own spot staff already credited, with a paid guest, must choose a refund or game credit, and leaving with the refund choice refunds only the guest's value, cancels both places, clears the designation, and leaves the host credit as issued | R23, R25 | `test_leave_returns.py::test_a_credited_host_with_a_paid_guest_gets_back_only_the_guests_value` | (1) Missing choice accepted from an official host; (2) Host credit counted as unpaid | (1) `game_roster_service.py`; (2) `booking_paid_value_service.py` |
+| 129 | F16-6 | A community host cannot leave their own game through the player flow; the game, host, and roster stay unchanged | R7 | `test_host_actions.py::test_a_community_host_cannot_leave_through_the_player_flow` | Host refusal skipped, so the community host left | `game_roster_service.py` |
 
 ### 2.2 Frontend tests
 
@@ -255,6 +260,10 @@ One row per specified case from Sections 3–5 of the page specification.
 | 78 | F16-34 | After removing a guest with value returned, the page announces what is coming back | R24 | `leave_returns.test.jsx` — F16-34: after removing a guest with value returned, the page announces what is coming back | Failed before the change | — |
 | 79 | F16-34 | On a narrow screen, after leaving with value returned, the bottom bar announces what is coming back | R24 | `leave_returns.test.jsx` — F16-34: on a narrow screen, after leaving with value returned, the bottom bar announces what is coming back | Bottom bar message not announced | `GameDetailsMobileJoinBar.jsx` |
 | 80 | F16-34 | On a narrow screen, after removing a guest with value returned, the bottom bar announces what is coming back | R24 | `leave_returns.test.jsx` — F16-34: on a narrow screen, after removing a guest with value returned, the bottom bar announces what is coming back | Bottom bar message shown only to someone no longer on the roster | `GameDetailsMobileJoinBar.jsx` |
+| 81 | F16-35 | An official host sees Hosting with Edit Attendance, not the community host controls | R7, R25 | `host.test.jsx` — F16-35: an official host sees Hosting with the confirmed player's Edit Attendance, not the community host controls | Every host treated as a community host | `gameDetailsViewModel.jsx` |
+| 82 | F16-35 | An official host adds a guest through checkout like any player | R25 | `host.test.jsx` — F16-35: an official host adds a guest through checkout like any player | Add-guests option hidden for a host | `gameDetailsViewModel.jsx` |
+| 83 | F16-35 | An official host leaving with a paid guest chooses a refund or game credit, as the usual terms ask | R23, R25 | `host.test.jsx` — F16-35: an official host leaving with a paid guest chooses a refund or game credit, as the usual terms ask | Leave offered no return choice to a host | `gameDetailsViewModel.jsx` |
+| 84 | F16-35, Section 4.3 | A solo host whose own spot staff already credited leaves without a refund-or-credit choice | R23, R25 | `host.test.jsx` — F16-35: a fully credited solo host can leave without a refund choice | Choice decided from the game price instead of the server's answer | `gameDetailsViewModel.jsx` |
 
 ## 3. Work to do
 
@@ -262,4 +271,4 @@ None. All work is done.
 
 ## Blocked
 
-- **Scenario 28 (rows 2.1-72, 2.1-73):** needs the staff action that removes a suspended community host, owned by Community Game Detail (Section 3) and User Detail (Section 4.10). The action does not exist yet. Frontend row 2.2-68 tests the page's cancelled state on its own.
+- **Scenario 28 (rows 2.1-72, 2.1-73):** needs the staff action that removes a suspended community host, owned by Community Game Detail (F33, Section 3) and User Detail (F40, Section 3.12). The action does not exist yet. Frontend row 2.2-68 tests the page's cancelled state on its own.

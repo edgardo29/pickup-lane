@@ -396,7 +396,6 @@ Core official and community game schedule, listing, and lifecycle record. Source
 | `id` | `UUID` | No | — | PK |
 | `game_type` | `VARCHAR(20)` | No | — | — |
 | `payment_collection_type` | `VARCHAR(30)` | No | — | — |
-| `publish_status` | `VARCHAR(20)` | No | server `'draft'` | — |
 | `game_status` | `VARCHAR(20)` | No | server `'active'` | — |
 | `public_visibility_status` | `VARCHAR(20)` | No | server `'visible'` | — |
 | `join_enforcement_status` | `VARCHAR(20)` | No | server `'open'` | — |
@@ -432,7 +431,7 @@ Core official and community game schedule, listing, and lifecycle record. Source
 | `custom_cancellation_text` | `TEXT` | Yes | — | — |
 | `game_notes` | `TEXT` | Yes | — | — |
 | `parking_notes` | `TEXT` | Yes | — | — |
-| `published_at` | `TIMESTAMP WITH TIME ZONE` | Yes | — | — |
+| `published_at` | `TIMESTAMP WITH TIME ZONE` | No | — | — |
 | `cancelled_at` | `TIMESTAMP WITH TIME ZONE` | Yes | — | — |
 | `cancelled_by_user_id` | `UUID` | Yes | — | FK → `users.id` |
 | `cancellation_source` | `VARCHAR(20)` | Yes | — | — |
@@ -446,8 +445,8 @@ Core official and community game schedule, listing, and lifecycle record. Source
 - **Primary key:** `id`.
 - **Foreign keys:** `cancelled_by_user_id` → `users.id` (ON DELETE RESTRICT); `completed_by_user_id` → `users.id` (ON DELETE RESTRICT); `created_by_user_id` → `users.id` (ON DELETE RESTRICT); `host_user_id` → `users.id` (ON DELETE RESTRICT); `venue_id` → `venues.id` (ON DELETE RESTRICT).
 - **Unique constraints:** None; see UNIQUE indexes below if present.
-- **Other table relationships:** Referenced by `admin_financial_outcomes`, `admin_review_cases`, `admin_review_signals`, `admin_target_notices`, `bookings`, `community_game_details`, `community_publish_attempts`, `game_chats`, `game_credit_usage`, `game_credits`, `game_images`, `game_participants`, `game_status_history`, `host_publish_entitlements`, `host_publish_fees`, `money_issues`, `notifications`, `payments`, `support_flags`, `waitlist_entries`. Outbound references are listed under foreign keys.
-- **Lifecycle/value fields:** `game_type`: `official`, `community`; `payment_collection_type`: `in_app`, `external_host`, `none`; `publish_status`: `draft`, `published`, `archived`; `game_status`: `active`, `completed`, `cancelled`, `expired`, `removed`; `public_visibility_status`: `visible`, `hidden`; `join_enforcement_status`: `open`, `paused`; `sport_type`: no table-local value CHECK; application-defined or historical value; `environment_type`: `indoor`, `outdoor`; `policy_mode`: `official_standard`, `custom_hosted`.
+- **Other table relationships:** Referenced by `admin_financial_outcomes`, `admin_review_cases`, `admin_review_signals`, `admin_target_notices`, `bookings`, `community_game_details`, `community_publish_attempts`, `game_change_removal_requests`, `game_chats`, `game_credit_usage`, `game_credits`, `game_images`, `game_participants`, `game_status_history`, `host_publish_entitlements`, `host_publish_fees`, `money_issues`, `notifications`, `payments`, `support_flags`, `waitlist_entries`. Outbound references are listed under foreign keys.
+- **Lifecycle/value fields:** `game_type`: `official`, `community`; `payment_collection_type`: `in_app`, `external_host`, `none`; `game_status`: `active`, `completed`, `cancelled`, `expired`, `removed`; `public_visibility_status`: `visible`, `hidden`; `join_enforcement_status`: `open`, `paused`; `sport_type`: no table-local value CHECK; application-defined or historical value; `environment_type`: `indoor`, `outdoor`; `policy_mode`: `official_standard`, `custom_hosted`.
 - **CHECK constraints:**
   - `ck_games_cancellation_source`: `(cancellation_source IS NULL OR cancellation_source IN ('host', 'admin', 'system'))`
   - `ck_games_cancellation_source_requires_cancelled`: `(cancellation_source IS NULL OR game_status = 'cancelled')`
@@ -475,8 +474,6 @@ Core official and community game schedule, listing, and lifecycle record. Source
   - `ck_games_policy_mode`: `policy_mode IN ('official_standard', 'custom_hosted')`
   - `ck_games_price_per_player_cents`: `price_per_player_cents >= 0`
   - `ck_games_public_visibility_status`: `public_visibility_status IN ('visible', 'hidden')`
-  - `ck_games_publish_status`: `publish_status IN ('draft', 'published', 'archived')`
-  - `ck_games_published_requires_published_at`: `(publish_status <> 'published' OR published_at IS NOT NULL)`
   - `ck_games_skill_level`: `skill_level IN ('any', 'beginner', 'recreational', 'intermediate', 'advanced', 'competitive')`
   - `ck_games_total_spots`: `total_spots > 0`
 - **Indexes:**
@@ -485,20 +482,20 @@ Core official and community game schedule, listing, and lifecycle record. Source
   - `ix_games_admin_community_status_starts_created_id`: `games.game_status, games.starts_at, games.created_at, games.id` (`WHERE game_type = 'community' AND deleted_at IS NULL`)
   - `ix_games_admin_community_title_trgm`: `games.title` (`USING gin`; `WHERE game_type = 'community' AND deleted_at IS NULL`; `operator classes {'title': 'gin_trgm_ops'}`)
   - `ix_games_admin_community_venue_name_trgm`: `games.venue_name_snapshot` (`USING gin`; `WHERE game_type = 'community' AND deleted_at IS NULL`; `operator classes {'venue_name_snapshot': 'gin_trgm_ops'}`)
-  - `ix_games_admin_official_city_trgm`: `games.city_snapshot` (`USING gin`; `WHERE game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL`; `operator classes {'city_snapshot': 'gin_trgm_ops'}`)
-  - `ix_games_admin_official_state_trgm`: `games.state_snapshot` (`USING gin`; `WHERE game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL`; `operator classes {'state_snapshot': 'gin_trgm_ops'}`)
-  - `ix_games_admin_official_status_local_starts_created_id`: `games.game_status, games.starts_on_local, games.starts_at, games.created_at, games.id` (`WHERE game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL`)
-  - `ix_games_admin_official_status_starts_created_id`: `games.game_status, games.starts_at, games.created_at, games.id` (`WHERE game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL`)
-  - `ix_games_admin_official_title_trgm`: `games.title` (`USING gin`; `WHERE game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL`; `operator classes {'title': 'gin_trgm_ops'}`)
-  - `ix_games_admin_official_venue_name_trgm`: `games.venue_name_snapshot` (`USING gin`; `WHERE game_type = 'official' AND publish_status = 'published' AND deleted_at IS NULL`; `operator classes {'venue_name_snapshot': 'gin_trgm_ops'}`)
-  - `ix_games_browse_cards_local_starts_created_id`: `games.starts_on_local, games.starts_at, games.created_at, games.id` (`WHERE publish_status = 'published' AND game_status = 'active' AND public_visibility_status = 'visible' AND join_enforcement_status = 'open' AND deleted_at IS NULL`)
+  - `ix_games_admin_official_city_trgm`: `games.city_snapshot` (`USING gin`; `WHERE game_type = 'official' AND deleted_at IS NULL`; `operator classes {'city_snapshot': 'gin_trgm_ops'}`)
+  - `ix_games_admin_official_state_trgm`: `games.state_snapshot` (`USING gin`; `WHERE game_type = 'official' AND deleted_at IS NULL`; `operator classes {'state_snapshot': 'gin_trgm_ops'}`)
+  - `ix_games_admin_official_status_local_starts_created_id`: `games.game_status, games.starts_on_local, games.starts_at, games.created_at, games.id` (`WHERE game_type = 'official' AND deleted_at IS NULL`)
+  - `ix_games_admin_official_status_starts_created_id`: `games.game_status, games.starts_at, games.created_at, games.id` (`WHERE game_type = 'official' AND deleted_at IS NULL`)
+  - `ix_games_admin_official_title_trgm`: `games.title` (`USING gin`; `WHERE game_type = 'official' AND deleted_at IS NULL`; `operator classes {'title': 'gin_trgm_ops'}`)
+  - `ix_games_admin_official_venue_name_trgm`: `games.venue_name_snapshot` (`USING gin`; `WHERE game_type = 'official' AND deleted_at IS NULL`; `operator classes {'venue_name_snapshot': 'gin_trgm_ops'}`)
+  - `ix_games_browse_cards_local_starts_created_id`: `games.starts_on_local, games.starts_at, games.created_at, games.id` (`WHERE game_status = 'active' AND public_visibility_status = 'visible' AND join_enforcement_status = 'open' AND deleted_at IS NULL`)
   - `ix_games_created_by_user_id`: `games.created_by_user_id`
-  - `ix_games_host_cards_starts_created_id`: `games.host_user_id, games.starts_at, games.created_at, games.id` (`WHERE publish_status = 'published' AND deleted_at IS NULL`)
+  - `ix_games_host_cards_starts_created_id`: `games.host_user_id, games.starts_at, games.created_at, games.id` (`WHERE deleted_at IS NULL`)
   - `ix_games_host_user_id`: `games.host_user_id`
   - `ix_games_starts_at`: `games.starts_at`
   - `ix_games_starts_on_local`: `games.starts_on_local`
   - `ix_games_venue_id`: `games.venue_id`
-  - `ux_games_one_active_community_game_per_host_date`: `games.host_user_id, games.starts_on_local` (`UNIQUE`; `WHERE game_type = 'community' AND publish_status = 'published' AND game_status = 'active' AND deleted_at IS NULL`)
+  - `ux_games_one_active_community_game_per_host_date`: `games.host_user_id, games.starts_on_local` (`UNIQUE`; `WHERE game_type = 'community' AND game_status = 'active' AND deleted_at IS NULL`)
 
 ### `community_game_details`
 
@@ -574,8 +571,6 @@ Recorded game lifecycle changes. Sources: [model](../../backend/models/game_stat
 |---|---|:---:|---|---|
 | `id` | `UUID` | No | — | PK |
 | `game_id` | `UUID` | No | — | FK → `games.id` |
-| `old_publish_status` | `VARCHAR(30)` | Yes | — | — |
-| `new_publish_status` | `VARCHAR(30)` | No | — | — |
 | `old_game_status` | `VARCHAR(30)` | Yes | — | — |
 | `new_game_status` | `VARCHAR(30)` | No | — | — |
 | `changed_by_user_id` | `UUID` | Yes | — | FK → `users.id` |
@@ -587,13 +582,11 @@ Recorded game lifecycle changes. Sources: [model](../../backend/models/game_stat
 - **Foreign keys:** `changed_by_user_id` → `users.id` (ON DELETE SET NULL); `game_id` → `games.id` (ON DELETE CASCADE).
 - **Unique constraints:** None; see UNIQUE indexes below if present.
 - **Other table relationships:** Referenced by no other mapped table. Outbound references are listed under foreign keys.
-- **Lifecycle/value fields:** `old_publish_status`: `draft`, `published`, `archived`; `new_publish_status`: `draft`, `published`, `archived`; `old_game_status`: `active`, `completed`, `cancelled`, `expired`, `removed`; `new_game_status`: `active`, `completed`, `cancelled`, `expired`, `removed`.
+- **Lifecycle/value fields:** `old_game_status`: `active`, `completed`, `cancelled`, `expired`, `removed`; `new_game_status`: `active`, `completed`, `cancelled`, `expired`, `removed`.
 - **CHECK constraints:**
   - `ck_game_status_history_change_source`: `change_source IN ('user', 'host', 'admin', 'system', 'payment_webhook', 'scheduled_job')`
   - `ck_game_status_history_new_game_status`: `new_game_status IN ('active', 'completed', 'cancelled', 'expired', 'removed')`
-  - `ck_game_status_history_new_publish_status`: `new_publish_status IN ('draft', 'published', 'archived')`
   - `ck_game_status_history_old_game_status`: `(old_game_status IS NULL OR old_game_status IN ('active', 'completed', 'cancelled', 'expired', 'removed'))`
-  - `ck_game_status_history_old_publish_status`: `(old_publish_status IS NULL OR old_publish_status IN ('draft', 'published', 'archived'))`
 - **Indexes:**
   - `ix_game_status_history_change_source`: `game_status_history.change_source`
   - `ix_game_status_history_changed_by_user_id`: `game_status_history.changed_by_user_id`
@@ -755,7 +748,7 @@ Player booking parties and their financial/attendance state. Sources: [model](..
 
 - **Primary key:** `id`.
 - **Foreign keys:** `buyer_user_id` → `users.id` (ON DELETE RESTRICT); `cancelled_by_user_id` → `users.id` (ON DELETE SET NULL); `game_id` → `games.id` (ON DELETE RESTRICT).
-- **Unique constraints:** None; see UNIQUE indexes below if present.
+- **Unique constraints:** `uq_bookings_id_game_id`: `id, game_id`.
 - **Other table relationships:** Referenced by `booking_policy_acceptances`, `booking_status_history`, `game_change_removal_requests`, `game_credit_usage`, `game_credits`, `game_participants`, `money_issues`, `notifications`, `payment_compensations`, `payment_confirmation_attempts`, `payments`, `refunds`, `support_flags`, `waitlist_entries`. Outbound references are listed under foreign keys.
 - **Lifecycle/value fields:** `booking_status`: `pending_payment`, `confirmed`, `waitlisted`, `partially_cancelled`, `cancelled`, `expired`, `failed`, `capacity_conflict`; `payment_status`: `not_required`, `unpaid`, `requires_action`, `processing`, `paid`, `failed`, `partially_refunded`, `refunded`, `credit_restored`, `disputed`; `reservation_status`: `not_required`, `held`, `confirmed`, `released`, `capacity_conflict`.
 - **CHECK constraints:**
@@ -779,7 +772,7 @@ Player booking parties and their financial/attendance state. Sources: [model](..
   - `ix_bookings_booking_status`: `bookings.booking_status`
   - `ix_bookings_buyer_user_id`: `bookings.buyer_user_id`
   - `ix_bookings_buyer_user_id_booking_status`: `bookings.buyer_user_id, bookings.booking_status`
-  - `ix_bookings_game_id`: `bookings.game_id`
+  - `ix_bookings_game_created`: `bookings.game_id, bookings.created_at, bookings.id`
   - `ix_bookings_game_id_booking_status`: `bookings.game_id, bookings.booking_status`
   - `ix_bookings_game_status_expires_payment`: `bookings.game_id, bookings.booking_status, bookings.expires_at, bookings.payment_status`
   - `ix_bookings_payment_status`: `bookings.payment_status`
@@ -904,7 +897,7 @@ Roster places for players and guests. Sources: [model](../../backend/models/game
   - `ix_game_participants_attendance_status`: `game_participants.attendance_status`
   - `ix_game_participants_booking_id`: `game_participants.booking_id`
   - `ix_game_participants_booking_id_participant_status`: `game_participants.booking_id, game_participants.participant_status`
-  - `ix_game_participants_game_id`: `game_participants.game_id`
+  - `ix_game_participants_game_roster_order`: `game_participants.game_id, game_participants.roster_order, game_participants.created_at, game_participants.id`
   - `ix_game_participants_game_id_participant_status`: `game_participants.game_id, game_participants.participant_status`
   - `ix_game_participants_game_status_booking`: `game_participants.game_id, game_participants.participant_status, game_participants.booking_id`
   - `ix_game_participants_guest_of_user_id`: `game_participants.guest_of_user_id`
@@ -992,7 +985,7 @@ Waitlist order and promotion/payment state. Sources: [model](../../backend/model
   - `ck_waitlist_entries_promoted_requires_promotion_expires_at`: `(waitlist_status <> 'promoted' OR promotion_expires_at IS NOT NULL)`
   - `ck_waitlist_entries_waitlist_status`: `waitlist_status IN ('active', 'promoted', 'accepted', 'declined', 'expired', 'cancelled', 'removed', 'payment_processing', 'payment_failed')`
 - **Indexes:**
-  - `ix_waitlist_entries_game_id`: `waitlist_entries.game_id`
+  - `ix_waitlist_entries_game_position`: `waitlist_entries.game_id, waitlist_entries.position, waitlist_entries.joined_at, waitlist_entries.created_at, waitlist_entries.id`
   - `ix_waitlist_entries_game_id_waitlist_status_position`: `waitlist_entries.game_id, waitlist_entries.waitlist_status, waitlist_entries.position`
   - `ix_waitlist_entries_game_user_status`: `waitlist_entries.game_id, waitlist_entries.user_id, waitlist_entries.waitlist_status`
   - `ix_waitlist_entries_user_id`: `waitlist_entries.user_id`
@@ -1009,6 +1002,7 @@ A player's request to leave an official game whose details staff changed after b
 |---|---|:---:|---|---|
 | `id` | `UUID` | No | — | PK |
 | `booking_id` | `UUID` | No | — | FK → `bookings.id` |
+| `game_id` | `UUID` | No | — | FK → `games.id` |
 | `requester_user_id` | `UUID` | No | — | FK → `users.id` |
 | `processed_by_user_id` | `UUID` | Yes | — | FK → `users.id` |
 | `relief_choice` | `VARCHAR(30)` | No | — | — |
@@ -1020,7 +1014,7 @@ A player's request to leave an official game whose details staff changed after b
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | No | server `now()` | — |
 
 - **Primary key:** `id`.
-- **Foreign keys:** `booking_id` → `bookings.id` (no delete action declared; PostgreSQL's default NO ACTION); `processed_by_user_id` → `users.id` (ON DELETE SET NULL); `requester_user_id` → `users.id` (no delete action declared; PostgreSQL's default NO ACTION).
+- **Foreign keys:** `booking_id` → `bookings.id` (no delete action declared; PostgreSQL's default NO ACTION); `booking_id, game_id` → `bookings.id, bookings.game_id` (no delete action declared; PostgreSQL's default NO ACTION), so a request's game is always its booking's game; `game_id` → `games.id` (no delete action declared; PostgreSQL's default NO ACTION); `processed_by_user_id` → `users.id` (ON DELETE SET NULL); `requester_user_id` → `users.id` (no delete action declared; PostgreSQL's default NO ACTION).
 - **Unique constraints:** None; see UNIQUE indexes below if present.
 - **Other table relationships:** Referenced by no other mapped table. Outbound references are listed under foreign keys.
 - **Lifecycle/value fields:** `relief_choice`: `original_payment_method`, `game_credit`; `request_status`: `pending`, `processing`, `completed`, `rejected`, `failed`.
@@ -1029,6 +1023,7 @@ A player's request to leave an official game whose details staff changed after b
   - `ck_game_change_removal_requests_status`: `request_status IN ('pending', 'processing', 'completed', 'rejected', 'failed')`
 - **Indexes:**
   - `ix_game_change_removal_requests_booking_submitted`: `game_change_removal_requests.booking_id, game_change_removal_requests.submitted_at`
+  - `ix_game_change_removal_requests_game_submitted`: `game_change_removal_requests.game_id, game_change_removal_requests.submitted_at, game_change_removal_requests.id`
   - `uq_game_change_removal_requests_active_booking`: `game_change_removal_requests.booking_id` (`UNIQUE`; `WHERE request_status IN ('pending', 'processing', 'failed')`)
 
 ## Payments, refunds, credits, and financial records
@@ -1077,8 +1072,8 @@ Payment ledger and provider transaction state. Sources: [model](../../backend/mo
   - `ck_payments_provider_status`: `provider_status IS NULL OR char_length(btrim(provider_status)) > 0`
   - `ck_payments_succeeded_requires_paid_at`: `(payment_status <> 'succeeded' OR paid_at IS NOT NULL)`
 - **Indexes:**
-  - `ix_payments_booking_id`: `payments.booking_id`
-  - `ix_payments_game_id`: `payments.game_id`
+  - `ix_payments_booking_created`: `payments.booking_id, payments.created_at, payments.id`
+  - `ix_payments_game_created`: `payments.game_id, payments.created_at, payments.id`
   - `ix_payments_payer_created`: `payments.payer_user_id, payments.created_at, payments.id`
   - `ix_payments_payment_status_created`: `payments.payment_status, payments.created_at, payments.id`
   - `ix_payments_payment_type_created`: `payments.payment_type, payments.created_at, payments.id`
@@ -1283,12 +1278,12 @@ Cash refund records and provider state. Sources: [model](../../backend/models/re
 - **Indexes:**
   - `ix_refunds_amount_cents_id`: `refunds.amount_cents, refunds.id`
   - `ix_refunds_approved_by_user_id`: `refunds.approved_by_user_id`
-  - `ix_refunds_booking_id`: `refunds.booking_id`
+  - `ix_refunds_booking_created`: `refunds.booking_id, refunds.created_at, refunds.id`
   - `ix_refunds_host_publish_fee_id`: `refunds.host_publish_fee_id`
   - `ix_refunds_last_refund_event_at`: `refunds.last_refund_event_at, refunds.id`
   - `ix_refunds_origin_workflow_created`: `refunds.origin_workflow, refunds.created_at, refunds.id`
-  - `ix_refunds_participant_id`: `refunds.participant_id`
-  - `ix_refunds_payment_id`: `refunds.payment_id`
+  - `ix_refunds_participant_created`: `refunds.participant_id, refunds.created_at, refunds.id`
+  - `ix_refunds_payment_created`: `refunds.payment_id, refunds.created_at, refunds.id`
   - `ix_refunds_provider_charge_id`: `refunds.provider_charge_id`
   - `ix_refunds_provider_refund_id`: `refunds.provider_refund_id`
   - `ix_refunds_provider_status_created`: `refunds.provider_status, refunds.created_at, refunds.id`
@@ -1384,7 +1379,7 @@ Player credit grants, balance, and lifecycle. Sources: [model](../../backend/mod
   - `ck_game_credits_amount_cents`: `amount_cents > 0`
   - `ck_game_credits_available_cents_non_negative`: `available_cents >= 0`
   - `ck_game_credits_available_not_above_amount`: `available_cents <= amount_cents`
-  - `ck_game_credits_credit_reason`: `credit_reason IN ('official_game_cancelled', 'weather_cancelled', 'player_cancelled_on_time', 'admin_credit', 'support_adjustment')`
+  - `ck_game_credits_credit_reason`: `credit_reason IN ('official_game_cancelled', 'weather_cancelled', 'player_cancelled_on_time', 'official_game_changed', 'official_host_assignment', 'admin_credit', 'support_adjustment')`
   - `ck_game_credits_credit_status`: `credit_status IN ('active', 'used', 'reversed')`
   - `ck_game_credits_currency`: `currency = 'USD'`
   - `ck_game_credits_reversal_fields_match_status`: `((credit_status = 'reversed') AND reversed_by_user_id IS NOT NULL AND reversed_at IS NOT NULL) OR ((credit_status <> 'reversed') AND reversed_by_user_id IS NULL AND reversed_at IS NULL)`
@@ -1393,9 +1388,9 @@ Player credit grants, balance, and lifecycle. Sources: [model](../../backend/mod
   - `ix_game_credits_created_at`: `game_credits.created_at`
   - `ix_game_credits_credit_reason_created`: `game_credits.credit_reason, game_credits.created_at, game_credits.id`
   - `ix_game_credits_credit_status_created`: `game_credits.credit_status, game_credits.created_at, game_credits.id`
-  - `ix_game_credits_source_booking_id`: `game_credits.source_booking_id`
-  - `ix_game_credits_source_game_id`: `game_credits.source_game_id`
-  - `ix_game_credits_source_payment_id`: `game_credits.source_payment_id`
+  - `ix_game_credits_source_booking_created`: `game_credits.source_booking_id, game_credits.created_at, game_credits.id`
+  - `ix_game_credits_source_game_created`: `game_credits.source_game_id, game_credits.created_at, game_credits.id`
+  - `ix_game_credits_source_payment_created`: `game_credits.source_payment_id, game_credits.created_at, game_credits.id`
   - `ix_game_credits_user_created`: `game_credits.user_id, game_credits.created_at, game_credits.id`
   - `ix_game_credits_user_id_credit_status`: `game_credits.user_id, game_credits.credit_status`
 
@@ -1440,14 +1435,14 @@ Credit use and restoration against bookings or payments. Sources: [model](../../
   - `ck_game_credit_usage_usage_status`: `usage_status IN ('reserved', 'redeemed', 'released', 'reversed', 'restored')`
   - `ck_game_credit_usage_usage_type`: `usage_type IN ('redeem', 'reverse', 'restore')`
 - **Indexes:**
-  - `ix_game_credit_usage_booking_id`: `game_credit_usage.booking_id`
+  - `ix_game_credit_usage_booking_created`: `game_credit_usage.booking_id, game_credit_usage.created_at, game_credit_usage.id`
   - `ix_game_credit_usage_created_at`: `game_credit_usage.created_at`
   - `ix_game_credit_usage_credit_created`: `game_credit_usage.game_credit_id, game_credit_usage.created_at, game_credit_usage.id`
   - `ix_game_credit_usage_credit_status`: `game_credit_usage.game_credit_id, game_credit_usage.usage_status`
   - `ix_game_credit_usage_game_credit_id`: `game_credit_usage.game_credit_id`
-  - `ix_game_credit_usage_game_id`: `game_credit_usage.game_id`
+  - `ix_game_credit_usage_game_created`: `game_credit_usage.game_id, game_credit_usage.created_at, game_credit_usage.id`
   - `ix_game_credit_usage_original_usage_id`: `game_credit_usage.original_usage_id`
-  - `ix_game_credit_usage_payment_id`: `game_credit_usage.payment_id`
+  - `ix_game_credit_usage_payment_created`: `game_credit_usage.payment_id, game_credit_usage.created_at, game_credit_usage.id`
   - `ix_game_credit_usage_usage_status`: `game_credit_usage.usage_status`
   - `ix_game_credit_usage_usage_type`: `game_credit_usage.usage_type`
   - `uq_game_credit_usage_one_restore_per_original`: `game_credit_usage.original_usage_id` (`UNIQUE`; `WHERE usage_type = 'restore' AND usage_status = 'restored' AND original_usage_id IS NOT NULL`)
@@ -2460,9 +2455,9 @@ Audit ledger of successful or attempted staff actions. Sources: [model](../../ba
 - **Foreign keys:** `admin_user_id` → `users.id` (ON DELETE RESTRICT); `target_admin_action_id` → `admin_actions.id` (ON DELETE RESTRICT).
 - **Unique constraints:** None; see UNIQUE indexes below if present.
 - **Other table relationships:** Referenced by `admin_actions`, `admin_financial_outcomes`, `admin_review_case_events`, `admin_target_notices`, `host_publish_entitlements`, `money_issue_events`, `refund_events`, `support_flags`. Outbound references are listed under foreign keys.
-- **Lifecycle/value fields:** `action_type`: `cancel_game`, `refund_booking`, `create_refund`, `update_refund`, `mark_no_show`, `create_payment`, `update_payment`, `reverse_no_show`, `suspend_user`, `unsuspend_user`, `restrict_hosting`, `restore_hosting`, `approve_venue`, `delete_user`, `reject_venue`, `create_venue_image`, `update_venue_image`, `remove_venue_image`, `mark_chat_message_reviewed`, `remove_chat_message`, `restore_chat_message`, `update_game`, `create_game_chat`, `update_game_chat`, `update_booking`, `update_participant`, `issue_credit`, `reverse_credit`, `create_financial_outcome`, `apply_financial_outcome`, `resolve_manual_review`, `create_official_game`, `update_official_game`, `assign_official_host`, `remove_official_host`, `admin_add_player`, `admin_remove_player`, `waive_payment`, `remove_sub_post`, `hide_unsafe_community_payment_text`, `hide_need_sub_post`, `restore_need_sub_post`, `hide_community_game`, `restore_community_game`, `pause_community_game_joining`, `resume_community_game_joining`, `admin_cancel_community_game`, `restore_community_payment_text`, `create_notification`, `update_notification`, `publish_platform_notice`, `cancel_platform_notice`, `user_role_changed`, `append_audit_note`, `resolve_support_flag`, `resolve_money_issue`, `retry_money_issue_credit`, `reconcile_refund`, `create_review_case`, `close_review_case`, `add_review_case_note`, `read_game_chat_moderation`, `reveal_game_chat_message_content`, `read_need_sub_chat_moderation`, `reveal_need_sub_chat_message_content`, `read_review_case_sensitive_detail`, `read_admin_money_financial_outcome_detail`, `read_admin_money_user_detail`, `read_admin_money_issue_detail`, `read_admin_money_credit_detail`, `read_admin_money_payment_detail`, `read_admin_money_refund_detail`, `read_admin_money_refund_events`, `read_admin_money_issue_list_item`, `read_admin_money_credit_list_item`, `read_admin_money_payment_list_item`, `read_admin_money_refund_list_item`, `read_admin_official_game_money`, `read_admin_official_game_bookings`, `read_admin_official_game_waitlist`, `read_admin_official_game_cancel_preview`, `read_admin_official_game_remove_preview`, `read_admin_community_game_payment_detail`, `read_staff_payment_detail`, `read_staff_refund_detail`, `read_staff_payment_list_item`, `read_staff_refund_list_item`, `read_staff_game_credit_list_item`, `read_staff_booking_detail`, `read_staff_booking_list_item`, `read_staff_waitlist_entry_detail`, `read_staff_waitlist_entry_list_item`, `read_staff_host_publish_fee_detail`, `read_staff_host_publish_fee_list_item`, `read_staff_checkout_status`, `read_staff_hidden_community_payment_detail`, `read_staff_hidden_community_payment_list`, `create_community_game_detail`, `update_community_game_detail`, `delete_game`, `delete_venue`, `update_payment_event`; `outcome`: `succeeded`, `failed`, `pending`.
+- **Lifecycle/value fields:** `action_type`: `cancel_game`, `refund_booking`, `create_refund`, `update_refund`, `mark_no_show`, `create_payment`, `update_payment`, `reverse_no_show`, `suspend_user`, `unsuspend_user`, `restrict_hosting`, `restore_hosting`, `approve_venue`, `delete_user`, `reject_venue`, `create_venue_image`, `update_venue_image`, `remove_venue_image`, `mark_chat_message_reviewed`, `remove_chat_message`, `restore_chat_message`, `update_game`, `create_game_chat`, `update_game_chat`, `update_booking`, `update_participant`, `issue_credit`, `reverse_credit`, `create_financial_outcome`, `apply_financial_outcome`, `resolve_manual_review`, `create_official_game`, `update_official_game`, `assign_official_host`, `remove_official_host`, `admin_add_player`, `admin_remove_player`, `close_game_change_removal_request`, `waive_payment`, `remove_sub_post`, `hide_unsafe_community_payment_text`, `hide_need_sub_post`, `restore_need_sub_post`, `hide_community_game`, `restore_community_game`, `pause_community_game_joining`, `resume_community_game_joining`, `admin_cancel_community_game`, `restore_community_payment_text`, `create_notification`, `update_notification`, `publish_platform_notice`, `cancel_platform_notice`, `user_role_changed`, `append_audit_note`, `resolve_support_flag`, `resolve_money_issue`, `retry_money_issue_credit`, `reconcile_refund`, `create_review_case`, `close_review_case`, `add_review_case_note`, `read_game_chat_moderation`, `reveal_game_chat_message_content`, `read_need_sub_chat_moderation`, `reveal_need_sub_chat_message_content`, `read_review_case_sensitive_detail`, `read_admin_money_financial_outcome_detail`, `read_admin_money_user_detail`, `read_admin_money_issue_detail`, `read_admin_money_credit_detail`, `read_admin_money_payment_detail`, `read_admin_money_refund_detail`, `read_admin_money_refund_events`, `read_admin_money_issue_list_item`, `read_admin_money_credit_list_item`, `read_admin_money_payment_list_item`, `read_admin_money_refund_list_item`, `read_admin_official_game_money`, `read_admin_official_game_bookings`, `read_admin_official_game_waitlist`, `read_admin_official_game_cancel_preview`, `read_admin_official_game_remove_preview`, `read_admin_community_game_payment_detail`, `read_staff_payment_detail`, `read_staff_refund_detail`, `read_staff_payment_list_item`, `read_staff_refund_list_item`, `read_staff_game_credit_list_item`, `read_staff_booking_detail`, `read_staff_booking_list_item`, `read_staff_waitlist_entry_detail`, `read_staff_waitlist_entry_list_item`, `read_staff_host_publish_fee_detail`, `read_staff_host_publish_fee_list_item`, `read_staff_checkout_status`, `read_staff_hidden_community_payment_detail`, `read_staff_hidden_community_payment_list`, `create_community_game_detail`, `update_community_game_detail`, `delete_game`, `delete_venue`, `update_payment_event`; `outcome`: `succeeded`, `failed`, `pending`.
 - **CHECK constraints:**
-  - `ck_admin_actions_action_type`: `action_type IN ('cancel_game', 'refund_booking', 'create_refund', 'update_refund', 'mark_no_show', 'create_payment', 'update_payment', 'reverse_no_show', 'suspend_user', 'unsuspend_user', 'restrict_hosting', 'restore_hosting', 'approve_venue', 'delete_user', 'reject_venue', 'create_venue_image', 'update_venue_image', 'remove_venue_image', 'mark_chat_message_reviewed', 'remove_chat_message', 'restore_chat_message', 'update_game', 'create_game_chat', 'update_game_chat', 'update_booking', 'update_participant', 'issue_credit', 'reverse_credit', 'create_financial_outcome', 'apply_financial_outcome', 'resolve_manual_review', 'create_official_game', 'update_official_game', 'assign_official_host', 'remove_official_host', 'admin_add_player', 'admin_remove_player', 'waive_payment', 'remove_sub_post', 'hide_unsafe_community_payment_text', 'hide_need_sub_post', 'restore_need_sub_post', 'hide_community_game', 'restore_community_game', 'pause_community_game_joining', 'resume_community_game_joining', 'admin_cancel_community_game', 'restore_community_payment_text', 'create_notification', 'update_notification', 'publish_platform_notice', 'cancel_platform_notice', 'user_role_changed', 'append_audit_note', 'resolve_support_flag', 'resolve_money_issue', 'retry_money_issue_credit', 'reconcile_refund', 'create_review_case', 'close_review_case', 'add_review_case_note', 'read_game_chat_moderation', 'reveal_game_chat_message_content', 'read_need_sub_chat_moderation', 'reveal_need_sub_chat_message_content', 'read_review_case_sensitive_detail', 'read_admin_money_financial_outcome_detail', 'read_admin_money_user_detail', 'read_admin_money_issue_detail', 'read_admin_money_credit_detail', 'read_admin_money_payment_detail', 'read_admin_money_refund_detail', 'read_admin_money_refund_events', 'read_admin_money_issue_list_item', 'read_admin_money_credit_list_item', 'read_admin_money_payment_list_item', 'read_admin_money_refund_list_item', 'read_admin_official_game_money', 'read_admin_official_game_bookings', 'read_admin_official_game_waitlist', 'read_admin_official_game_cancel_preview', 'read_admin_official_game_remove_preview', 'read_admin_community_game_payment_detail', 'read_staff_payment_detail', 'read_staff_refund_detail', 'read_staff_payment_list_item', 'read_staff_refund_list_item', 'read_staff_game_credit_list_item', 'read_staff_booking_detail', 'read_staff_booking_list_item', 'read_staff_waitlist_entry_detail', 'read_staff_waitlist_entry_list_item', 'read_staff_host_publish_fee_detail', 'read_staff_host_publish_fee_list_item', 'read_staff_checkout_status', 'read_staff_hidden_community_payment_detail', 'read_staff_hidden_community_payment_list', 'create_community_game_detail', 'update_community_game_detail', 'delete_game', 'delete_venue', 'update_payment_event')`
+  - `ck_admin_actions_action_type`: `action_type IN ('cancel_game', 'refund_booking', 'create_refund', 'update_refund', 'mark_no_show', 'create_payment', 'update_payment', 'reverse_no_show', 'suspend_user', 'unsuspend_user', 'restrict_hosting', 'restore_hosting', 'approve_venue', 'delete_user', 'reject_venue', 'create_venue_image', 'update_venue_image', 'remove_venue_image', 'mark_chat_message_reviewed', 'remove_chat_message', 'restore_chat_message', 'update_game', 'create_game_chat', 'update_game_chat', 'update_booking', 'update_participant', 'issue_credit', 'reverse_credit', 'create_financial_outcome', 'apply_financial_outcome', 'resolve_manual_review', 'create_official_game', 'update_official_game', 'assign_official_host', 'remove_official_host', 'admin_add_player', 'admin_remove_player', 'close_game_change_removal_request', 'waive_payment', 'remove_sub_post', 'hide_unsafe_community_payment_text', 'hide_need_sub_post', 'restore_need_sub_post', 'hide_community_game', 'restore_community_game', 'pause_community_game_joining', 'resume_community_game_joining', 'admin_cancel_community_game', 'restore_community_payment_text', 'create_notification', 'update_notification', 'publish_platform_notice', 'cancel_platform_notice', 'user_role_changed', 'append_audit_note', 'resolve_support_flag', 'resolve_money_issue', 'retry_money_issue_credit', 'reconcile_refund', 'create_review_case', 'close_review_case', 'add_review_case_note', 'read_game_chat_moderation', 'reveal_game_chat_message_content', 'read_need_sub_chat_moderation', 'reveal_need_sub_chat_message_content', 'read_review_case_sensitive_detail', 'read_admin_money_financial_outcome_detail', 'read_admin_money_user_detail', 'read_admin_money_issue_detail', 'read_admin_money_credit_detail', 'read_admin_money_payment_detail', 'read_admin_money_refund_detail', 'read_admin_money_refund_events', 'read_admin_money_issue_list_item', 'read_admin_money_credit_list_item', 'read_admin_money_payment_list_item', 'read_admin_money_refund_list_item', 'read_admin_official_game_money', 'read_admin_official_game_bookings', 'read_admin_official_game_waitlist', 'read_admin_official_game_cancel_preview', 'read_admin_official_game_remove_preview', 'read_admin_community_game_payment_detail', 'read_staff_payment_detail', 'read_staff_refund_detail', 'read_staff_payment_list_item', 'read_staff_refund_list_item', 'read_staff_game_credit_list_item', 'read_staff_booking_detail', 'read_staff_booking_list_item', 'read_staff_waitlist_entry_detail', 'read_staff_waitlist_entry_list_item', 'read_staff_host_publish_fee_detail', 'read_staff_host_publish_fee_list_item', 'read_staff_checkout_status', 'read_staff_hidden_community_payment_detail', 'read_staff_hidden_community_payment_list', 'create_community_game_detail', 'update_community_game_detail', 'delete_game', 'delete_venue', 'update_payment_event')`
   - `ck_admin_actions_outcome`: `outcome IN ('succeeded', 'failed', 'pending')`
   - `ck_admin_actions_target_required`: `target_user_id IS NOT NULL OR target_game_id IS NOT NULL OR target_booking_id IS NOT NULL OR target_participant_id IS NOT NULL OR target_payment_id IS NOT NULL OR target_payment_event_id IS NOT NULL OR target_refund_id IS NOT NULL OR target_game_credit_id IS NOT NULL OR target_credit_usage_id IS NOT NULL OR target_venue_id IS NOT NULL OR target_venue_image_id IS NOT NULL OR target_message_id IS NOT NULL OR target_sub_post_id IS NOT NULL OR target_sub_post_request_id IS NOT NULL OR target_sub_post_position_id IS NOT NULL OR target_sub_chat_message_id IS NOT NULL OR target_notification_id IS NOT NULL OR target_platform_notice_id IS NOT NULL OR target_admin_action_id IS NOT NULL OR target_support_flag_id IS NOT NULL OR target_money_issue_id IS NOT NULL OR target_review_case_id IS NOT NULL OR target_financial_outcome_id IS NOT NULL OR target_host_publish_fee_id IS NOT NULL OR target_host_publish_entitlement_id IS NOT NULL OR target_waitlist_entry_id IS NOT NULL`
 - **Indexes:**

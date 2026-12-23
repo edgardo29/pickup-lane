@@ -15,6 +15,7 @@ def upgrade() -> None:
         "game_change_removal_requests",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column("booking_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("game_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("requester_user_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("processed_by_user_id", postgresql.UUID(as_uuid=True)),
         sa.Column("relief_choice", sa.String(length=30), nullable=False),
@@ -53,10 +54,19 @@ def upgrade() -> None:
             name="ck_game_change_removal_requests_status",
         ),
         sa.ForeignKeyConstraint(["booking_id"], ["bookings.id"]),
+        sa.ForeignKeyConstraint(["game_id"], ["games.id"]),
+        sa.ForeignKeyConstraint(
+            ["booking_id", "game_id"], ["bookings.id", "bookings.game_id"]
+        ),
         sa.ForeignKeyConstraint(["requester_user_id"], ["users.id"]),
         sa.ForeignKeyConstraint(
             ["processed_by_user_id"], ["users.id"], ondelete="SET NULL"
         ),
+    )
+    op.create_index(
+        "ix_game_change_removal_requests_game_submitted",
+        "game_change_removal_requests",
+        ["game_id", "submitted_at", "id"],
     )
     op.create_index(
         "ix_game_change_removal_requests_booking_submitted",

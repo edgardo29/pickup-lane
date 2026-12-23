@@ -116,7 +116,6 @@ export function gameCard(number, { date = daysFromToday(7), ...overrides } = {})
   return {
     id: id(number),
     title: `Park ${number} 7v7`,
-    publish_status: 'published',
     game_status: 'active',
     payment_collection_type: 'none',
     starts_at: chicagoTime(date, '18:00'),

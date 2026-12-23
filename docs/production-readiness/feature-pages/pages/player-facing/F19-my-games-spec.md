@@ -33,7 +33,7 @@ An active item stays Upcoming until its scheduled end, including while its game 
 
 ### 4.3. Loading and Access
 
-Private activity requires sign-in. A suspended player can still find existing hosted and confirmed commitments here for permitted fulfillment or withdrawal; suspension alone does not move or cancel their cards. New participation restrictions are owned by [User Detail](../admin/F40-user-detail-spec.md#410-suspended-player-experience). Each view has its own loading, empty, error, and Load More states. A failed later batch leaves earlier cards visible for retry; late results from another view or account cannot replace the active view. An inaccessible Need a Sub historical detail remains visible as a non-link card.
+Private activity requires sign-in. A suspended player can still find existing hosted and confirmed commitments here for permitted fulfillment or withdrawal; suspension alone does not move or cancel their cards. New participation restrictions are owned by [User Detail](../admin/F40-user-detail-spec.md#312-suspended-player-experience). Each view has its own loading, empty, error, and Load More states. A failed later batch leaves earlier cards visible for retry; late results from another view or account cannot replace the active view. An inaccessible Need a Sub historical detail remains visible as a non-link card.
 
 ## 5. Tests & Edge Cases
 

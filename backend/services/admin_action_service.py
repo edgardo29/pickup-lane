@@ -105,7 +105,6 @@ METADATA_TOP_LEVEL_KEYS_BY_BUILDER: dict[str, frozenset[str] | None] = {
             "processing_payment_booking_count",
             "uncharged_pending_booking_count",
             "refund_followup_required",
-            "payment_followup_required",
             "payment_refund_created",
             "refund_created_count",
             "refund_approved_count",
@@ -213,7 +212,11 @@ METADATA_TOP_LEVEL_KEYS_BY_BUILDER: dict[str, frozenset[str] | None] = {
             "refund_follow_up_required",
             "credit_restored_count",
             "credit_restored_cents",
+            "credit_issued_cents",
             "waitlist_advanced_entry_ids",
+            "game_change_removal_request_id",
+            "relief_choice",
+            "host_designation_cleared",
         }
     ),
     "platform_notice": frozenset(

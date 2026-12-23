@@ -25,7 +25,9 @@ from backend.services.game_rules import is_roster_locked, require_roster_window_
 from backend.services.game_service import get_public_game_or_404
 
 ACTIVE_REQUEST_STATUSES = ("pending", "processing", "failed")
-OFFICIAL_GAME_EDIT_ACTION = "update_official_game"
+# Staff change an official game through Edit Official Game or the general
+# game edit; both save each changed field's before and after values.
+OFFICIAL_GAME_EDIT_ACTIONS = ("update_official_game", "update_game")
 
 
 def get_game_change_review(
@@ -100,6 +102,7 @@ def submit_game_change_removal_request(
     removal_request = GameChangeRemovalRequest(
         id=uuid.uuid4(),
         booking_id=booking.id,
+        game_id=booking.game_id,
         requester_user_id=current_user.id,
         relief_choice=relief_choice,
         request_status="pending",
@@ -150,7 +153,7 @@ def list_changes_since_booking(
     edits = db.scalars(
         select(AdminAction)
         .where(
-            AdminAction.action_type == OFFICIAL_GAME_EDIT_ACTION,
+            AdminAction.action_type.in_(OFFICIAL_GAME_EDIT_ACTIONS),
             AdminAction.outcome == "succeeded",
             AdminAction.target_game_id == game.id,
             AdminAction.created_at > booked_at,

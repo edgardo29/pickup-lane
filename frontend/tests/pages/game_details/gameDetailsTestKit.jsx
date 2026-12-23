@@ -76,7 +76,6 @@ export function officialGame(overrides = {}) {
     id: GAME_ID,
     game_type: 'official',
     payment_collection_type: 'in_app',
-    publish_status: 'published',
     game_status: 'active',
     public_visibility_status: 'visible',
     join_enforcement_status: 'open',

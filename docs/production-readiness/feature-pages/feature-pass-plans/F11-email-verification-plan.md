@@ -1,7 +1,6 @@
 # F11 — Email Verification Feature Pass Plan
 
-**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F11-email-verification-spec.md`  
-**Endpoints:** Account refresh uses `GET /auth/me` and `POST /auth/sync-user`. The directly connected creation actions are `POST /community-games/publish` and `POST /need-a-sub/posts`; public discovery uses `GET /games/browse` and `GET /need-a-sub/posts/cards`. Returning to Create Game also loads `GET /user-payment-methods` and `GET /host-publish-fees/me`. Firebase sends verification emails and applies verification codes directly from the browser.
+**Page specification:** `docs/production-readiness/feature-pages/pages/player-facing/F11-email-verification-spec.md`
 
 ## 1. Page requirements
 

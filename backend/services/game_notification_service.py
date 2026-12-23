@@ -116,7 +116,6 @@ def booking_refunded_copy(
 def game_allows_inbox_action(db_game: Game) -> bool:
     return (
         db_game.deleted_at is None
-        and db_game.publish_status == "published"
         and db_game.game_status not in GAME_STATUSES_WITH_DISABLED_INBOX_ACTIONS
     )
 
@@ -387,8 +386,7 @@ def notify_connected_users_game_updated(
     changed_field_labels: list[str] | None = None,
 ) -> None:
     if (
-        db_game.publish_status != "published"
-        or db_game.game_status not in GAME_UPDATED_GAME_STATUSES
+        db_game.game_status not in GAME_UPDATED_GAME_STATUSES
         or db_game.deleted_at is not None
     ):
         return
